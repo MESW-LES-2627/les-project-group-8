@@ -67,6 +67,28 @@ async function resolve(bet: SeededBet, label: string): Promise<void> {
 	await write(db.from('bets').update({ winning_outcome_id: bet.outcomes[label] }).eq('id', bet.id));
 }
 
+/** Gives a User `wins` winning and `losses` losing resolved Picks on new Bets in the Pool. */
+async function seedRecord(poolId: string, userId: string, wins: number, losses: number): Promise<void> {
+	for (const label of [...Array(wins).fill('Right'), ...Array(losses).fill('Wrong')]) {
+		const bet = await seedBet(poolId, ['Right', 'Wrong']);
+		await seedPick(bet, userId, label);
+		await resolve(bet, 'Right');
+	}
+}
+
+async function poolName(poolId: string): Promise<string> {
+	const [pool] = await write<{ name: string }[]>(db.from('pools').select('name').eq('id', poolId));
+	return pool.name;
+}
+
+/** The Wins and Losses cells of the Combined record table. */
+function recordValues(page: Page): Promise<string[]> {
+	return page
+		.getByRole('table', { name: 'Combined record' })
+		.locator('tbody td')
+		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.trim()));
+}
+
 async function openPoolAs(page: Page, email: string, poolId: string): Promise<void> {
 	await page.goto('/login');
 	await logIn(page, email);
@@ -135,4 +157,68 @@ test('before the deadline, a Pool with Picks shows no Leaderboard (31.6)', async
 
 	await expect(page.getByRole('heading', { name: 'Bets' })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Leaderboard' })).toHaveCount(0);
+});
+
+test('a User combines a Record over selected Pools, removes one and sees no aggregate without Pools (32.1, 32.5, 32.6)', async ({
+	page
+}) => {
+	const viewer = await seedUser();
+	const [poolA, poolB, poolC] = await Promise.all([seedPool(viewer.id), seedPool(viewer.id), seedPool(viewer.id)]);
+	const [nameA, nameB] = await Promise.all([poolName(poolA), poolName(poolB)]);
+	await seedRecord(poolA, viewer.id, 2, 1);
+	await seedRecord(poolB, viewer.id, 1, 2);
+	await seedRecord(poolC, viewer.id, 7, 0);
+
+	// The combined-record view starts from the User's row in a closed Pool's Leaderboard.
+	await openPoolAs(page, viewer.email, poolA);
+	await page.getByRole('link', { name: viewer.name, exact: true }).click();
+	const record = page.getByRole('region', { name: `${viewer.name}'s record` });
+	await expect(record).toBeVisible();
+	expect(await recordValues(page)).toEqual(['2', '1']);
+	await expect(record.getByText(`Selected pools: ${nameA}`)).toBeVisible();
+
+	await page.getByRole('checkbox', { name: nameB }).check();
+	await page.getByRole('button', { name: 'Show record' }).click();
+	const selectedPools = record.getByText(/^Selected pools: /);
+	await expect(selectedPools).toContainText(nameA);
+	await expect(selectedPools).toContainText(nameB);
+	expect(await recordValues(page)).toEqual(['3', '3']);
+
+	await page.getByRole('checkbox', { name: nameB }).uncheck();
+	await page.getByRole('button', { name: 'Show record' }).click();
+	await expect(selectedPools).toContainText(nameA);
+	await expect(selectedPools).not.toContainText(nameB);
+	expect(await recordValues(page)).toEqual(['2', '1']);
+
+	await page.getByRole('checkbox', { name: nameA }).uncheck();
+	await page.getByRole('button', { name: 'Show record' }).click();
+	await expect(page.getByText('Select at least one Pool to see a combined Record.')).toBeVisible();
+	await expect(page.getByRole('table', { name: 'Combined record' })).toHaveCount(0);
+});
+
+test('a User with no resolved Picks sees 0 wins and 0 losses (32.3)', async ({ page }) => {
+	const viewer = await seedUser();
+	const poolId = await seedPool(viewer.id);
+	await seedPick(await seedBet(poolId, ['Home', 'Away']), viewer.id, 'Home'); // unresolved
+
+	await openPoolAs(page, viewer.email, poolId);
+	await page.getByRole('link', { name: viewer.name, exact: true }).click();
+
+	await expect(page.getByRole('region', { name: `${viewer.name}'s record` })).toBeVisible();
+	expect(await recordValues(page)).toEqual(['0', '0']);
+});
+
+test('a Pool still before its deadline is rejected with an explanation and no Record (32.7)', async ({ page }) => {
+	const viewer = await seedUser();
+	const poolId = await seedPool(viewer.id, 86_400_000);
+	const name = await poolName(poolId);
+	await seedPick(await seedBet(poolId, ['Home', 'Away']), viewer.id, 'Home');
+
+	// An open Pool has no Leaderboard row to start from, so request it directly.
+	await page.goto(`/record/${viewer.id}?pool=${poolId}`);
+
+	await expect(page.getByRole('alert')).toHaveText(
+		`Pool '${name}' is still open; its Record is not available before its deadline.`
+	);
+	await expect(page.getByRole('table', { name: 'Combined record' })).toHaveCount(0);
 });

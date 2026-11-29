@@ -1,0 +1,82 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>Combined record · LES</title>
+</svelte:head>
+
+<a href="/" class="font-mono text-[10px] uppercase tracking-widest underline">← Back to pools</a>
+
+<h1 class="mt-4 text-3xl font-bold tracking-tight">Combined record</h1>
+
+{#if data.loadError}
+	<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">
+		Could not load pools: {data.loadError}
+	</p>
+{:else}
+	{#if data.pools.length === 0}
+		<p class="mt-8 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
+			No pools yet. A combined record needs at least one closed Pool.
+		</p>
+	{:else}
+		<form method="GET" class="mt-6">
+			<fieldset>
+				<legend class="text-xl font-bold">Pools</legend>
+				<p class="mt-1 text-sm text-neutral-700">
+					Choose one or more Pools. A Pool's Record becomes available after its deadline.
+				</p>
+				<div class="mt-4 space-y-3">
+					{#each data.pools as pool (pool.id)}
+						<label class="flex items-center gap-3 text-sm">
+							<input
+								type="checkbox"
+								name="pool"
+								value={pool.id}
+								checked={data.selectedPoolIds.includes(pool.id)}
+							/>
+							<span>{pool.name}{pool.status === 'OPEN' ? ' (still open)' : ''}</span>
+						</label>
+					{/each}
+				</div>
+			</fieldset>
+			<button
+				type="submit"
+				class="mt-5 border border-black bg-black px-4 py-2 text-sm font-bold text-white hover:bg-white hover:text-black"
+			>
+				Show record
+			</button>
+		</form>
+	{/if}
+{/if}
+
+{#if data.recordError}
+	<p role="alert" class="mt-8 border border-black px-3 py-2 text-sm">{data.recordError}</p>
+{:else if data.selectedPoolIds.length === 0}
+	<p role="status" class="mt-8 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
+		Select at least one Pool to see a combined Record.
+	</p>
+{:else if data.record}
+	<section class="mt-8" aria-labelledby="record-heading">
+		<h2 id="record-heading" class="text-xl font-bold">{data.record.user.name}'s record</h2>
+		<table aria-label="Combined record" class="mt-4 w-full border border-black text-left text-sm">
+			<thead class="border-b border-black">
+				<tr>
+					<th scope="col" class="p-3">Wins</th>
+					<th scope="col" class="p-3">Losses</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td class="p-3">{data.record.wins}</td>
+					<td class="p-3">{data.record.losses}</td>
+				</tr>
+			</tbody>
+		</table>
+		<p class="mt-3 text-sm">
+			Selected pools: {data.record.pools.map((pool) => pool.name).join(', ')}
+		</p>
+	</section>
+{/if}

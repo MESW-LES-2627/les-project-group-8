@@ -57,4 +57,7 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, open, 'pool-open.png');
 	await screen(page, closed, 'pool-closed.png');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
+	await page.getByRole('link', { name: ANA.name, exact: true }).click();
+	await waitForHydration(page);
+	await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
 });

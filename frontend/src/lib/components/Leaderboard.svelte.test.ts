@@ -21,4 +21,14 @@ describe('Leaderboard', () => {
 		await expect.element(screen.getByRole('row', { name: /Bruno/ })).toHaveClass('font-bold');
 		await expect.element(screen.getByRole('row', { name: /Ana/ })).not.toHaveClass('font-bold');
 	});
+
+	it('links each participant to their combined record when given a href builder', async () => {
+		const screen = await render(Leaderboard, {
+			entries,
+			currentUserId: null,
+			recordHref: (userId: string) => `/record/${userId}`
+		});
+		await expect.element(screen.getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/record/u1');
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/u2');
+	});
 });
