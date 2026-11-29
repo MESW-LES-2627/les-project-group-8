@@ -89,6 +89,13 @@ function recordValues(page: Page): Promise<string[]> {
 		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.trim()));
 }
 
+/** Submits the Pool selection and waits for the document with that many Pools. */
+async function showRecord(page: Page, selectedPools: number): Promise<void> {
+	await page.getByRole('button', { name: 'Show record' }).click();
+	await page.waitForURL((url) => url.searchParams.getAll('pool').length === selectedPools);
+	await page.waitForLoadState('networkidle');
+}
+
 async function openPoolAs(page: Page, email: string, poolId: string): Promise<void> {
 	await page.goto('/login');
 	await logIn(page, email);
@@ -173,25 +180,27 @@ test('a User combines a Record over selected Pools, removes one and sees no aggr
 	await openPoolAs(page, viewer.email, poolA);
 	await page.getByRole('link', { name: viewer.name, exact: true }).click();
 	const record = page.getByRole('region', { name: `${viewer.name}'s record` });
+	const poolPicker = page.getByRole('button', { name: /Pools? selected|Select Pools/ });
 	await expect(record).toBeVisible();
 	expect(await recordValues(page)).toEqual(['2', '1']);
 	await expect(record.getByText(`Selected pools: ${nameA}`)).toBeVisible();
 
+	await poolPicker.click();
 	await page.getByRole('checkbox', { name: nameB }).check();
-	await page.getByRole('button', { name: 'Show record' }).click();
+	await showRecord(page, 2);
 	const selectedPools = record.getByText(/^Selected pools: /);
 	await expect(selectedPools).toContainText(nameA);
 	await expect(selectedPools).toContainText(nameB);
 	expect(await recordValues(page)).toEqual(['3', '3']);
 
 	await page.getByRole('checkbox', { name: nameB }).uncheck();
-	await page.getByRole('button', { name: 'Show record' }).click();
+	await showRecord(page, 1);
 	await expect(selectedPools).toContainText(nameA);
 	await expect(selectedPools).not.toContainText(nameB);
 	expect(await recordValues(page)).toEqual(['2', '1']);
 
 	await page.getByRole('checkbox', { name: nameA }).uncheck();
-	await page.getByRole('button', { name: 'Show record' }).click();
+	await showRecord(page, 0);
 	await expect(page.getByText('Select at least one Pool to see a combined Record.')).toBeVisible();
 	await expect(page.getByRole('table', { name: 'Combined record' })).toHaveCount(0);
 });

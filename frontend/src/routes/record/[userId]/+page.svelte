@@ -1,7 +1,12 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	let selectedPools = $derived(
+		data.pools.filter((pool) => data.selectedPoolIds.includes(pool.id))
+	);
+	let pickerOpen = $state(false);
 </script>
 
 <svelte:head>
@@ -22,13 +27,31 @@
 			No pools yet. A combined record needs at least one closed Pool.
 		</p>
 	{:else}
-		<form method="GET" class="mt-6">
-			<fieldset>
-				<legend class="text-xl font-bold">Pools</legend>
-				<p class="mt-1 text-sm text-neutral-700">
-					Choose one or more Pools. A Pool's Record becomes available after its deadline.
-				</p>
-				<div class="mt-4 space-y-3">
+		<form method="GET" class="mt-6" use:enhance>
+			<h2 class="text-xl font-bold">Pools</h2>
+			<p class="mt-1 text-sm text-neutral-700">
+				Choose one or more Pools. A Pool's Record becomes available after its deadline.
+			</p>
+			<div class="mt-4">
+				<button
+					type="button"
+					class="flex w-fit cursor-pointer items-center gap-3 border border-black px-3 py-2 text-sm font-bold"
+					aria-expanded={pickerOpen}
+					aria-controls="pool-picker"
+					onclick={() => (pickerOpen = !pickerOpen)}
+				>
+					<span>
+						{selectedPools.length === 0
+							? 'Select Pools'
+							: `${selectedPools.length} ${selectedPools.length === 1 ? 'Pool' : 'Pools'} selected`}
+					</span>
+					<span aria-hidden="true" class="text-xs">▼</span>
+				</button>
+				<div
+					id="pool-picker"
+					class:hidden={!pickerOpen}
+					class="mt-3 max-h-80 space-y-3 overflow-y-auto border border-black p-4"
+				>
 					{#each data.pools as pool (pool.id)}
 						<label class="flex items-center gap-3 text-sm">
 							<input
@@ -41,7 +64,7 @@
 						</label>
 					{/each}
 				</div>
-			</fieldset>
+			</div>
 			<button
 				type="submit"
 				class="mt-5 border border-black bg-black px-4 py-2 text-sm font-bold text-white hover:bg-white hover:text-black"
