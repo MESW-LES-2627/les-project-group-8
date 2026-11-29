@@ -68,15 +68,13 @@
 						</span>
 						<span aria-hidden="true" class="text-xs">▼</span>
 					</button>
-					{#if closedPools.length > 1}
-						<button
-							type="button"
-							class="cursor-pointer text-[10px] font-bold uppercase tracking-widest underline"
-							onclick={() => (selectedIds = closedPools.map((pool) => pool.id))}
-						>
-							Select all
-						</button>
-					{/if}
+					<button
+						type="button"
+						class="cursor-pointer text-[10px] font-bold uppercase tracking-widest underline"
+						onclick={() => (selectedIds = closedPools.map((pool) => pool.id))}
+					>
+						Select all
+					</button>
 				</div>
 				<div
 					id="pool-picker"
