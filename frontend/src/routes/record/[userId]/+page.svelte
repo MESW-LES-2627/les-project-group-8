@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -7,6 +7,18 @@
 		data.pools.filter((pool) => data.selectedPoolIds.includes(pool.id))
 	);
 	let pickerOpen = $state(false);
+
+	async function showRecord(event: SubmitEvent) {
+		if (!(event.currentTarget instanceof HTMLFormElement)) return;
+		event.preventDefault();
+		const params = new URLSearchParams();
+		for (const id of new FormData(event.currentTarget).getAll('pool')) {
+			params.append('pool', String(id));
+		}
+		const url = new URL(window.location.href);
+		url.search = params.toString();
+		await goto(url, { reset: false });
+	}
 </script>
 
 <svelte:head>
@@ -27,7 +39,7 @@
 			No pools yet. A combined record needs at least one closed Pool.
 		</p>
 	{:else}
-		<form method="GET" class="mt-6" use:enhance>
+		<form method="GET" class="mt-6" onsubmit={showRecord}>
 			<h2 class="text-xl font-bold">Pools</h2>
 			<p class="mt-1 text-sm text-neutral-700">
 				Choose one or more Pools. A Pool's Record becomes available after its deadline.
