@@ -3,9 +3,6 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let selectedPools = $derived(
-		data.pools.filter((pool) => data.selectedPoolIds.includes(pool.id))
-	);
 	let pickerOpen = $state(false);
 
 	async function showRecord(event: SubmitEvent) {
@@ -39,6 +36,7 @@
 			No pools yet. A combined record needs at least one closed Pool.
 		</p>
 	{:else}
+		{@const selectedCount = data.selectedPoolIds.length}
 		<form method="GET" class="mt-6" onsubmit={showRecord}>
 			<h2 class="text-xl font-bold">Pools</h2>
 			<p class="mt-1 text-sm text-neutral-700">
@@ -53,9 +51,9 @@
 					onclick={() => (pickerOpen = !pickerOpen)}
 				>
 					<span>
-						{selectedPools.length === 0
+						{selectedCount === 0
 							? 'Select Pools'
-							: `${selectedPools.length} ${selectedPools.length === 1 ? 'Pool' : 'Pools'} selected`}
+							: `${selectedCount} ${selectedCount === 1 ? 'Pool' : 'Pools'} selected`}
 					</span>
 					<span aria-hidden="true" class="text-xs">▼</span>
 				</button>
