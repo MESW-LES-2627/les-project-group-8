@@ -58,7 +58,9 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, closed, 'pool-closed.png');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
 	// Skipped against the base app, which has no combined-record page yet.
-	const anaRecord = page.getByRole('link', { name: ANA.name, exact: true });
+	const anaRecord = page
+		.getByRole('region', { name: 'Leaderboard' })
+		.getByRole('link', { name: ANA.name, exact: true });
 	if (await anaRecord.count()) {
 		await anaRecord.click();
 		await waitForHydration(page);
