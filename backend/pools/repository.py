@@ -68,29 +68,16 @@ class SupabasePoolRepository:
         return _to_bet(rows[0]) if rows else None
 
     def create_bet(self, pool_id: str, new_bet: NewBet) -> Bet:
-        bet_id = self._db.table("bets").insert({
-            "pool_id": pool_id,
-            "statement": new_bet.statement,
-            "presentation": new_bet.presentation.value,
-        }).execute().data[0]["id"]
-
-        # Keep the existing cleanup approach until #31 introduces transactions.
-        try:
-            self._db.table("outcomes").insert(
-                [
-                    {"bet_id": bet_id, "label": label, "position": position}
-                    for position, label in enumerate(new_bet.options)
-                ]
-            ).execute()
-        except Exception:
-            self._db.table("bets").delete().eq("id", bet_id).execute()
-            raise
-
         row = (
-            self._db.table("bets")
-            .select(_BET_COLUMNS)
-            .eq("id", bet_id)
-            .single()
+            self._db.rpc(
+                "create_bet_with_outcomes",
+                {
+                    "p_pool_id": pool_id,
+                    "p_statement": new_bet.statement,
+                    "p_presentation": new_bet.presentation.value,
+                    "p_options": list(new_bet.options),
+                },
+            )
             .execute()
             .data
         )
