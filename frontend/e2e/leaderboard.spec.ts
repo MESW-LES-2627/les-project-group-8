@@ -89,10 +89,16 @@ function recordValues(page: Page): Promise<string[]> {
 		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.trim()));
 }
 
-/** Submits the Pool selection and waits for the document with that many Pools. */
-async function showRecord(page: Page, selectedPools: number): Promise<void> {
+/** Submits the Pool selection and waits for the document with the expected Pools. */
+async function showRecord(
+	page: Page,
+	selectedPools: number | ((count: number) => boolean)
+): Promise<void> {
 	await page.getByRole('button', { name: 'Show record' }).click();
-	await page.waitForURL((url) => url.searchParams.getAll('pool').length === selectedPools);
+	await page.waitForURL((url) => {
+		const count = url.searchParams.getAll('pool').length;
+		return typeof selectedPools === 'number' ? count === selectedPools : selectedPools(count);
+	});
 	await page.waitForLoadState('networkidle');
 }
 
@@ -170,8 +176,18 @@ test('a User combines a Record over selected Pools, removes one and sees no aggr
 	page
 }) => {
 	const viewer = await seedUser();
-	const [poolA, poolB, poolC] = await Promise.all([seedPool(viewer.id), seedPool(viewer.id), seedPool(viewer.id)]);
-	const [nameA, nameB] = await Promise.all([poolName(poolA), poolName(poolB)]);
+	const [poolA, poolB, poolC, openPool] = await Promise.all([
+		seedPool(viewer.id),
+		seedPool(viewer.id),
+		seedPool(viewer.id),
+		seedPool(viewer.id, 86_400_000)
+	]);
+	const [nameA, nameB, nameC, openName] = await Promise.all([
+		poolName(poolA),
+		poolName(poolB),
+		poolName(poolC),
+		poolName(openPool)
+	]);
 	await seedRecord(poolA, viewer.id, 2, 1);
 	await seedRecord(poolB, viewer.id, 1, 2);
 	await seedRecord(poolC, viewer.id, 7, 0);
@@ -186,6 +202,7 @@ test('a User combines a Record over selected Pools, removes one and sees no aggr
 	await expect(record.getByText(`Selected pools: ${nameA}`)).toBeVisible();
 
 	await poolPicker.click();
+	await expect(page.getByRole('checkbox', { name: openName })).toHaveCount(0);
 	await page.getByRole('checkbox', { name: nameB }).check();
 	await showRecord(page, 2);
 	const selectedPools = record.getByText(/^Selected pools: /);
@@ -203,6 +220,18 @@ test('a User combines a Record over selected Pools, removes one and sees no aggr
 	await showRecord(page, 0);
 	await expect(page.getByText('Select at least one Pool to see a combined Record.')).toBeVisible();
 	await expect(page.getByRole('table', { name: 'Combined record' })).toHaveCount(0);
+
+	// Select all covers every closed Pool in the shared database, and only those.
+	await page.getByRole('button', { name: 'Select all' }).click();
+	await expect(page.getByRole('checkbox', { name: nameA })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: nameB })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: nameC })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: openName })).toHaveCount(0);
+	await showRecord(page, (count) => count >= 3);
+	await expect(selectedPools).toContainText(nameA);
+	await expect(selectedPools).toContainText(nameB);
+	await expect(selectedPools).toContainText(nameC);
+	expect(await recordValues(page)).toEqual(['10', '3']);
 });
 
 test('a User with no resolved Picks sees 0 wins and 0 losses (32.3)', async ({ page }) => {

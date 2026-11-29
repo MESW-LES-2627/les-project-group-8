@@ -4,6 +4,18 @@
 
 	let { data }: PageProps = $props();
 	let pickerOpen = $state(false);
+	let closedPools = $derived(data.pools.filter((pool) => pool.status !== 'OPEN'));
+	// Seed from the URL, then let the effect below resync after each navigation.
+	// svelte-ignore state_referenced_locally
+	let selectedIds = $state<string[]>(
+		data.selectedPoolIds.filter((id) => closedPools.some((pool) => pool.id === id))
+	);
+
+	$effect(() => {
+		selectedIds = data.selectedPoolIds.filter((id) =>
+			closedPools.some((pool) => pool.id === id)
+		);
+	});
 
 	async function showRecord(event: SubmitEvent) {
 		if (!(event.currentTarget instanceof HTMLFormElement)) return;
@@ -31,46 +43,55 @@
 		Could not load pools: {data.loadError}
 	</p>
 {:else}
-	{#if data.pools.length === 0}
+	{#if closedPools.length === 0}
 		<p class="mt-8 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
-			No pools yet. A combined record needs at least one closed Pool.
+			No Pools past their deadline yet. A combined record needs at least one closed Pool.
 		</p>
 	{:else}
-		{@const selectedCount = data.selectedPoolIds.length}
+		{@const selectedCount = selectedIds.length}
 		<form method="GET" class="mt-6" onsubmit={showRecord}>
 			<h2 class="text-xl font-bold">Pools</h2>
-			<p class="mt-1 text-sm text-neutral-700">
-				Choose one or more Pools. A Pool's Record becomes available after its deadline.
-			</p>
+			<p class="mt-1 text-sm text-neutral-700">Choose one or more Pools past their deadline.</p>
 			<div class="mt-4">
-				<button
-					type="button"
-					class="flex w-fit cursor-pointer items-center gap-3 border border-black px-3 py-2 text-sm font-bold"
-					aria-expanded={pickerOpen}
-					aria-controls="pool-picker"
-					onclick={() => (pickerOpen = !pickerOpen)}
-				>
-					<span>
-						{selectedCount === 0
-							? 'Select Pools'
-							: `${selectedCount} ${selectedCount === 1 ? 'Pool' : 'Pools'} selected`}
-					</span>
-					<span aria-hidden="true" class="text-xs">▼</span>
-				</button>
+				<div class="flex flex-wrap items-center gap-3">
+					<button
+						type="button"
+						class="flex w-fit cursor-pointer items-center gap-3 border border-black px-3 py-2 text-sm font-bold"
+						aria-expanded={pickerOpen}
+						aria-controls="pool-picker"
+						onclick={() => (pickerOpen = !pickerOpen)}
+					>
+						<span>
+							{selectedCount === 0
+								? 'Select Pools'
+								: `${selectedCount} ${selectedCount === 1 ? 'Pool' : 'Pools'} selected`}
+						</span>
+						<span aria-hidden="true" class="text-xs">▼</span>
+					</button>
+					{#if closedPools.length > 1}
+						<button
+							type="button"
+							class="cursor-pointer text-[10px] font-bold uppercase tracking-widest underline"
+							onclick={() => (selectedIds = closedPools.map((pool) => pool.id))}
+						>
+							Select all
+						</button>
+					{/if}
+				</div>
 				<div
 					id="pool-picker"
 					class:hidden={!pickerOpen}
 					class="mt-3 max-h-80 space-y-3 overflow-y-auto border border-black p-4"
 				>
-					{#each data.pools as pool (pool.id)}
+					{#each closedPools as pool (pool.id)}
 						<label class="flex items-center gap-3 text-sm">
 							<input
 								type="checkbox"
 								name="pool"
 								value={pool.id}
-								checked={data.selectedPoolIds.includes(pool.id)}
+								bind:group={selectedIds}
 							/>
-							<span>{pool.name}{pool.status === 'OPEN' ? ' (still open)' : ''}</span>
+							<span>{pool.name}</span>
 						</label>
 					{/each}
 				</div>
@@ -87,7 +108,7 @@
 
 {#if data.recordError}
 	<p role="alert" class="mt-8 border border-black px-3 py-2 text-sm">{data.recordError}</p>
-{:else if data.selectedPoolIds.length === 0}
+{:else if closedPools.length > 0 && data.selectedPoolIds.length === 0}
 	<p role="status" class="mt-8 border border-dashed border-neutral-400 p-6 text-sm text-neutral-600">
 		Select at least one Pool to see a combined Record.
 	</p>
