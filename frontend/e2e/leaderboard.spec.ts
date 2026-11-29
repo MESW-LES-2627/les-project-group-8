@@ -109,6 +109,14 @@ async function openPoolAs(page: Page, email: string, poolId: string): Promise<vo
 	await page.goto(`/pools/${poolId}`);
 }
 
+/** Opens a User's combined Record from their row in the closed Pool's Leaderboard. */
+async function openRecordFromLeaderboard(page: Page, name: string): Promise<void> {
+	await page
+		.getByRole('region', { name: 'Leaderboard' })
+		.getByRole('link', { name, exact: true })
+		.click();
+}
+
 /** Each Leaderboard row as [rank, participant, wins, losses]. */
 function leaderboardRows(page: Page): Promise<string[][]> {
 	return page
@@ -194,7 +202,7 @@ test('a User combines a Record over selected Pools, removes one and sees no aggr
 
 	// The combined-record view starts from the User's row in a closed Pool's Leaderboard.
 	await openPoolAs(page, viewer.email, poolA);
-	await page.getByRole('link', { name: viewer.name, exact: true }).click();
+	await openRecordFromLeaderboard(page, viewer.name);
 	const record = page.getByRole('region', { name: `${viewer.name}'s record` });
 	const poolPicker = page.getByRole('button', { name: /Pools? selected|Select Pools/ });
 	await expect(record).toBeVisible();
@@ -240,7 +248,7 @@ test('a User with no resolved Picks sees 0 wins and 0 losses (32.3)', async ({ p
 	await seedPick(await seedBet(poolId, ['Home', 'Away']), viewer.id, 'Home'); // unresolved
 
 	await openPoolAs(page, viewer.email, poolId);
-	await page.getByRole('link', { name: viewer.name, exact: true }).click();
+	await openRecordFromLeaderboard(page, viewer.name);
 
 	await expect(page.getByRole('region', { name: `${viewer.name}'s record` })).toBeVisible();
 	expect(await recordValues(page)).toEqual(['0', '0']);
