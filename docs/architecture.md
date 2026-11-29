@@ -72,6 +72,7 @@ flowchart LR
   App -.builds.-> SR
   SS -->|"get_pool()"| PS
   SS -->|"list_all_picks(pool)"| PKS
+  SS -->|"get_user()"| US
   PKS -->|"get_pool()"| PS
   URepo --> Supabase[(Supabase Postgres)]
   PRepo --> Supabase
@@ -237,13 +238,17 @@ so a client cannot impersonate another User by changing an id.
 
 `picks/` and `scores/` are worked examples of these four steps. `scores/` has no
 table of its own, so it has no repository or fake: `ScoreService` reads the Pool
-through `PoolService` and every Pick through `PickService.list_all_picks()`.
-That internal operation ignores the deadline and has no route exposing raw Picks;
-the authenticated Pick route instead uses the visibility-aware `list_picks()`
-(US16). The public leaderboard is empty while the Pool is OPEN (AC 31.6).
-After the deadline, it includes Users with Picks and counts wins and losses only
-on Bets with a winning Outcome. It orders by wins descending and losses ascending,
-sharing competition ranks for equal Records (1, 2, 2, 4).
+through `PoolService`, the User through `UserService.get_user()` and every Pick
+through `PickService.list_all_picks()`. That internal operation ignores the
+deadline and has no route exposing raw Picks; the authenticated Pick route
+instead uses the visibility-aware `list_picks()` (US16). The public leaderboard
+is empty while the Pool is OPEN (AC 31.6). After the deadline, it includes Users
+with Picks and counts wins and losses only on Bets with a winning Outcome. It
+orders by wins descending and losses ascending, sharing competition ranks for
+equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
+same counting to one User over the Pools the caller selects: unknown Pools and
+Pools still OPEN are rejected (404/409), a repeated Pool counts once, and the
+response names each selected Pool (US32).
 
 ## Not done yet (on purpose)
 
