@@ -11,3 +11,8 @@
 - **Outcome:** Limited the branch to the State implementation.
 - **Delegated:** Removed the atomic Bet creation change and its SQL regression test, and restored the repository and E2E runner to their previous versions.
 - **How we checked:** Reran the same 166 backend tests and reviewed the branch diff against its base.
+
+## Follow-up on abstract state classes
+
+- **Outcome:** Addressed PR #232 feedback by making the State base classes abstract and having the concrete states inherit from them explicitly.
+- **How we checked:** Verified that both base classes are abstract and that all four concrete states are instances of their corresponding base classes. The same 166 backend tests passed.

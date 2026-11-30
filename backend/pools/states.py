@@ -1,7 +1,7 @@
 """Behavior that depends on a Pool's deadline or a Bet's Resolution."""
 
+from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Protocol
 
 from shared.errors import ConflictError, ValidationError
 
@@ -11,18 +11,26 @@ class PoolStatus(str, Enum):
     LOCKED = "LOCKED"
 
 
-class PoolState(Protocol):
-    status: PoolStatus
-    picks_are_public: bool
+class PoolState(ABC):
+    @property
+    @abstractmethod
+    def status(self) -> PoolStatus: ...
 
+    @property
+    @abstractmethod
+    def picks_are_public(self) -> bool: ...
+
+    @abstractmethod
     def require_bet_creation(self) -> None: ...
 
+    @abstractmethod
     def require_pick(self) -> None: ...
 
+    @abstractmethod
     def require_resolution(self) -> None: ...
 
 
-class OpenPoolState:
+class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
     picks_are_public = False
 
@@ -36,7 +44,7 @@ class OpenPoolState:
         raise ValidationError("This bet cannot be resolved before the pool deadline.")
 
 
-class LockedPoolState:
+class LockedPoolState(PoolState):
     status = PoolStatus.LOCKED
     picks_are_public = True
 
@@ -50,13 +58,15 @@ class LockedPoolState:
         pass
 
 
-class BetState(Protocol):
+class BetState(ABC):
+    @abstractmethod
     def require_pick(self) -> None: ...
 
+    @abstractmethod
     def require_resolution(self) -> None: ...
 
 
-class UnresolvedBetState:
+class UnresolvedBetState(BetState):
     def require_pick(self) -> None:
         pass
 
@@ -64,7 +74,7 @@ class UnresolvedBetState:
         pass
 
 
-class ResolvedBetState:
+class ResolvedBetState(BetState):
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this bet.")
 
