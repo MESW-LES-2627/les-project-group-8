@@ -28,9 +28,6 @@ for migration in backend/migrations/*.sql; do
 		psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 < "$migration"
 done
 
-docker exec -i "$db" \
-	psql -q -U postgres -d postgres -v ON_ERROR_STOP=1 < backend/tests/integration/create_bet_unit_of_work.sql
-
 # Prefixed, because the CLI's API_URL is Supabase's while the frontend's is Flask's.
 # Assigned first, so set -e stops here if `supabase status` fails.
 status=$(supabase status -o env)
