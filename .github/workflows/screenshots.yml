@@ -135,6 +135,8 @@ jobs:
             # Playwright names these after the screenshot, without the -mobile of its file in showcase/.
             screen=$name
             [[ $dir == test-results/mobile/* ]] && screen=$name-mobile
+            # A new screen has an actual but no expected; the loop below publishes it from showcase/.
+            [ -e "$dir/$name-expected.png" ] || continue
             cp "$dir/$name-expected.png" "$out/$screen-before.png"
             cp "$actual" "$out/$screen-after.png"
             cp "$dir/$name-diff.png" "$out/$screen-diff.png" 2> /dev/null || true

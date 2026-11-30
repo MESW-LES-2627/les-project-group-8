@@ -16,6 +16,18 @@ export interface LeaderboardEntry {
 	rank: number;
 }
 
+export interface RecordPool {
+	id: string;
+	name: string;
+}
+
+export interface UserRecord {
+	user: UserSummary;
+	pools: RecordPool[];
+	wins: number;
+	losses: number;
+}
+
 export interface Outcome {
 	id: string;
 	label: string;

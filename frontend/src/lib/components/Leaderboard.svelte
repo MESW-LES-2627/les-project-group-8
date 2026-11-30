@@ -1,9 +1,11 @@
 <script lang="ts">
 	import type { LeaderboardEntry } from '#lib/types.ts';
 
-	let { entries, currentUserId }: {
+	let { entries, currentUserId, recordHref = null }: {
 		entries: LeaderboardEntry[];
 		currentUserId: string | null;
+		/** Where each participant's combined Record lives; no link without it. */
+		recordHref?: ((userId: string) => string) | null;
 	} = $props();
 </script>
 
@@ -29,7 +31,7 @@
 					>
 						<td class="p-3">{entry.rank}</td>
 						<th scope="row" class="p-3" class:font-normal={entry.user.id !== currentUserId}>
-							{entry.user.name}{entry.user.id === currentUserId ? ' (you)' : ''}
+							{#if recordHref}<a href={recordHref(entry.user.id)} class="underline">{entry.user.name}</a>{:else}{entry.user.name}{/if}{entry.user.id === currentUserId ? ' (you)' : ''}
 						</th>
 						<td class="p-3">{entry.wins}</td>
 						<td class="p-3">{entry.losses}</td>

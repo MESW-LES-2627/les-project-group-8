@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserSummary } from '#lib/types.ts';
+import type { Bet, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 const ERROR_PREVIEW_LIMIT = 2_048;
@@ -120,6 +120,15 @@ export function getPool(poolId: string): Promise<Pool> {
 
 export function getLeaderboard(poolId: string): Promise<LeaderboardEntry[]> {
 	return request<LeaderboardEntry[]>(`/pools/${encodeURIComponent(poolId)}/leaderboard`);
+}
+
+/** One User's wins and losses over the resolved Bets in the selected Pools; each Pool counts once. */
+export function getUserRecord(userId: string, poolIds: string[]): Promise<UserRecord> {
+	const query = new URLSearchParams();
+	for (const poolId of poolIds) {
+		query.append('pool', poolId);
+	}
+	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`);
 }
 
 /** The User the access token belongs to. */

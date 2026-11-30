@@ -49,7 +49,11 @@
 				Could not load leaderboard: {data.leaderboardLoadError}
 			</p>
 		{:else}
-			<Leaderboard entries={data.leaderboard} currentUserId={data.user?.id ?? null} />
+			<Leaderboard
+				entries={data.leaderboard}
+				currentUserId={data.user?.id ?? null}
+				recordHref={(userId) => `/record/${userId}?pool=${pool.id}`}
+			/>
 		{/if}
 	{/if}
 

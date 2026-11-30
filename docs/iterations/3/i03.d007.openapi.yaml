@@ -11,9 +11,10 @@ info:
     Bet. Text Bets cannot be resolved yet and count towards no Record. Once the deadline has passed, everyone's
     Picks are visible and the Pool's decider resolves each Bet by choosing its
     winning Outcome, once. Each Pool has a Leaderboard of its participants'
-    Records: wins and losses over its resolved Bets. Rounds are outside this
-    contract.
-  version: 0.4.0
+    Records: wins and losses over its resolved Bets. A User's combined Record
+    sums that User's wins and losses over the Pools a caller selects. Rounds are
+    outside this contract.
+  version: 0.5.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -434,6 +435,71 @@ paths:
               example:
                 error: "Pool not found."
 
+  /users/{user_id}/record:
+    get:
+      summary: Get a User's combined Record over selected Pools
+      description: >
+        The User's wins and losses over the resolved Bets they picked on in the
+        selected Pools: a win when their Pick is the winning Outcome, a loss
+        otherwise. Unresolved Bets and Bets the User did not answer are not
+        counted. Each selected Pool counts once, even if the same id is sent
+        twice. Every Pool must exist and be past its deadline; an unknown Pool
+        or one still OPEN is rejected with an explanation and no Record. Public,
+        like getLeaderboard (US32).
+      operationId: getUserRecord
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - name: pool
+          in: query
+          required: true
+          description: A Pool id to include. Repeat the parameter for several Pools.
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            items:
+              type: string
+              format: uuid
+          example:
+            - "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      responses:
+        '200':
+          description: The selected Pools and the User's combined Record over them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRecord'
+        '400':
+          description: No Pool was selected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Select at least one pool."
+        '404':
+          description: Unknown User id, or an unknown Pool id in the selection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unknownUser:
+                  value:
+                    error: "User not found."
+                unknownPool:
+                  value:
+                    error: "Pool not found."
+        '409':
+          description: A selected Pool is still OPEN, so its Record is not viewable yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool 'Champions League Final' is still open; its Record is not available before its deadline."
+
 components:
   securitySchemes:
     bearerAuth:
@@ -453,6 +519,14 @@ components:
 
     BetId:
       name: bet_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    UserId:
+      name: user_id
       in: path
       required: true
       schema:
@@ -727,6 +801,47 @@ components:
           type: integer
           minimum: 1
           example: 1
+
+    RecordPool:
+      type: object
+      description: A Pool the caller selected for a combined Record.
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        name:
+          type: string
+          example: "Pool A"
+
+    UserRecord:
+      type: object
+      description: A User's wins and losses over the resolved Bets in the selected Pools.
+      required:
+        - user
+        - pools
+        - wins
+        - losses
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        pools:
+          type: array
+          description: Each selected Pool once, in request order.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/RecordPool'
+        wins:
+          type: integer
+          minimum: 0
+          example: 3
+        losses:
+          type: integer
+          minimum: 0
+          example: 3
 
     Pick:
       type: object
