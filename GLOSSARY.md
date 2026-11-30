@@ -20,11 +20,11 @@ _Avoid_: Profile, application profile, member, player, friend
 A container created empty, with a name, description, creator, decider and one shared deadline for its Bets.
 
 **Bet**:
-A statement inside a Pool, with 2–10 ordered Outcomes, radio/dropdown presentation and an optional winning Outcome.
+A statement inside a Pool with an answer type. A multiple-choice Bet has 2–10 ordered Outcomes, radio/dropdown presentation and an optional winning Outcome; a free-text Bet has no Outcomes and takes a written answer of up to 500 characters.
 _Avoid_: Question
 
 **Pick**:
-A User's choice of one Outcome for one Bet. Each User has at most one Pick per Bet.
+A User's answer to one Bet: one Outcome for a multiple-choice Bet, or a written answer for a free-text Bet. Each User has at most one Pick per Bet.
 _Avoid_: Prediction, bet, vote
 
 **Decider**:

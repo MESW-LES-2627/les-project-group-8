@@ -18,7 +18,7 @@
 					<li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
 						<span class="font-bold">{pick.user.name}</span>
 						{#if isText}
-							<span class="break-words">{pick.answer_text}</span>
+							<span class="min-w-0 wrap-anywhere">{pick.answer_text}</span>
 						{:else}
 							<span>{bet.options.find((option) => option.id === pick.outcome_id)?.label}</span>
 						{/if}

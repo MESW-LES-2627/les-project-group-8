@@ -482,8 +482,10 @@ which go through both strategies via the HTTP API, following the team's
 - *Changes stayed local.* Adding text answers replaced five lines at the end of
   `save_pick` with four; none of its shared checks changed, and the US10, US15
   and US16 tests passed after only the stored-answer assertions were updated.
-  Changing the text limit now touches only `TextAnswerValidator` and the
-  AC 28.4/28.5 examples.
+  On the server, changing the text limit touches only `TextAnswerValidator`
+  and the AC 28.4/28.5 examples. The same 500 is repeated outside the pattern,
+  in the SvelteKit action, the `BetCard` hint, the migration's check and the
+  OpenAPI file.
 - *AC 28.5 holds for any format.* A strategy either returns an answer or
   raises. `create_or_replace` only runs with a returned answer, so a rejected
   answer never reaches the database; the AC 28.5 tests check that the saved
@@ -515,10 +517,10 @@ which go through both strategies via the HTTP API, following the team's
 | | Strategy (chosen) | `if/elif` on `answer_type` in `save_pick` | Polymorphic `Bet` subclasses (`TextBet.validate_answer`) |
 | :- | :- | :- | :- |
 | Adding a format | New class and mapping entry; `save_pick` unchanged | Edit `save_pick`, next to the identity and deadline rules | New `Bet` subclass in `pools` |
-| Changing the text limit | `TextAnswerValidator` only | Inside `save_pick` | Inside `pools` |
+| Changing the server's text limit | `TextAnswerValidator` only | Inside `save_pick` | Inside `pools` |
 | Module dependencies | `picks` → `pools` (unchanged) | Unchanged | `pools` would need `picks`' answer types: a `pools` ↔ `picks` cycle |
 | Reading the flow | Two files | One method | Two modules |
-| Size today | 1 protocol, 2 classes, 1 mapping | About 15 lines added to `save_pick` | Bet hierarchy and repository mapping per subclass |
+| Size today | 1 abstract class, 2 classes, 1 mapping | About 15 lines added to `save_pick` | Bet hierarchy and repository mapping per subclass |
 
 The `if/elif` version is the credible competitor. It is simpler to read and
 would have been enough for US28 alone. We rejected it because every future

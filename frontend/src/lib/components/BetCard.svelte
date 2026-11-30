@@ -110,7 +110,7 @@
 			<div class="flex flex-wrap items-center gap-4 border-t border-black pt-4">
 				<button type="submit" disabled={submitting} class={submitClass}>{submitting ? 'Saving…' : pick ? (isText ? 'Change answer' : 'Change pick') : (isText ? 'Save answer' : 'Save pick')}</button>
 				{#if picked}
-					<span class="text-xs text-neutral-600">Saved: {picked}</span>
+					<span class="min-w-0 text-xs text-neutral-600 wrap-anywhere">Saved: {picked}</span>
 				{/if}
 			</div>
 		</form>
@@ -143,7 +143,7 @@
 			<p class="mt-3 text-sm">This account has no User profile yet.</p>
 			<a href="/no-user" class="mt-3 inline-block text-sm underline">What now?</a>
 		{:else if picked}
-			<p class="mt-3 text-sm">{isText ? 'Your answer' : 'Your pick'}: <strong>{picked}</strong></p>
+			<p class="mt-3 text-sm wrap-anywhere">{isText ? 'Your answer' : 'Your pick'}: <strong>{picked}</strong></p>
 		{:else}
 			<p class="mt-3 text-sm text-neutral-600">{isText ? 'You did not answer.' : 'You did not pick an option.'}</p>
 		{/if}
