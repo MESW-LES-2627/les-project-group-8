@@ -20,6 +20,10 @@ Every PR gets one kind label from a workflow; the triage labels and `epic` never
 
 Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
 
+### Visual captures
+
+A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`; a PR that adds a user-facing route adds it to `frontend/e2e/screens.showcase.ts`.
+
 ## Course evaluation
 
 Assessing an iteration or preparing for a review: follow `docs/evaluation.md`.
