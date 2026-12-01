@@ -3,7 +3,7 @@
 - **Board rated:** [`i03.d001-vision.md`](../../../iterations/3/i03.d001-vision.md)
   at commit `4eff5ee`, the rewrite. Two findings were then fixed on the board
   (Needs Focused, Business goals Outcome-based); its
-  [criteria section](../../../iterations/3/i03.d001-vision.md#how-this-board-meets-the-criteria)
+  [criteria section, since removed,](https://github.com/MESW-LES-2627/les-project-group-8/blob/4662284/docs/iterations/3/i03.d001-vision.md#how-this-board-meets-the-criteria)
   says how each finding rated below the "before" review was handled.
 - **How:** Claude Code (Claude Opus 5.5) running the team's
   [`vision-board-review`](../../../../.claude/skills/vision-board-review/SKILL.md)
