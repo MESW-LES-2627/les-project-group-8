@@ -4,7 +4,7 @@ import uuid
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from picks.models import Answer, Pick
+from picks.models import Answer, Pick, TextAnswer
 from pools.models import (
     Bet,
     ChoiceResolution,
@@ -159,6 +159,10 @@ class FakePickRepository:
             for pick in self.picks.values()
             if pick.bet_id in bet_ids
         ]
+
+    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
+        picks = self.list_all_picks((bet_id,))
+        return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)
 
     def create_or_replace(
         self,

@@ -10,7 +10,7 @@ from shared.validation import require_json_object
 from users.models import User
 
 from .answers import AnswerValidationStrategy
-from .models import Pick, TextAnswer
+from .models import Pick
 
 
 class PickService:
@@ -55,10 +55,9 @@ class PickService:
         ]
 
     def validate_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
-        picks = self._repository.list_all_picks((bet_id,))
-        if any(not isinstance(pick.answer, TextAnswer) for pick in picks) or judgements.keys() != {
-            pick.id for pick in picks
-        }:
+        pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
+        # A capped PostgREST response must not make a partial judgement look complete.
+        if total != len(pick_ids) or judgements.keys() != pick_ids:
             raise ValidationError("Classify every answer to this bet.")
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
