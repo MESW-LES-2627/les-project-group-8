@@ -1,6 +1,6 @@
 # Verify US33 Resolution rejections
 
-- **Who:** Denis (`denisdpt`).
+- **Who:** Denis Dunaev (`denisdpt`).
 - **Tools:** Codex (GPT-6), Git, pytest, Svelte Check, Vitest with Chromium and PGlite.
 - **Outcome:** Added coverage for AC 33.4–33.7 of [US33](https://github.com/MESW-LES-2627/les-project-group-8/issues/180).
 - **Delegated:** Traced the existing Resolution guards and verified their HTTP responses, frontend visibility and effects on saved Picks and Records.
