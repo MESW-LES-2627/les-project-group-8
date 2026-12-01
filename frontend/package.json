@@ -25,6 +25,7 @@
 		"@tailwindcss/vite": "^4.3.3",
 		"@vitest/browser-playwright": "5.1.1",
 		"@vitest/coverage-v8": "5.1.1",
+		"pngjs": "^7.0.0",
 		"svelte": "^5.57.1",
 		"svelte-check": "^4.6.0",
 		"tailwindcss": "^4.3.3",

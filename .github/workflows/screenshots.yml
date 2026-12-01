@@ -128,7 +128,8 @@ jobs:
         run: |
           out=$RUNNER_TEMP/shots
           mkdir -p "$out"
-          # Changed screens: Playwright's expected, actual and diff images.
+          # Changed screens: Playwright's expected and actual images, and a row-aligned diff
+          # (e2e/screenshot-diff.mjs), or Playwright's diff image when too few rows match.
           for actual in $(find test-results -name '*-actual.png'); do
             name=$(basename "$actual" -actual.png)
             dir=$(dirname "$actual")
@@ -139,7 +140,8 @@ jobs:
             [ -e "$dir/$name-expected.png" ] || continue
             cp "$dir/$name-expected.png" "$out/$screen-before.png"
             cp "$actual" "$out/$screen-after.png"
-            cp "$dir/$name-diff.png" "$out/$screen-diff.png" 2> /dev/null || true
+            node e2e/screenshot-diff.mjs "$out/$screen-before.png" "$out/$screen-after.png" "$out/$screen-diff.png" \
+              || cp "$dir/$name-diff.png" "$out/$screen-diff.png" 2> /dev/null || true
           done
           # New screens, or every screen when the base could not be captured.
           for shot in showcase/*.png; do

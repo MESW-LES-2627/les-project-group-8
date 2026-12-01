@@ -27,7 +27,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['src/**/*.test.ts'],
+					include: ['src/**/*.test.ts', 'e2e/**/*.test.ts'],
 					exclude: ['src/**/*.svelte.test.ts']
 				}
 			},
