@@ -92,3 +92,102 @@ def test_classified_answers_count_once_in_records(
     assert {entry["user"]["id"]: (entry["wins"], entry["losses"]) for entry in entries} == {
         user.id: score for (user, pick), score in zip(participants, expected) if pick
     }
+
+
+def resolution_snapshot(client, pool, bet, decider, participants):
+    """Read the Bet, Picks and Records through their normal endpoints after the deadline."""
+    picks = client.get(f"/api/pools/{pool}/picks", headers=decider)
+    assert picks.status_code == 200
+    return (
+        reloaded_bet(client, pool, bet),
+        picks.get_json(),
+        published(client, pool),
+        [record(client, pool, user) for user, _ in participants],
+    )
+
+
+@pytest.mark.parametrize("invalid", ["missing", "foreign", "non-boolean"])
+def test_invalid_judgements_leave_bet_and_records_unchanged(
+    client, pool_repo, monkeypatch, scenario, invalid,
+):
+    # 33.4 Given submitted judgements that do not classify each Pick on the target Bet
+    pool, bet, decider, participants = scenario
+    ana, bruno, carla = [pick for _, pick in participants if pick]
+    judgements = {ana: True, bruno: False}
+    if invalid == "foreign":
+        other_bet = text_bet(client, pool, decider, "Who scores last?")
+        foreign = answer(client, {"id": pool}, other_bet, decider, "Messi")
+        assert foreign.status_code == 201
+        judgements[foreign.get_json()["id"]] = False
+    elif invalid == "non-boolean":
+        judgements[carla] = 0
+    freeze_clock(monkeypatch, pool_repo, 0)
+    before = resolution_snapshot(client, pool, bet, decider, participants)
+
+    # When the Decider tries to confirm
+    response = resolve(client, pool, bet, decider, judgements)
+
+    # Then nothing is saved or published and all Records stay unchanged
+    assert response.status_code == 400
+    assert before[0]["text_resolved"] is False
+    assert resolution_snapshot(client, pool, bet, decider, participants) == before
+
+
+def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, monkeypatch, scenario):
+    # 33.5 Given the Pool is one microsecond before the deadline
+    pool, bet, decider, participants = scenario
+    freeze_clock(monkeypatch, pool_repo, -1)
+    before = reloaded_bet(client, pool, bet)
+    judgements = {pick: True for _, pick in participants if pick}
+
+    # When the Decider submits a complete set of judgements
+    response = resolve(client, pool, bet, decider, judgements)
+
+    # Then the Bet is unchanged, and the attempted resolution has no effect once the deadline arrives
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "This bet cannot be resolved before the pool deadline."
+    freeze_clock(monkeypatch, pool_repo, 0)
+    stored_bet, picks, public_picks, records = resolution_snapshot(client, pool, bet, decider, participants)
+    assert stored_bet == before
+    assert all("is_correct" not in pick for pick in picks["picks"])
+    assert public_picks == []
+    assert records == [(0, 0)] * len(participants)
+
+
+@pytest.mark.parametrize(
+    "signed_in, status", [(False, 401), (True, 403)], ids=["signed-out", "non-decider"],
+)
+def test_only_the_decider_can_resolve(
+    client, user_repo, pool_repo, monkeypatch, scenario, signed_in, status,
+):
+    # 33.6 Given the deadline has passed and the caller is not the Decider
+    pool, bet, decider, participants = scenario
+    freeze_clock(monkeypatch, pool_repo, 0)
+    headers = sign_in(user_repo, "Visitor")[1] if signed_in else {}
+    before = resolution_snapshot(client, pool, bet, decider, participants)
+    judgements = {pick: True for _, pick in participants if pick}
+
+    # When the caller tries to confirm
+    response = resolve(client, pool, bet, headers, judgements)
+
+    # Then access is refused and neither the Bet nor the Records change
+    assert response.status_code == status
+    assert resolution_snapshot(client, pool, bet, decider, participants) == before
+
+
+def test_published_judgements_cannot_be_changed(client, pool_repo, monkeypatch, scenario):
+    # 33.7 Given a Bet has already been resolved with mixed judgements
+    pool, bet, decider, participants = scenario
+    freeze_clock(monkeypatch, pool_repo, 0)
+    judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
+    assert resolve(client, pool, bet, decider, judgements).status_code == 200
+    before = resolution_snapshot(client, pool, bet, decider, participants)
+
+    # When the Decider submits different judgements for the same Bet
+    changed = {pick: not correct for pick, correct in judgements.items()}
+    response = resolve(client, pool, bet, decider, changed)
+
+    # Then the original published answers and Records are preserved
+    assert response.status_code == 409
+    assert response.get_json()["error"] == "This bet is already resolved."
+    assert resolution_snapshot(client, pool, bet, decider, participants) == before

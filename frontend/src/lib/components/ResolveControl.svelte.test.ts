@@ -122,6 +122,20 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
 	});
 
+	it.each([
+		{ reason: 'the deadline is in the future', status: 'OPEN', user: decider },
+		{ reason: 'the visitor is signed out', status: 'LOCKED', user: null },
+		{ reason: 'the signed-in User is not the Decider', status: 'LOCKED', user: { id: 'u2', name: 'Bruno' } }
+	])('hides text confirmation when $reason', async ({ status, user }) => {
+		page.data = {
+			user,
+			pool: { status, decider },
+			picks: [{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' }]
+		};
+		const screen = await render(ResolveControl, { bet: textBet });
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+	});
+
 	it('shows the error when the reload finds the User is no longer the Decider', async () => {
 		page.data.user = { id: 'u2', name: 'Bruno' };
 		page.form = { action: 'resolve', betId: 'b1', error: 'Only the Decider can resolve.' };
