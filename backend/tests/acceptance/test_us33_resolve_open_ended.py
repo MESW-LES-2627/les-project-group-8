@@ -106,7 +106,7 @@ def resolution_snapshot(client, pool, bet, decider, participants):
     )
 
 
-@pytest.mark.parametrize("invalid", ["missing", "foreign", "non-boolean"])
+@pytest.mark.parametrize("invalid", ["missing", "foreign", "non-boolean", "empty"])
 def test_invalid_judgements_leave_bet_and_records_unchanged(
     client, pool_repo, monkeypatch, scenario, invalid,
 ):
@@ -121,6 +121,8 @@ def test_invalid_judgements_leave_bet_and_records_unchanged(
         judgements[foreign.get_json()["id"]] = False
     elif invalid == "non-boolean":
         judgements[carla] = 0
+    elif invalid == "empty":
+        judgements = {}
     freeze_clock(monkeypatch, pool_repo, 0)
     before = resolution_snapshot(client, pool, bet, decider, participants)
 
@@ -191,3 +193,28 @@ def test_published_judgements_cannot_be_changed(client, pool_repo, monkeypatch, 
     assert response.status_code == 409
     assert response.get_json()["error"] == "This bet is already resolved."
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
+
+
+def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatch, scenario):
+    # 33.8 Given a closed Bet has no answers and a separate Bet already contributes to Records
+    pool, answered_bet, decider, participants = scenario
+    empty_bet = text_bet(client, pool, decider, "Who scores last?")["id"]
+    freeze_clock(monkeypatch, pool_repo, 0)
+    judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
+    assert resolve(client, pool, answered_bet, decider, judgements).status_code == 200
+    before_bet, before_picks, before_public, before_records = resolution_snapshot(
+        client, pool, empty_bet, decider, participants,
+    )
+    assert before_bet["text_resolved"] is False
+    assert before_records == [(1, 0), (0, 1), (0, 1), (0, 0)]
+
+    # When the Decider confirms without any judgements
+    response = resolve(client, pool, empty_bet, decider, {})
+
+    # Then only the empty Bet's status changes
+    assert response.status_code == 200
+    resolved_bet = {**before_bet, "text_resolved": True}
+    assert response.get_json() == resolved_bet
+    assert resolution_snapshot(client, pool, empty_bet, decider, participants) == (
+        resolved_bet, before_picks, before_public, before_records,
+    )

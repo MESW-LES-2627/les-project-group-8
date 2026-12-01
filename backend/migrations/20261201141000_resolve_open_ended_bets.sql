@@ -62,7 +62,7 @@ BEGIN
     RAISE SQLSTATE 'PT400' USING MESSAGE = 'This bet cannot be resolved before the pool deadline.';
   END IF;
 
-  IF judgements IS NULL OR jsonb_typeof(judgements) <> 'object' OR judgements = '{}'::JSONB THEN
+  IF judgements IS NULL OR jsonb_typeof(judgements) <> 'object' THEN
     RAISE SQLSTATE 'PT400' USING MESSAGE = 'Classify every answer to this bet.';
   END IF;
   IF (SELECT count(*) FROM jsonb_object_keys(judgements)) <>

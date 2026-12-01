@@ -155,10 +155,11 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
 });
 
-test('the Decider publishes text judgements and a signed-out visitor sees results and Records (33.1)', async ({
+test('the Decider resolves answered and empty text Bets and a visitor sees the results (33.1, 33.8)', async ({
 	page, browser
 }) => {
 	const statement = 'Who scores the winner?';
+	const emptyStatement = 'Who makes the final pass?';
 	const ana = await signUp(page);
 	const { path } = await createPool(page);
 	await page.getByLabel('Bet statement').fill(statement);
@@ -168,6 +169,12 @@ test('the Decider publishes text judgements and a signed-out visitor sees result
 	await card.getByRole('textbox', { name: 'Your answer' }).fill('Porto');
 	await card.getByRole('button', { name: 'Save answer' }).click();
 	await expect(card.getByText('Saved: Porto')).toBeVisible();
+
+	await page.getByLabel('Bet statement').fill(emptyStatement);
+	await page.getByLabel('Free text').check();
+	await page.getByRole('button', { name: 'Add bet' }).click();
+	const emptyCard = betCard(page, emptyStatement);
+	await expect(emptyCard).toBeVisible();
 
 	const participant = await browser.newPage();
 	const bruno = await signUp(participant);
@@ -190,11 +197,17 @@ test('the Decider publishes text judgements and a signed-out visitor sees result
 	await card.getByRole('combobox', { name: /Benfica/ }).selectOption('incorrect');
 	await card.getByRole('button', { name: 'Confirm resolution' }).click();
 	await expect(card.getByRole('status')).toHaveText('Resolved');
+	await expect(emptyCard.getByRole('combobox')).toHaveCount(0);
+	await emptyCard.getByRole('button', { name: 'Confirm resolution' }).click();
+	await expect(emptyCard.getByRole('status')).toHaveText('Resolved');
 
 	await visitor.reload();
 	await expect(publicCard.getByRole('status')).toHaveText('Resolved');
 	await expect(publicCard.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
 	await expect(publicCard.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
+	const publicEmptyCard = betCard(visitor, emptyStatement);
+	await expect(publicEmptyCard.getByRole('status')).toHaveText('Resolved');
+	await expect(publicEmptyCard.getByText('No answers for this bet.')).toBeVisible();
 	await expect(visitor.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([
 		'1', ana.name, '1', '0'
 	]);

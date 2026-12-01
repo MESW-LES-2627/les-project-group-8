@@ -69,11 +69,11 @@ class PoolService:
             if "winning_outcome_id" in payload:
                 raise ValidationError("Field 'winning_outcome_id' is not accepted for a text bet.")
             judgements = payload.get("judgements")
-            if not isinstance(judgements, dict) or not judgements or not all(
+            if not isinstance(judgements, dict) or not all(
                 _is_uuid(pick_id) and isinstance(value, bool)
                 for pick_id, value in judgements.items()
             ):
-                raise ValidationError("Provide at least one judgement mapping a Pick ID to a boolean.")
+                raise ValidationError("Field 'judgements' must map Pick IDs to booleans.")
             return self._repository.resolve_text_bet(pool.id, bet.id, judgements)
 
         if "judgements" in payload:

@@ -59,9 +59,10 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Classify every answer.');
 	});
 
-	it('shows no confirmation form when nobody answered', async () => {
+	it('lets the Decider confirm without classifying any answers when nobody answered', async () => {
 		const screen = await render(ResolveControl, { bet: textBet });
-		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('combobox')).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).toBeEnabled();
 	});
 
 	it('shows the published status and hides the text resolution form', async () => {
@@ -71,7 +72,7 @@ describe('ResolveControl', () => {
 	});
 
 	it('hides the text resolution form when answers failed to load', async () => {
-		page.data.picks = [{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' }];
+		page.data.picks = [];
 		page.data.pickLoadError = 'Could not load answers.';
 		const screen = await render(ResolveControl, { bet: textBet });
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();

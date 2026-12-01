@@ -372,7 +372,7 @@ paths:
         Only the Pool's decider may resolve, only once the Pool deadline has
         passed (at or after it), and only once per Bet. For choice Bets the winner
         must be one of this Bet's Outcomes. For text Bets the request must
-        classify every submitted Pick on a Bet with at least one answer.
+        classify every submitted Pick. An empty Bet takes an empty judgement map.
       operationId: resolveBet
       security:
         - bearerAuth: []
@@ -763,7 +763,7 @@ components:
           example: null
         text_resolved:
           type: boolean
-          description: True once a free-text Bet's judgements have been published.
+          description: True once a free-text Bet has been resolved, including when it had no answers.
         created_at:
           type: string
           format: date-time
@@ -819,8 +819,7 @@ components:
           properties:
             judgements:
               type: object
-              description: Map each Pick ID on this text Bet to true for correct or false for incorrect.
-              minProperties: 1
+              description: Map each Pick ID on this text Bet to true for correct or false for incorrect. Use an empty object when nobody answered.
               additionalProperties:
                 type: boolean
               example:

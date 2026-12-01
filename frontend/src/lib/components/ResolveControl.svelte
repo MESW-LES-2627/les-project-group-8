@@ -21,7 +21,7 @@
 	</p>
 {:else if bet.text_resolved}
 	<p class="mt-5 border-t border-black pt-4 text-sm font-bold" role="status">Resolved</p>
-{:else if isDecider && locked && (!isText || (!page.data.pickLoadError && answers.length > 0))}
+{:else if isDecider && locked && (!isText || !page.data.pickLoadError)}
 	<form
 		method="POST"
 		action="?/resolve"
@@ -44,19 +44,21 @@
 		{/if}
 		{#if isText}
 			<input type="hidden" name="resolution_type" value="text" />
-			<fieldset class="space-y-3">
-				<legend class={labelClass}>Classify each answer</legend>
-				{#each answers as pick (pick.id)}
-					<label class="block text-sm wrap-anywhere">
-						<strong>{pick.user.name}</strong> — {pick.answer_text}
-						<select name={`judgement:${pick.id}`} required class={inputClass}>
-							<option value="">Select a judgement</option>
-							<option value="correct" selected={form?.judgements?.[pick.id] === true}>Correct</option>
-							<option value="incorrect" selected={form?.judgements?.[pick.id] === false}>Incorrect</option>
-						</select>
-					</label>
-				{/each}
-			</fieldset>
+			{#if answers.length > 0}
+				<fieldset class="space-y-3">
+					<legend class={labelClass}>Classify each answer</legend>
+					{#each answers as pick (pick.id)}
+						<label class="block text-sm wrap-anywhere">
+							<strong>{pick.user.name}</strong> — {pick.answer_text}
+							<select name={`judgement:${pick.id}`} required class={inputClass}>
+								<option value="">Select a judgement</option>
+								<option value="correct" selected={form?.judgements?.[pick.id] === true}>Correct</option>
+								<option value="incorrect" selected={form?.judgements?.[pick.id] === false}>Incorrect</option>
+							</select>
+						</label>
+					{/each}
+				</fieldset>
+			{/if}
 			<p class="text-sm text-neutral-600">Confirming makes the results public and final.</p>
 		{:else}
 			<label for={`winner-${bet.id}`} class={labelClass}>Winning outcome</label>
