@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
-import { closePool } from './pool.ts';
+import { addTextBet, answerText, closePool, resolveText } from './pool.ts';
 
 // Every spec here runs in Asia/Kolkata, so the deadline check can expect an exact UTC time.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -162,28 +162,15 @@ test('the Decider resolves answered and empty text Bets and a visitor sees the r
 	const emptyStatement = 'Who makes the final pass?';
 	const ana = await signUp(page);
 	const { path } = await createPool(page);
-	await page.getByLabel('Bet statement').fill(statement);
-	await page.getByLabel('Free text').check();
-	await page.getByRole('button', { name: 'Add bet' }).click();
-	const card = betCard(page, statement);
-	await card.getByRole('textbox', { name: 'Your answer' }).fill('Porto');
-	await card.getByRole('button', { name: 'Save answer' }).click();
-	await expect(card.getByText('Saved: Porto')).toBeVisible();
-
-	await page.getByLabel('Bet statement').fill(emptyStatement);
-	await page.getByLabel('Free text').check();
-	await page.getByRole('button', { name: 'Add bet' }).click();
-	const emptyCard = betCard(page, emptyStatement);
-	await expect(emptyCard).toBeVisible();
+	await addTextBet(page, statement);
+	await answerText(page, statement, 'Porto');
+	await addTextBet(page, emptyStatement);
 
 	const participant = await browser.newPage();
 	const bruno = await signUp(participant);
 	await participant.goto(path);
 	await waitForHydration(participant);
-	const participantCard = betCard(participant, statement);
-	await participantCard.getByRole('textbox', { name: 'Your answer' }).fill('Benfica');
-	await participantCard.getByRole('button', { name: 'Save answer' }).click();
-	await expect(participantCard.getByText('Saved: Benfica')).toBeVisible();
+	await answerText(participant, statement, 'Benfica');
 
 	await closePool(path);
 	const visitor = await browser.newPage();
@@ -193,13 +180,9 @@ test('the Decider resolves answered and empty text Bets and a visitor sees the r
 
 	await page.reload();
 	await waitForHydration(page);
-	await card.getByRole('combobox', { name: /Porto/ }).selectOption('correct');
-	await card.getByRole('combobox', { name: /Benfica/ }).selectOption('incorrect');
-	await card.getByRole('button', { name: 'Confirm resolution' }).click();
-	await expect(card.getByRole('status')).toHaveText('Resolved');
-	await expect(emptyCard.getByRole('combobox')).toHaveCount(0);
-	await emptyCard.getByRole('button', { name: 'Confirm resolution' }).click();
-	await expect(emptyCard.getByRole('status')).toHaveText('Resolved');
+	await resolveText(page, statement, { Porto: 'correct', Benfica: 'incorrect' });
+	await expect(betCard(page, emptyStatement).getByRole('combobox')).toHaveCount(0);
+	await resolveText(page, emptyStatement, {});
 
 	await visitor.reload();
 	await expect(publicCard.getByRole('status')).toHaveText('Resolved');
