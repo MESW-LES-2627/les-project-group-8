@@ -1,0 +1,70 @@
+name: PR labels
+
+# Every PR gets exactly one kind label (docs/agents/pr-labels.md). Not a required check.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  issues: write # labels on a PR go through the issues API
+  pull-requests: write
+
+env:
+  CLOSING_RE: '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+'
+  KINDS: user-story enhancement bug documentation ci test refactor release do-not-merge deployment accessibility
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set a kind label when the PR has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Read the PR live, so a re-run sees labels and a title changed since the event.
+          pr=$(gh pr view "$PR" --repo "$REPO" --json baseRefName,headRefName,title,body,labels)
+          base=$(jq -r .baseRefName <<<"$pr")
+          head=$(jq -r .headRefName <<<"$pr")
+          title=$(jq -r .title <<<"$pr")
+          body=$(jq -r .body <<<"$pr")
+          labels=$(jq -r '.labels[].name' <<<"$pr")
+
+          expected=""
+          if grep -qi 'do not merge' <<<"$title"; then
+            expected=do-not-merge
+          elif [[ $base == main && $head == staging ]]; then
+            expected=release
+          else
+            for n in $(grep -oiE "$CLOSING_RE" <<<"$body" | grep -oE '[0-9]+$' | sort -u); do
+              if gh api "repos/$REPO/issues/$n" --jq '.labels[].name' | grep -qx user-story; then
+                expected=user-story; break
+              fi
+            done
+            if [ -z "$expected" ]; then
+              # Only a Conventional Commits prefix counts, so a title like "Test the login" sets no kind.
+              case $(sed -nE 's/^([a-z]+)(\([^)]*\))?!?: .*/\1/p' <<<"$title") in
+                feat) expected=enhancement ;;
+                fix) expected=bug ;;
+                docs) expected=documentation ;;
+                ci) expected=ci ;;
+                test) expected=test ;;
+                refactor) expected=refactor ;;
+              esac
+            fi
+          fi
+
+          kind=$(grep -xF -f <(tr ' ' '\n' <<<"$KINDS") <<<"$labels" | head -1 || true)
+          if [ -n "$kind" ]; then
+            # Hand-set kinds have no title prefix, so only a prefix-derived mismatch warns.
+            if [ -n "$expected" ] && [ "$kind" != "$expected" ] && ! grep -qxE 'deployment|accessibility' <<<"$kind"; then
+              echo "::warning::This PR is labelled \`$kind\`, but its title and body suggest \`$expected\`. The label is kept."
+            fi
+          elif [ -n "$expected" ]; then
+            gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=$expected" >/dev/null
+            echo "Added kind \`$expected\`."
+          else
+            echo "::error::This PR has no kind label and none follows from its title. Add one by hand (docs/agents/pr-labels.md), then re-run this check."
+            exit 1
+          fi
