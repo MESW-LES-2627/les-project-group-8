@@ -40,14 +40,14 @@ def create_app(user_repo=None, pool_repo=None, pick_repo=None, token_verifier=No
     user_service = UserService(user_repo)
     pool_service = PoolService(pool_repo)
     pick_service = PickService(pick_repo, pools=pool_service)
-    score_service = ScoreService(pools=pool_service, picks=pick_service)
+    score_service = ScoreService(pools=pool_service, picks=pick_service, users=user_service)
     login_required = create_login_guard(token_verifier, user_service.get_user)
 
     @app.get("/api/health")
     def health():
         return jsonify(status="ok")
 
-    app.register_blueprint(create_users_blueprint(login_required), url_prefix="/api")
+    app.register_blueprint(create_users_blueprint(user_service, login_required), url_prefix="/api")
     app.register_blueprint(create_pools_blueprint(pool_service, login_required), url_prefix="/api")
     app.register_blueprint(create_picks_blueprint(pick_service, login_required), url_prefix="/api")
     app.register_blueprint(create_scores_blueprint(score_service), url_prefix="/api")

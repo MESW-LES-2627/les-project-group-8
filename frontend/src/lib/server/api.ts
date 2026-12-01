@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, Pool, UserSummary } from '#lib/types.ts';
+import type { Bet, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, Pool, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 const ERROR_PREVIEW_LIMIT = 2_048;
@@ -26,7 +26,7 @@ function apiBase(): string {
 }
 
 type RequestOptions = {
-	method?: 'GET' | 'POST';
+	method?: 'GET' | 'POST' | 'PATCH';
 	/** Sent as JSON. */
 	body?: unknown;
 	/** The logged-in Account's Supabase access token; Flask verifies it (ADR 0001). */
@@ -122,9 +122,27 @@ export function getLeaderboard(poolId: string): Promise<LeaderboardEntry[]> {
 	return request<LeaderboardEntry[]>(`/pools/${encodeURIComponent(poolId)}/leaderboard`);
 }
 
+/** One User's wins and losses over the resolved Bets in the selected Pools; each Pool counts once. */
+export function getUserRecord(userId: string, poolIds: string[]): Promise<UserRecord> {
+	const query = new URLSearchParams();
+	for (const poolId of poolIds) {
+		query.append('pool', poolId);
+	}
+	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`);
+}
+
 /** The User the access token belongs to. */
 export function getCurrentUser(accessToken: string): Promise<UserSummary> {
 	return request<UserSummary>('/me', { accessToken });
+}
+
+/** Renames only the token's User; Picks, Records and the Account stay as they are. */
+export function renameCurrentUser(name: string, accessToken: string): Promise<UserSummary> {
+	return request<UserSummary>('/me', {
+		method: 'PATCH',
+		body: { name },
+		accessToken
+	});
 }
 
 /** Flask makes the token's User the creator and decider. */
