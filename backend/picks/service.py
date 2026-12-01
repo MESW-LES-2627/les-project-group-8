@@ -2,7 +2,7 @@
 
 from typing import Mapping
 
-from pools.models import AnswerType, Pool, PoolStatus
+from pools.models import AnswerType, Pool
 from pools.service import PoolService
 from shared.errors import NotFoundError, ValidationError
 from shared.validation import require_json_object
@@ -33,9 +33,9 @@ class PickService:
         if not pool.bets:
             return []
         bet_ids = tuple(bet.id for bet in pool.bets)
-        if pool.status() == PoolStatus.OPEN:
-            return self._repository.list_user_picks(bet_ids, user.id)
-        return self._repository.list_all_picks(bet_ids)
+        if pool.state().picks_are_public:
+            return self._repository.list_all_picks(bet_ids)
+        return self._repository.list_user_picks(bet_ids, user.id)
 
     def list_all_picks(self, pool: Pool) -> list[Pick]:
         # Ignores the deadline, so no route may return it while the Pool is open (US16).
@@ -61,10 +61,8 @@ class PickService:
         if bet is None:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
 
-        if pool.status() != PoolStatus.OPEN:
-            raise ValidationError("Picks are closed for this pool.")
-        if bet.winning_outcome_id is not None:
-            raise ValidationError("Picks are closed for this bet.")
+        pool.state().require_pick()
+        bet.state.require_pick()
 
         validator = self._validators[bet.answer_type]
         # Raises before anything is written, so an invalid answer keeps the saved Pick.

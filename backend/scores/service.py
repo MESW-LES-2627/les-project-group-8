@@ -2,7 +2,7 @@
 
 from picks.models import ChoiceAnswer
 from picks.service import PickService
-from pools.models import Pool, PoolStatus
+from pools.models import Pool
 from pools.service import PoolService
 from shared.errors import ConflictError, ValidationError
 from users.service import UserService
@@ -18,8 +18,7 @@ class ScoreService:
 
     def get_leaderboard(self, pool_id: str) -> list[LeaderboardEntry]:
         pool = self._pools.get_pool(pool_id)
-        if pool.status() == PoolStatus.OPEN:
-            # Nobody sees who has picked before the deadline.
+        if not pool.state().picks_are_public:
             return []
         records = self._records_in(pool)
         entries = sorted(records.values(), key=lambda entry: (-entry.wins, entry.losses, entry.user_id))
@@ -57,7 +56,7 @@ class ScoreService:
             pool = self._pools.get_pool(pool_id)
             selected.setdefault(pool.id, pool)
         for pool in selected.values():
-            if pool.status() == PoolStatus.OPEN:
+            if not pool.state().picks_are_public:
                 raise ConflictError(
                     f"Pool '{pool.name}' is still open; its Record is not available before its deadline."
                 )
