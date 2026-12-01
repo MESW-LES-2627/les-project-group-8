@@ -72,7 +72,7 @@ export type CreateBetInput =
 export type PickAnswer = { outcome_id: string } | { answer_text: string };
 
 export type Judgements = Record<string, boolean>;
-export type BetResolution = { winning_outcome_id: string } | { judgements: Judgements };
+export type ResolveBetInput = { winning_outcome_id: string } | { judgements: Judgements };
 
 export interface Pick {
 	id: string;

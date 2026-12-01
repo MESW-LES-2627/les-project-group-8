@@ -14,7 +14,7 @@ class ResolutionService:
         self._picks = picks
 
     def resolve_bet(self, pool_id: str, bet_id: str, payload, user: User) -> Bet:
-        bet = self._pools.require_resolution(pool_id, bet_id, user)
+        bet = self._pools.require_resolvable_bet(pool_id, bet_id, user)
         payload = require_json_object(payload)
         if bet.answer_type == AnswerType.TEXT:
             if "winning_outcome_id" in payload:

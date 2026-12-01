@@ -12,6 +12,7 @@ from pools.models import (
     NewPool,
     Outcome,
     Pool,
+    Resolution,
     TextResolution,
     UserSummary,
 )
@@ -102,33 +103,21 @@ class FakePoolRepository:
         raise AssertionError("Cannot seed a bet without its pool.")
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
-        for index, pool in enumerate(self.pools):
-            if pool.id == pool_id:
-                bet = pool.find_bet(bet_id)
-                if bet is None:
-                    return None
-                if bet.resolution is not None:
-                    # Mirrors the repository's update ... where resolved is false.
-                    return None
-                resolved = replace(bet, resolution=ChoiceResolution(winning_outcome_id=winning_outcome_id))
-                self._replace_bet(index, resolved)
-                return resolved
-        return None
+        return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
 
     def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
+
+    def _write_resolution(self, pool_id: str, bet_id: str, resolution: Resolution) -> Bet | None:
         for index, pool in enumerate(self.pools):
             bet = pool.find_bet(bet_id) if pool.id == pool_id else None
             if bet is not None and bet.resolution is None:
-                resolved = replace(bet, resolution=TextResolution(judgements.copy()))
-                self._replace_bet(index, resolved)
+                resolved = replace(bet, resolution=resolution)
+                self.pools[index] = replace(
+                    pool, bets=tuple(resolved if item.id == bet_id else item for item in pool.bets),
+                )
                 return resolved
         return None
-
-    def _replace_bet(self, index: int, bet: Bet) -> None:
-        pool = self.pools[index]
-        self.pools[index] = replace(
-            pool, bets=tuple(bet if item.id == bet.id else item for item in pool.bets),
-        )
 
 
 class FakePickRepository:

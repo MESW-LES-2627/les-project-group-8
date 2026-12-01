@@ -54,7 +54,7 @@ class PoolService:
                 raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
         return self._repository.create_bet(pool.id, parse_new_bet(payload))
 
-    def require_resolution(self, pool_id, bet_id, user: User) -> Bet:
+    def require_resolvable_bet(self, pool_id, bet_id, user: User) -> Bet:
         pool = self.get_pool(pool_id)
         bet = pool.find_bet(str(bet_id))
         if bet is None:

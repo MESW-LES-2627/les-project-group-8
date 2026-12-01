@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { getWinningOutcomeId } from '#lib/pool.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
 
 	let { bet }: { bet: Bet } = $props();
 	const isText = $derived(bet.answer_type === 'text');
-	const winningOutcomeId = $derived(
-		bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null
-	);
+	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const picks = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
 </script>
 

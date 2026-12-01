@@ -13,6 +13,7 @@ from picks.answers import default_answer_validators
 from picks.repository import SupabasePickRepository
 from picks.routes import create_picks_blueprint
 from picks.service import PickService
+from pools.presentation import bet_to_json
 from pools.repository import SupabasePoolRepository
 from pools.routes import create_pools_blueprint
 from pools.service import PoolService
@@ -54,7 +55,10 @@ def create_app(user_repo=None, pool_repo=None, pick_repo=None, token_verifier=No
     app.register_blueprint(create_users_blueprint(user_service, login_required), url_prefix="/api")
     app.register_blueprint(create_pools_blueprint(pool_service, login_required), url_prefix="/api")
     app.register_blueprint(create_picks_blueprint(pick_service, login_required), url_prefix="/api")
-    app.register_blueprint(create_resolutions_blueprint(resolution_service, login_required), url_prefix="/api")
+    app.register_blueprint(
+        create_resolutions_blueprint(resolution_service, login_required, serialize_bet=bet_to_json),
+        url_prefix="/api",
+    )
     app.register_blueprint(create_scores_blueprint(score_service), url_prefix="/api")
     register_error_handlers(app)
     return app

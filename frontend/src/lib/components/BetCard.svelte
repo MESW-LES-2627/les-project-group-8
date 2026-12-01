@@ -5,6 +5,7 @@
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { getWinningOutcomeId } from '#lib/pool.ts';
 	import type { Bet, BetStatus, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
 	let {
@@ -31,9 +32,7 @@
 	} = $props();
 	let submitting = $state(false);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
-	const winningOutcomeId = $derived(
-		bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null
-	);
+	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.

@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { getWinningOutcome } from '#lib/pool.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
 
 	let { bet }: { bet: Bet } = $props();
@@ -10,12 +11,7 @@
 	const isDecider = $derived(Boolean(page.data.user && page.data.user.id === page.data.pool?.decider.id));
 	const locked = $derived(page.data.pool?.status === 'LOCKED');
 	const form = $derived(page.form?.action === 'resolve' && page.form.betId === bet.id ? page.form : null);
-	const winningOutcomeId = $derived(
-		bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null
-	);
-	const winner = $derived(
-		winningOutcomeId ? bet.options.find((option) => option.id === winningOutcomeId) : undefined
-	);
+	const winner = $derived(getWinningOutcome(bet));
 	const isText = $derived(bet.answer_type === 'text');
 	const answers = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
 </script>

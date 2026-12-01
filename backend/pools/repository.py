@@ -67,22 +67,15 @@ class SupabasePoolRepository:
         return _to_pool(row)
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
-        rows = (
-            self._db.table("bets")
-            .update({"winning_outcome_id": winning_outcome_id})
-            .eq("pool_id", pool_id)
-            .eq("id", bet_id)
-            .eq("resolved", False)
-            .select(_BET_COLUMNS)
-            .execute()
-            .data
-        )
-        return _to_bet(rows[0]) if rows else None
+        return self._write_resolution(pool_id, bet_id, {"winning_outcome_id": winning_outcome_id})
 
     def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, {"text_judgements": judgements})
+
+    def _write_resolution(self, pool_id: str, bet_id: str, values: dict[str, object]) -> Bet | None:
         rows = (
             self._db.table("bets")
-            .update({"text_judgements": judgements})
+            .update(values)
             .eq("pool_id", pool_id)
             .eq("id", bet_id)
             .eq("resolved", False)

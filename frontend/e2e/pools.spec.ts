@@ -155,7 +155,7 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
 });
 
-test('the Decider resolves answered and empty text Bets and a visitor sees the results (33.1, 33.8)', async ({
+test('the Decider resolves answered and empty text Bets and signed-in Users see the judgements (33.1, 33.8)', async ({
 	page, browser
 }) => {
 	const statement = 'Who scores the winner?';
@@ -173,10 +173,10 @@ test('the Decider resolves answered and empty text Bets and a visitor sees the r
 	await answerText(participant, statement, 'Benfica');
 
 	await closePool(path);
-	const visitor = await browser.newPage();
-	await visitor.goto(path);
-	const publicCard = betCard(visitor, statement);
-	await expect(publicCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	const signedOut = await browser.newPage();
+	await signedOut.goto(path);
+	const signedOutCard = betCard(signedOut, statement);
+	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
 
 	await page.reload();
 	await waitForHydration(page);
@@ -193,17 +193,17 @@ test('the Decider resolves answered and empty text Bets and a visitor sees the r
 	await expect(participantEmptyCard.getByRole('status')).toHaveText('Resolved');
 	await expect(participantEmptyCard.getByText('No answers for this bet.')).toBeVisible();
 
-	await visitor.reload();
-	await expect(publicCard.getByRole('status')).toHaveText('Resolved');
-	await expect(publicCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
-	const publicEmptyCard = betCard(visitor, emptyStatement);
-	await expect(publicEmptyCard.getByRole('status')).toHaveText('Resolved');
-	await expect(visitor.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([
+	await signedOut.reload();
+	await expect(signedOutCard.getByRole('status')).toHaveText('Resolved');
+	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	const signedOutEmptyCard = betCard(signedOut, emptyStatement);
+	await expect(signedOutEmptyCard.getByRole('status')).toHaveText('Resolved');
+	await expect(signedOut.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([
 		'1', ana.name, '1', '0'
 	]);
-	await expect(visitor.getByRole('row').filter({ hasText: bruno.name }).locator('th, td')).toHaveText([
+	await expect(signedOut.getByRole('row').filter({ hasText: bruno.name }).locator('th, td')).toHaveText([
 		'2', bruno.name, '0', '1'
 	]);
 	await participant.close();
-	await visitor.close();
+	await signedOut.close();
 });
