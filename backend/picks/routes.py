@@ -30,7 +30,7 @@ def create_picks_blueprint(service: PickService, login_required: LoginGuard) -> 
 
 
 def pick_to_json(pick: Pick) -> dict:
-    return {
+    result = {
         "id": pick.id,
         "bet_id": pick.bet_id,
         "user_id": pick.user_id,
@@ -40,6 +40,9 @@ def pick_to_json(pick: Pick) -> dict:
         "answer_text": pick.answer.text if isinstance(pick.answer, TextAnswer) else None,
         "created_at": _utc_iso(pick.created_at),
     }
+    if pick.is_correct is not None:
+        result["is_correct"] = pick.is_correct
+    return result
 
 
 def _utc_iso(value: datetime) -> str:

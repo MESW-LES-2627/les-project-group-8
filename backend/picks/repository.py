@@ -22,6 +22,10 @@ class SupabasePickRepository:
     def _picks_for(self, bet_ids: tuple[str, ...]):
         return self._db.table("picks").select(_PICK_COLUMNS).in_("bet_id", list(bet_ids))
 
+    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int | None]:
+        result = self._db.table("picks").select("id, answer_text", count="exact").eq("bet_id", bet_id).execute()
+        return {str(row["id"]) for row in result.data if row["answer_text"] is not None}, result.count
+
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
         row = (
             self._db.table("picks")

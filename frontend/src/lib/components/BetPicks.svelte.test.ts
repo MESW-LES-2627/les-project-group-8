@@ -13,7 +13,7 @@ const bet: Bet = {
 	statement: 'Who wins?',
 	answer_type: 'choice',
 	presentation: 'radio',
-	winning_outcome_id: 'o1',
+	resolution: { type: 'choice', winning_outcome_id: 'o1' },
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -25,7 +25,7 @@ function pick(id: string, name: string, outcome_id: string, bet_id = 'b1'): Pick
 	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '' };
 }
 
-const textBet: Bet = { ...bet, answer_type: 'text', options: [], winning_outcome_id: null };
+const textBet: Bet = { ...bet, answer_type: 'text', options: [], resolution: null };
 
 function answer(id: string, name: string, answer_text: string): Pick {
 	return { id, bet_id: 'b1', user_id: id, user: { id, name }, outcome_id: null, answer_text, created_at: '' };
@@ -69,6 +69,24 @@ describe('BetPicks', () => {
 		page.data.picks = [];
 		const screen = await render(BetPicks, { bet: textBet });
 		await expect.element(screen.getByText('No answers for this bet.')).toBeVisible();
+	});
+
+	it('shows published judgements on a resolved free-text Bet', async () => {
+		page.data.picks = [
+			{ ...answer('a', 'Ana', 'Ronaldo'), is_correct: true },
+			{ ...answer('b', 'Bruno', 'Messi'), is_correct: false }
+		];
+		const screen = await render(BetPicks, { bet: { ...textBet, resolution: { type: 'text' } } });
+		const items = screen.getByRole('listitem');
+		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo Correct');
+		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi Incorrect');
+	});
+
+	it('hides resolved free-text answers when nobody is logged in', async () => {
+		page.data.user = null;
+		page.data.picks = [{ ...answer('a', 'Ana', 'Ronaldo'), is_correct: true }];
+		const screen = await render(BetPicks, { bet: { ...textBet, resolution: { type: 'text' } } });
+		await expect.element(screen.getByRole('heading', { name: "Everyone's answers" })).not.toBeInTheDocument();
 	});
 
 	it.each([

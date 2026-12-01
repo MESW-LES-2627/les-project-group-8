@@ -1,6 +1,6 @@
 # Backend architecture
 
-The backend is a **modular monolith**: one Flask app, one deployment, split into modules by business area. The users, pools and picks modules separate routes, services, repositories and models. The scores module derives Records through other services, so it needs no repository.
+The backend is a **modular monolith**: one Flask app, one deployment, split into modules by business area. The users, pools and picks modules separate routes, services, repositories and models. The resolutions and scores modules coordinate other modules' services and own no table, so they need no repository.
 
 The [Iteration 2 UML component diagram](diagrams/2/components.svg) shows the web
 application, Flask API and separate Supabase Auth and data integrations. The
@@ -26,11 +26,15 @@ backend/
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
+│   ├── presentation.py # Pool and Bet JSON, shared with resolutions/
 │   └── routes.py
 ├── picks/             # one participant's answer to one Bet
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
+│   └── routes.py
+├── resolutions/       # the Decider's Resolution of a Bet, no persistence of its own
+│   ├── service.py
 │   └── routes.py
 └── scores/            # derived Records and Leaderboards, no persistence
     ├── models.py
@@ -57,6 +61,9 @@ flowchart LR
   subgraph picksModule [picks]
     PKR[routes] --> PKS[service] --> PKRepo[repository]
   end
+  subgraph resolutionsModule [resolutions]
+    RR[routes] --> RS[service]
+  end
   subgraph scoresModule [scores]
     SR[routes] --> SS[service]
   end
@@ -69,7 +76,10 @@ flowchart LR
   App -.builds.-> UR
   App -.builds.-> PR
   App -.builds.-> PKR
+  App -.builds.-> RR
   App -.builds.-> SR
+  RS -->|"require_resolvable_bet(), publish_resolution()"| PS
+  RS -->|"validate_judgements()"| PKS
   SS -->|"get_pool()"| PS
   SS -->|"list_all_picks(pool)"| PKS
   SS -->|"get_user()"| US
@@ -218,7 +228,7 @@ so a client cannot impersonate another User by changing an id.
 
 ### 1. A modular monolith, not MVC or microservices
 
-- **Chosen:** one app, split into modules by business area (`users`, `pools`, `picks`, `scores`).
+- **Chosen:** one app, split into modules by business area (`users`, `pools`, `picks`, `resolutions`, `scores`).
 - **Why:** a flat "all routes in one file" layout mixed HTTP, rules and SQL in the same functions. Microservices would add network calls and deployments between closely related business areas.
 - **Cost:** module boundaries are a convention (rule 2 above), not enforced by the language. We keep them in code review.
 
@@ -245,17 +255,32 @@ through `PickService.list_all_picks()`. That internal operation ignores the
 deadline and has no route exposing raw Picks; the authenticated Pick route
 instead uses the visibility-aware `list_picks()` (US16). The public leaderboard
 is empty while the Pool is OPEN (AC 31.6). After the deadline, it includes Users
-with Picks and counts wins and losses only on Bets with a winning Outcome. It
+with Picks and counts wins and losses only on Bets with a Resolution. It
 orders by wins descending and losses ascending, sharing competition ranks for
 equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
 same counting to one User over the Pools the caller selects: unknown Pools and
 Pools still OPEN are rejected (404/409), a repeated Pool counts once, and the
 response names each selected Pool (US32).
 
+`resolutions/` follows the same shape (US17, US33). It owns
+`POST /api/pools/{pool_id}/bets/{bet_id}/resolve` because resolving a free-text
+Bet needs both Bets and Picks, and `PoolService` cannot ask `PickService` about
+Picks without a cycle, since `PickService` already depends on it. `ResolutionService` asks
+`PoolService.require_resolvable_bet()` for the Decider, deadline and
+not-yet-resolved checks, validates the body by answer type, and for a free-text
+Bet asks `PickService.validate_judgements()` to confirm the map classifies
+exactly that Bet's Picks. `PoolService.publish_resolution()` then writes either
+`winning_outcome_id` or the whole `text_judgements` map in one conditional
+update on `bets` (`where resolved = false`, a generated column), so a Resolution
+is all-or-nothing without a transaction and a second confirmation gets 409.
+Its blueprint does not import `pools/routes.py`: `create_app()` passes it
+`pools.presentation.bet_to_json` as `serialize_bet`, so routes still depend only
+on their own module.
+
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed.
+- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Without one, a Pick save that passed the deadline check just before it can still land after the Decider's free-text Resolution was validated; that Pick then counts as neither a win nor a loss.
 
 
 ## Database access: Flask is the only door

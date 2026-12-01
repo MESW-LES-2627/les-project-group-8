@@ -1,5 +1,4 @@
-// New-Pool rules, shared by the action's checks and the form's maxlength.
-import type { CreatePoolInput } from '#lib/types.ts';
+import type { Bet, CreatePoolInput, Outcome } from '#lib/types.ts';
 
 export const POOL_NAME_MAX = 120;
 export const POOL_DESCRIPTION_MAX = 500;
@@ -45,4 +44,13 @@ export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors
 		return { errors };
 	}
 	return { errors, input: { ...values, deadline } };
+}
+
+export function getWinningOutcomeId(bet: Bet): string | null {
+	return bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null;
+}
+
+export function getWinningOutcome(bet: Bet): Outcome | undefined {
+	const id = getWinningOutcomeId(bet);
+	return id === null ? undefined : bet.options.find((option) => option.id === id);
 }

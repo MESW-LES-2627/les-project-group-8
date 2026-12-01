@@ -7,7 +7,7 @@ from shared.errors import ConflictError, ForbiddenError, NotFoundError, Validati
 from shared.validation import require_json_object, required_text
 from users.models import User
 
-from .models import AnswerType, Bet, BetPresentation, NewBet, NewPool, Pool, UserSummary
+from .models import AnswerType, Bet, BetPresentation, NewBet, NewPool, Pool, Resolution, TextResolution, UserSummary
 
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
@@ -49,35 +49,29 @@ class PoolService:
             raise ForbiddenError("Only the pool's creator can add bets.")
         pool.state().require_bet_creation()
         payload = require_json_object(payload)
-        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id"):
+        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"):
             if field in payload:
                 raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
         return self._repository.create_bet(pool.id, parse_new_bet(payload))
 
-    def resolve_bet(self, pool_id, bet_id, payload, user: User) -> Bet:
+    def require_resolvable_bet(self, pool_id, bet_id, user: User) -> Bet:
         pool = self.get_pool(pool_id)
         bet = pool.find_bet(str(bet_id))
         if bet is None:
             raise NotFoundError("Bet not found.")
         if pool.decider.id != user.id:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        if bet.answer_type != AnswerType.CHOICE:
-            # Judging free-text answers is a later story (US33); until then text Bets stay unresolved.
-            raise ValidationError("Only multiple-choice bets can be resolved.")
         bet.state.require_resolution()
         pool.state().require_resolution()
 
-        payload = require_json_object(payload)
-        outcome_id = payload.get("winning_outcome_id")
-        if not isinstance(outcome_id, str) or outcome_id not in {
-            option.id for option in bet.options
-        }:
-            raise ValidationError("Field 'winning_outcome_id' must be one of the bet's options.")
+        return bet
 
-        resolved = self._repository.resolve_bet(pool.id, bet.id, outcome_id)
+    def publish_resolution(self, bet: Bet, resolution: Resolution) -> Bet:
+        if isinstance(resolution, TextResolution):
+            resolved = self._repository.resolve_text_bet(bet.pool_id, bet.id, resolution.judgements)
+        else:
+            resolved = self._repository.resolve_bet(bet.pool_id, bet.id, resolution.winning_outcome_id)
         if resolved is None:
-            # The Bet was there when it was read, so a missing row means another
-            # request wrote the winner between that read and this update.
             raise ConflictError("This bet is already resolved.")
         return resolved
 

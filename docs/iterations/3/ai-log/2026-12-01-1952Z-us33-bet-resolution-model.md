@@ -1,0 +1,7 @@
+# Replace `winning_outcome_id`/`text_resolved` with unified `Resolution` model
+
+- **Who:** Alef Keuffer.
+- **Tools:** Antigravity (Gemini 4 Neon) in T3 Code, pytest, Vitest, Svelte Check, Playwright.
+- **Outcome:** Replaced `bets.text_resolved` with `bets.resolved` (with backfill and `CHECK` constraint), replaced `Bet.winning_outcome_id`/`Bet.text_resolved` with `Bet.resolution: Resolution | None`, and updated the `Bet` JSON API and Svelte components to use the discriminated `resolution` field on [PR #256](https://github.com/MESW-LES-2627/les-project-group-8/pull/256).
+- **Delegated:** Read the follow-up review comment on `backend/pools/models.py`, updated `backend/migrations/20261201141000_resolve_open_ended_bets.sql`, `backend/pools/` models/repository/service/routes, `backend/scores/service.py`, `backend/picks/service.py`, `backend/tests/fakes.py`, `frontend/src/lib/types.ts`, `frontend/src/routes/pools/[id]/+page.server.ts`, `BetCard.svelte`, `ResolveControl.svelte`, `BetPicks.svelte`, `CorrectPickers.svelte`, and all affected backend, component, and E2E tests (including updating `frontend/e2e/leaderboard.spec.ts` to set `resolved: true` when seeding choice resolutions).
+- **How we checked:** Ran `pytest` (220 passed, 2 skipped), `pnpm check` (0 errors, 0 warnings), `pnpm test` (13 test files, 107 passed), and `pnpm test:e2e` against local Supabase (19/20 passed on the full run plus 2/2 on `e2e/rename.spec.ts` rerun).

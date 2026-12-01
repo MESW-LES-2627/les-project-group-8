@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from pools.models import ChoiceResolution
 from tests.acceptance.steps import create_bet, create_pool, sign_in
 
 
@@ -57,7 +58,7 @@ def test_a_second_resolution_keeps_the_first_winner(client, pool_repo, resolved_
     resolve_again(client, pool, bet, headers)
 
     # Then the first winner is still stored
-    assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).winning_outcome_id == winner
+    assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 
 
 def test_a_resolved_bet_stays_resolved(client, resolved_bet):
@@ -71,7 +72,7 @@ def test_a_resolved_bet_stays_resolved(client, resolved_bet):
     assert response.status_code == 200
     body = response.get_json()
     assert body["status"] == "LOCKED"
-    assert body["bets"][0]["winning_outcome_id"] == winner
+    assert body["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
 
 
 def test_a_resolved_bet_conflicts_before_the_deadline(client, user_repo, pool_repo):

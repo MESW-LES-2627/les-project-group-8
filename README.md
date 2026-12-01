@@ -68,6 +68,12 @@ The US28 migration (`backend/migrations/20261125120000_open_ended_bets.sql`)
 adds free-text Bets. Apply it together with the backend that reads
 `bets.answer_type` and `picks.answer_text`; existing Bets become `choice` Bets.
 
+The US33 migration (`backend/migrations/20261201141000_resolve_open_ended_bets.sql`)
+adds free-text Resolution. Apply it after the US28 migration and before deploying
+the US33 backend and frontend. Existing choice winners and free-text Picks are kept.
+Resolve requests are validated in Flask. A single conditional Bet update saves the
+text judgements and publishes the Resolution together.
+
 ## Deploying the frontend
 
 The frontend uses `@sveltejs/adapter-cloudflare`. Log in to Cloudflare once, then

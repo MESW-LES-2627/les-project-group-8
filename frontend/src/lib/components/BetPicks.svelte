@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { getWinningOutcomeId } from '#lib/pool.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
 
 	let { bet }: { bet: Bet } = $props();
 	const isText = $derived(bet.answer_type === 'text');
+	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const picks = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
 </script>
 
@@ -19,10 +21,13 @@
 						<span class="font-bold">{pick.user.name}</span>
 						{#if isText}
 							<span class="min-w-0 wrap-anywhere">{pick.answer_text}</span>
+							{#if bet.resolution?.type === 'text' && pick.is_correct !== undefined}
+								<strong class="text-xs">{pick.is_correct ? 'Correct' : 'Incorrect'}</strong>
+							{/if}
 						{:else}
 							<span>{bet.options.find((option) => option.id === pick.outcome_id)?.label}</span>
 						{/if}
-						{#if !isText && pick.outcome_id === bet.winning_outcome_id}
+						{#if winningOutcomeId !== null && pick.outcome_id === winningOutcomeId}
 							<strong class="text-xs">Winner</strong>
 						{/if}
 					</li>

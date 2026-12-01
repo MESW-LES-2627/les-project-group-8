@@ -2,7 +2,7 @@
 
 from picks.models import ChoiceAnswer
 from picks.service import PickService
-from pools.models import Pool
+from pools.models import ChoiceResolution, Pool, TextResolution
 from pools.service import PoolService
 from shared.errors import ConflictError, ValidationError
 from users.service import UserService
@@ -63,17 +63,21 @@ class ScoreService:
         return list(selected.values())
 
     def _records_in(self, pool: Pool) -> dict[str, LeaderboardEntry]:
-        winners = {bet.id: bet.winning_outcome_id for bet in pool.bets}
+        resolutions = {bet.id: bet.resolution for bet in pool.bets}
         records: dict[str, LeaderboardEntry] = {}
         for pick in self._picks.list_all_picks(pool):
             if pick.user_id not in records:
                 records[pick.user_id] = LeaderboardEntry(pick.user_id, pick.user.name)
             record = records[pick.user_id]
-            winning_outcome_id = winners[pick.bet_id]
-            # Only choice Bets are resolved for now, so text Picks count neither way.
-            if winning_outcome_id is not None:
-                if pick.answer == ChoiceAnswer(winning_outcome_id):
-                    record.wins += 1
-                else:
-                    record.losses += 1
+            resolution = resolutions[pick.bet_id]
+            if isinstance(resolution, ChoiceResolution):
+                correct: bool | None = pick.answer == ChoiceAnswer(resolution.winning_outcome_id)
+            elif isinstance(resolution, TextResolution):
+                correct = pick.is_correct
+            else:
+                correct = None
+            if correct is True:
+                record.wins += 1
+            elif correct is False:
+                record.losses += 1
         return records

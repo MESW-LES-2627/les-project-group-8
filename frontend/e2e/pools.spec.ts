@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
+import { addTextBet, answerText, closePool, resolveText } from './pool.ts';
 
 // Every spec here runs in Asia/Kolkata, so the deadline check can expect an exact UTC time.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -152,4 +153,57 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await answer.fill('Bruno');
 	await card.getByRole('button', { name: 'Change answer' }).click();
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
+});
+
+test('the Decider resolves answered and empty text Bets and signed-in Users see the judgements (33.1, 33.8)', async ({
+	page, browser
+}) => {
+	const statement = 'Who scores the winner?';
+	const emptyStatement = 'Who makes the final pass?';
+	const ana = await signUp(page);
+	const { path } = await createPool(page);
+	await addTextBet(page, statement);
+	await answerText(page, statement, 'Porto');
+	await addTextBet(page, emptyStatement);
+
+	const participant = await browser.newPage();
+	const bruno = await signUp(participant);
+	await participant.goto(path);
+	await waitForHydration(participant);
+	await answerText(participant, statement, 'Benfica');
+
+	await closePool(path);
+	const signedOut = await browser.newPage();
+	await signedOut.goto(path);
+	const signedOutCard = betCard(signedOut, statement);
+	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+
+	await page.reload();
+	await waitForHydration(page);
+	await resolveText(page, statement, { Porto: 'correct', Benfica: 'incorrect' });
+	await expect(betCard(page, emptyStatement).getByRole('combobox')).toHaveCount(0);
+	await resolveText(page, emptyStatement, {});
+
+	await participant.reload();
+	const participantCard = betCard(participant, statement);
+	await expect(participantCard.getByRole('status')).toHaveText('Resolved');
+	await expect(participantCard.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
+	await expect(participantCard.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
+	const participantEmptyCard = betCard(participant, emptyStatement);
+	await expect(participantEmptyCard.getByRole('status')).toHaveText('Resolved');
+	await expect(participantEmptyCard.getByText('No answers for this bet.')).toBeVisible();
+
+	await signedOut.reload();
+	await expect(signedOutCard.getByRole('status')).toHaveText('Resolved');
+	await expect(signedOutCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+	const signedOutEmptyCard = betCard(signedOut, emptyStatement);
+	await expect(signedOutEmptyCard.getByRole('status')).toHaveText('Resolved');
+	await expect(signedOut.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([
+		'1', ana.name, '1', '0'
+	]);
+	await expect(signedOut.getByRole('row').filter({ hasText: bruno.name }).locator('th, td')).toHaveText([
+		'2', bruno.name, '0', '1'
+	]);
+	await participant.close();
+	await signedOut.close();
 });

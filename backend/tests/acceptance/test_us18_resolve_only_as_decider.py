@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pools.models import UserSummary
+from pools.models import ChoiceResolution, UserSummary
 from tests.acceptance.steps import bearer, create_bet, create_pool, expired_token, sign_in
 
 
@@ -66,8 +66,12 @@ def test_decider_who_is_not_creator_can_resolve(client, pool_repo, pool_with_dec
 
     # Then the resolution is accepted
     assert response.status_code == 200
-    assert response.get_json() == {**bet, "winning_outcome_id": winner}
-    assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).winning_outcome_id == winner
+    assert response.get_json() == {
+        **bet,
+        "resolution": {"type": "choice", "winning_outcome_id": winner},
+        "winning_outcome_id": winner,
+    }
+    assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 
 
 @pytest.mark.parametrize("role", ["decider", "participant"])
