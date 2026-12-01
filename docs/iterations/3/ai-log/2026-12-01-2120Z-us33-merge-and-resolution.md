@@ -1,6 +1,6 @@
 # Integrate staging and keep US33 Resolution atomic
 
-- **Who:** Denis (`denisdpt`).
+- **Who:** Denis Dunaev(`denisdpt`).
 - **Tools:** Codex (GPT-6), Git, GitHub CLI, pytest, Svelte Check, Vitest with Chromium and PGlite.
 - **Outcome:** Integrated staging into [PR #256](https://github.com/MESW-LES-2627/les-project-group-8/pull/256) and replaced the SQL RPC and deadline trigger with Flask validation and a conditional update to the Bet.
 - **Delegated:** Resolved the story and acceptance documentation conflicts, kept both US32 and US33 captures, fixed the hidden 409 message and updated the OpenAPI contract.
