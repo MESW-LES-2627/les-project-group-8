@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
-import { addBet, closePool, createPool, GOALS, pick, resolve, WINNER } from './pool.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
 
 // Fixed names, fixed deadlines, a frozen clock and one zone: two runs of the same code give
 // identical images. run.sh gives each run an empty database, so the fixed emails are free.
@@ -14,12 +14,20 @@ const BEN = { email: 'ben@example.test', name: 'Ben Costa' };
 const CLEO = { email: 'cleo@example.test', name: 'Cleo Dias' };
 
 /** Signs up `account` in a browser of its own and picks on the Pool at `path`. */
-async function pickAs(browser: Browser, account: typeof ANA, path: string, winner: string, goals: string): Promise<void> {
+async function pickAs(
+	browser: Browser,
+	account: typeof ANA,
+	path: string,
+	winner: string,
+	goals: string,
+	scorer: string
+): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	await signUp(page, account);
 	await page.goto(path);
 	await pick(page, winner, goals);
+	await answerText(page, SCORER, scorer);
 	await context.close();
 }
 
@@ -38,20 +46,33 @@ test('every screen', async ({ page, browser }) => {
 	const open = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	await addBet(page, WINNER);
 	await addBet(page, GOALS);
+	await addTextBet(page, SCORER);
 	await pick(page, 'Home', '2–3');
+	await answerText(page, SCORER, 'Silva');
 
-	// After resolving: Ana 2–0, Ben 1–1, Cleo 0–2, so no tie leaves the order to chance.
+	// After resolving: Ana 3–0, Ben 1–2, Cleo 0–3 (2–0, 1–1, 0–2 on base), so no tie leaves the order to chance.
 	const closed = await createPool(page, 'Cup final', 'Last season’s final.');
 	await addBet(page, WINNER);
 	await addBet(page, GOALS);
+	await addTextBet(page, SCORER);
 	await pick(page, 'Home', '2–3');
-	await pickAs(browser, BEN, closed, 'Home', '0–1');
-	await pickAs(browser, CLEO, closed, 'Away', '4 or more');
+	await answerText(page, SCORER, 'Silva');
+	await pickAs(browser, BEN, closed, 'Home', '0–1', 'Costa');
+	await pickAs(browser, CLEO, closed, 'Away', '4 or more', 'Dias');
 	await closePool(closed); // a deadline cannot be set in the past through the UI
 	await page.goto(closed);
 	await waitForHydration(page);
 	await resolve(page, WINNER.statement, 'Home');
 	await resolve(page, GOALS.statement, '2–3');
+	await expect.soft(betCard(page, SCORER)).toHaveScreenshot('resolve-text.png');
+	// Skipped against the base app, which cannot resolve free-text Bets yet.
+	if (await betCard(page, SCORER).getByRole('button', { name: 'Confirm resolution' }).count()) {
+		await resolveText(page, SCORER, {
+			[ANA.name]: 'correct',
+			[BEN.name]: 'incorrect',
+			[CLEO.name]: 'incorrect'
+		});
+	}
 
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');

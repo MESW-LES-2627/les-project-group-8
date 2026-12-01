@@ -13,6 +13,7 @@ const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_KEY!, {
 export type NewBet = { statement: string; options: string[]; presentation: 'Radio buttons' | 'Dropdown' };
 export const WINNER: NewBet = { statement: 'Who wins the final?', options: ['Home', 'Away', 'Draw'], presentation: 'Radio buttons' };
 export const GOALS: NewBet = { statement: 'How many goals?', options: ['0–1', '2–3', '4 or more'], presentation: 'Dropdown' };
+export const SCORER = 'Who scores first?';
 
 /** Creates a Pool through the form and returns its detail page's path. */
 export async function createPool(page: Page, name: string, description: string): Promise<string> {
@@ -63,6 +64,33 @@ export async function resolve(page: Page, statement: string, winner: string): Pr
 	await card.getByLabel('Winning outcome').selectOption({ label: winner });
 	await card.getByRole('button', { name: 'Resolve bet' }).click();
 	await expect(card.getByText(`Resolved — winning outcome: ${winner}`)).toBeVisible();
+}
+
+export async function addTextBet(page: Page, statement: string): Promise<void> {
+	await page.getByLabel('Bet statement').fill(statement);
+	await page.getByLabel('Free text').check();
+	await page.getByRole('button', { name: 'Add bet' }).click();
+	await expect(betCard(page, statement)).toBeVisible();
+}
+
+export async function answerText(page: Page, statement: string, text: string): Promise<void> {
+	const card = betCard(page, statement);
+	await card.getByRole('textbox', { name: 'Your answer' }).fill(text);
+	await card.getByRole('button', { name: /Save answer|Change answer/ }).click();
+	await expect(card.getByText(`Saved: ${text}`)).toBeVisible();
+}
+
+export async function resolveText(
+	page: Page,
+	statement: string,
+	judgements: Record<string, 'correct' | 'incorrect'>
+): Promise<void> {
+	const card = betCard(page, statement);
+	for (const [who, value] of Object.entries(judgements)) {
+		await card.getByRole('combobox', { name: who }).selectOption(value);
+	}
+	await card.getByRole('button', { name: 'Confirm resolution' }).click();
+	await expect(card.getByRole('status')).toHaveText('Resolved');
 }
 
 /** Moves the deadline of the Pool at `path` into the past: the UI only accepts future ones. */

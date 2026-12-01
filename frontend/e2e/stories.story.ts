@@ -1,6 +1,6 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, signUp, waitForHydration } from './account.ts';
-import { addBet, betCard, closePool, createPool, GOALS, pick, pickOutcome, resolve, WINNER, type NewBet } from './pool.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
 
 // One test per Done user story with a UI, titled `USn …`: stories.yml turns each recording
 // into stories/USn.gif. Obsolete and Later stories get none. Only the page from `record()`
@@ -410,5 +410,30 @@ test('US31 See a pool’s leaderboard', async ({ record, browser }) => {
 		'Ana Silva (you)',
 		'Ben Costa',
 		'Cleo Dias'
+	]);
+});
+
+test('US33 Resolve an open-ended Bet', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Weekend derby', []);
+	await addTextBet(page, SCORER);
+	await answerText(page, SCORER, 'The number 9');
+	await offCamera(browser, ben, async (other) => {
+		await open(other, path);
+		await answerText(other, SCORER, 'Nobody before half-time');
+	});
+	await closePool(path);
+	await open(page, path);
+	await resolveText(page, SCORER, {
+		[ana.name]: 'correct',
+		[ben.name]: 'incorrect'
+	});
+	const answers = betCard(page, SCORER).getByRole('region', { name: "Everyone's answers" });
+	await answers.scrollIntoViewIfNeeded();
+	await expect(answers.getByRole('listitem')).toHaveText([
+		/Ana Silva\s+The number 9\s+Correct/,
+		/Ben Costa\s+Nobody before half-time\s+Incorrect/
 	]);
 });
