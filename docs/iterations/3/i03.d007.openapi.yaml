@@ -336,35 +336,6 @@ paths:
         '403':
           $ref: '#/components/responses/NoUserForAccount'
 
-  /pools/{pool_id}/resolved-text-picks:
-    get:
-      summary: List published free-text answers and their judgements
-      description: Returns only Picks on resolved text Bets, with their correctness. Open Pools or Pools with no published answers return an empty array.
-      operationId: listResolvedTextPicks
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/PoolId'
-      responses:
-        '200':
-          description: The published Picks for this Pool.
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - picks
-                properties:
-                  picks:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Pick'
-        '404':
-          description: Unknown pool id.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
   /pools/{pool_id}/bets/{bet_id}/resolve:
     post:
       summary: Resolve a Bet

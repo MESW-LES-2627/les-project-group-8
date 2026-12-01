@@ -29,12 +29,6 @@ def resolve(client, pool, bet, headers, judgements):
     )
 
 
-def published(client, pool):
-    response = client.get(f"/api/pools/{pool}/resolved-text-picks")
-    assert response.status_code == 200
-    return response.get_json()["picks"]
-
-
 def reloaded_bet(client, pool, bet):
     response = client.get(f"/api/pools/{pool}")
     assert response.status_code == 200
@@ -47,26 +41,34 @@ def record(client, pool, user):
     return response.get_json()["wins"], response.get_json()["losses"]
 
 
-def test_decider_publishes_judgements_at_the_deadline(client, pool_repo, monkeypatch, scenario):
+def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_repo, monkeypatch, scenario):
     # 33.1 Given a Pool reaches its deadline with text answers on two Bets
     pool, bet, decider, participants = scenario
+    _, viewer = sign_in(user_repo, "Visitor")
     other_bet = text_bet(client, pool, decider, "Who scores last?")
     assert answer(client, {"id": pool}, other_bet, decider, "Private").status_code == 201
-    assert published(client, pool) == []
     freeze_clock(monkeypatch, pool_repo, 0)
-    assert published(client, pool) == []
+    before_picks = client.get(f"/api/pools/{pool}/picks", headers=viewer)
+    assert before_picks.status_code == 200
+    assert all("is_correct" not in p for p in before_picks.get_json()["picks"])
 
     # When the Decider confirms judgements on one Bet
     judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
     response = resolve(client, pool, bet, decider, judgements)
 
-    # Then the Bet is resolved and signed-out visitors see its answers and their judgements
+    # Then the Bet is resolved and signed-in viewers see its answers and judgements via /picks
     assert response.status_code == 200
     assert response.get_json()["resolution"] == {"type": "text"}
     assert reloaded_bet(client, pool, bet)["resolution"] == {"type": "text"}
-    assert {(p["user"]["name"], p["answer_text"], p["is_correct"]) for p in published(client, pool)} == {
+    assert client.get(f"/api/pools/{pool}/picks").status_code == 401
+    after_picks = client.get(f"/api/pools/{pool}/picks", headers=viewer)
+    assert after_picks.status_code == 200
+    resolved_picks = [p for p in after_picks.get_json()["picks"] if p["bet_id"] == bet]
+    unresolved_picks = [p for p in after_picks.get_json()["picks"] if p["bet_id"] == other_bet["id"]]
+    assert {(p["user"]["name"], p["answer_text"], p["is_correct"]) for p in resolved_picks} == {
         ("Ana", "Porto", True), ("Bruno", "FC Porto", False), ("Carla", "Benfica", False),
     }
+    assert all("is_correct" not in p for p in unresolved_picks)
 
 
 @pytest.mark.parametrize(
@@ -101,7 +103,6 @@ def resolution_snapshot(client, pool, bet, decider, participants):
     return (
         reloaded_bet(client, pool, bet),
         picks.get_json(),
-        published(client, pool),
         [record(client, pool, user) for user, _ in participants],
     )
 
@@ -149,10 +150,9 @@ def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, monkeypat
     assert response.status_code == 400
     assert response.get_json()["error"] == "This bet cannot be resolved before the pool deadline."
     freeze_clock(monkeypatch, pool_repo, 0)
-    stored_bet, picks, public_picks, records = resolution_snapshot(client, pool, bet, decider, participants)
+    stored_bet, picks, records = resolution_snapshot(client, pool, bet, decider, participants)
     assert stored_bet == before
     assert all("is_correct" not in pick for pick in picks["picks"])
-    assert public_picks == []
     assert records == [(0, 0)] * len(participants)
 
 
@@ -202,7 +202,7 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatc
     freeze_clock(monkeypatch, pool_repo, 0)
     judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
     assert resolve(client, pool, answered_bet, decider, judgements).status_code == 200
-    before_bet, before_picks, before_public, before_records = resolution_snapshot(
+    before_bet, before_picks, before_records = resolution_snapshot(
         client, pool, empty_bet, decider, participants,
     )
     assert before_bet["resolution"] is None
@@ -216,5 +216,5 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatc
     resolved_bet = {**before_bet, "resolution": {"type": "text"}}
     assert response.get_json() == resolved_bet
     assert resolution_snapshot(client, pool, empty_bet, decider, participants) == (
-        resolved_bet, before_picks, before_public, before_records,
+        resolved_bet, before_picks, before_records,
     )

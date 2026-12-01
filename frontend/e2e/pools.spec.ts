@@ -184,13 +184,20 @@ test('the Decider resolves answered and empty text Bets and a visitor sees the r
 	await expect(betCard(page, emptyStatement).getByRole('combobox')).toHaveCount(0);
 	await resolveText(page, emptyStatement, {});
 
+	await participant.reload();
+	const participantCard = betCard(participant, statement);
+	await expect(participantCard.getByRole('status')).toHaveText('Resolved');
+	await expect(participantCard.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
+	await expect(participantCard.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
+	const participantEmptyCard = betCard(participant, emptyStatement);
+	await expect(participantEmptyCard.getByRole('status')).toHaveText('Resolved');
+	await expect(participantEmptyCard.getByText('No answers for this bet.')).toBeVisible();
+
 	await visitor.reload();
 	await expect(publicCard.getByRole('status')).toHaveText('Resolved');
-	await expect(publicCard.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
-	await expect(publicCard.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
+	await expect(publicCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
 	const publicEmptyCard = betCard(visitor, emptyStatement);
 	await expect(publicEmptyCard.getByRole('status')).toHaveText('Resolved');
-	await expect(publicEmptyCard.getByText('No answers for this bet.')).toBeVisible();
 	await expect(visitor.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([
 		'1', ana.name, '1', '0'
 	]);

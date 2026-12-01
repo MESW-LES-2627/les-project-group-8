@@ -20,11 +20,6 @@ def create_picks_blueprint(service: PickService, login_required: LoginGuard) -> 
         picks = service.list_picks(pool_id, current_user)
         return jsonify(picks=[pick_to_json(pick) for pick in picks])
 
-    @blueprint.get("/pools/<pool_id>/resolved-text-picks")
-    def list_resolved_text_picks(pool_id):
-        picks = service.list_resolved_text_picks(pool_id)
-        return jsonify(picks=[pick_to_json(pick) for pick in picks])
-
     @blueprint.post("/pools/<pool_id>/bets/<bet_id>/picks")
     @login_required
     def save_pick(pool_id, bet_id, current_user: User):

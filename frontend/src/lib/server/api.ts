@@ -182,13 +182,6 @@ export function resolveBet(
 	});
 }
 
-export async function listResolvedTextPicks(poolId: string): Promise<Pick[]> {
-	const body = await request<{ picks: Pick[] }>(
-		`/pools/${encodeURIComponent(poolId)}/resolved-text-picks`
-	);
-	return body.picks;
-}
-
 /** Own picks before the deadline; everyone's picks from the deadline on. */
 export async function listPicks(
 	poolId: string,

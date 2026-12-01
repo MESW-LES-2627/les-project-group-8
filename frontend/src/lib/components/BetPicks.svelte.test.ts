@@ -71,8 +71,7 @@ describe('BetPicks', () => {
 		await expect.element(screen.getByText('No answers for this bet.')).toBeVisible();
 	});
 
-	it('shows published judgements to signed-out visitors', async () => {
-		page.data.user = null;
+	it('shows published judgements on a resolved free-text Bet', async () => {
 		page.data.picks = [
 			{ ...answer('a', 'Ana', 'Ronaldo'), is_correct: true },
 			{ ...answer('b', 'Bruno', 'Messi'), is_correct: false }
@@ -81,6 +80,13 @@ describe('BetPicks', () => {
 		const items = screen.getByRole('listitem');
 		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo Correct');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi Incorrect');
+	});
+
+	it('hides resolved free-text answers when nobody is logged in', async () => {
+		page.data.user = null;
+		page.data.picks = [{ ...answer('a', 'Ana', 'Ronaldo'), is_correct: true }];
+		const screen = await render(BetPicks, { bet: { ...textBet, resolution: { type: 'text' } } });
+		await expect.element(screen.getByRole('heading', { name: "Everyone's answers" })).not.toBeInTheDocument();
 	});
 
 	it.each([

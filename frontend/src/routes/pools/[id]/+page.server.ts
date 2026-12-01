@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
 import { loginPath } from '#lib/redirect.ts';
-import { ApiError, createBet, getLeaderboard, listPicks, listResolvedTextPicks, getPool, resolveBet, savePick } from '#lib/server/api.ts';
+import { ApiError, createBet, getLeaderboard, listPicks, getPool, resolveBet, savePick } from '#lib/server/api.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, Pool } from '#lib/types.ts';
 
@@ -123,11 +123,9 @@ export async function load({
 
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
-	let loadedPrivatePicks = false;
 	if (locals.session) {
 		try {
 			picks = await listPicks(pool.id, locals.session.access_token);
-			loadedPrivatePicks = true;
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				clearSessionCookies(cookies);
@@ -135,13 +133,6 @@ export async function load({
 			} else if (!(err instanceof ApiError && err.status === 403)) {
 				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
 			}
-		}
-	}
-	if (!loadedPrivatePicks && !pickLoadError && pool.bets.some((bet) => bet.resolution?.type === 'text')) {
-		try {
-			picks = await listResolvedTextPicks(pool.id);
-		} catch (err) {
-			pickLoadError = err instanceof Error ? err.message : 'Could not load answers.';
 		}
 	}
 

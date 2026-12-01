@@ -138,12 +138,10 @@
 			<p class="mt-4 text-sm font-bold">{Noun}s are closed.</p>
 		{/if}
 		{#if !loggedIn}
-			{#if bet.resolution?.type !== 'text'}
-				<p class="mt-3 text-sm">
-					{status === 'OPEN' ? `Log in to save your ${noun}.` : `Log in to see your saved ${noun}.`}
-				</p>
-				<a href={loginHref} class="mt-3 inline-block text-sm underline">Log in</a>
-			{/if}
+			<p class="mt-3 text-sm">
+				{status === 'OPEN' ? `Log in to save your ${noun}.` : `Log in to see your saved ${noun}.`}
+			</p>
+			<a href={loginHref} class="mt-3 inline-block text-sm underline">Log in</a>
 		{:else if !user}
 			<p class="mt-3 text-sm">This account has no User profile yet.</p>
 			<a href="/no-user" class="mt-3 inline-block text-sm underline">What now?</a>
