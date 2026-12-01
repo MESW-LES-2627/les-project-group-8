@@ -1,0 +1,9 @@
+# Plan to rewrite the vision board and show graders its criteria
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), with the team's `vision-board-review` skill and Matt Pocock's `grill-with-docs` skill (`grilling` + `domain-modeling`).
+- **Outcome:** A plan for one PR that rewrites [`i03.d001-vision.md`](../i03.d001-vision.md) and adds a "How this board meets the criteria" section: [grilling record](../../../assets/iterations/3/grilling-vision-board-criteria.md). The "before" review it starts from: [vision-board-review-2026-12-01.md](../../../assets/iterations/3/vision-board-review-2026-12-01.md).
+- **Delegated:** Rated the board against Pichler's checklist; found where the review criteria live and that `CLAIM.md` reaches neither; ran the grilling rounds with a recommended answer per question; wrote the grilling record, the "before" report and this entry.
+- **What we decided ourselves, and why:** Alef had already judged the two role lines in Target group wrong, and questioned glossary terms on the board, before the AI review. Glossary terms now stay in the Product block only. The criteria section must say it was added to meet the rubric's "defendable". Business goals gain a monetisation plan because the professor said at the Iteration 2 review that they were lacking. Alef rejected two of the AI's wordings: adding "no selling of personal data" to Non-goals, and calling future features "paid".
+- **Where it was wrong:** The AI proposed creating `docs/iterations/3/i03.d001-vision.md`, which already existed on `staging`; its worktree was on an older `main`. Alef corrected it (Q2 in the [record](../../../assets/iterations/3/grilling-vision-board-criteria.md)). Its Q16 wording ("paid templates") conflicted with Alef's later answer, and it asked a follow-up question (Q21) to settle it.
+- **How we checked:** Alef answered each round and confirmed the restated plan.
