@@ -2,14 +2,11 @@
 
 from datetime import datetime
 
-from postgrest.exceptions import APIError
-
-from shared.errors import ValidationError
 from users.models import User
 
 from .models import Answer, ChoiceAnswer, Pick, TextAnswer
 
-_PICK_COLUMNS = "id, bet_id, user_id, outcome_id, answer_text, is_correct, created_at, user:users!user_id(id, name)"
+_PICK_COLUMNS = "id, bet_id, user_id, outcome_id, answer_text, created_at, user:users!user_id(id, name)"
 _PAGE_SIZE = 1000  # Supabase caps each API response at this many rows.
 
 
@@ -36,21 +33,16 @@ class SupabasePickRepository:
                 return picks
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
-        try:
-            row = (
-                self._db.table("picks")
-                .upsert(
-                    {"bet_id": bet_id, "user_id": user_id, **_answer_columns(answer)},
-                    on_conflict="bet_id,user_id",
-                )
-                .select(_PICK_COLUMNS)
-                .execute()
-                .data[0]
+        row = (
+            self._db.table("picks")
+            .upsert(
+                {"bet_id": bet_id, "user_id": user_id, **_answer_columns(answer)},
+                on_conflict="bet_id,user_id",
             )
-        except APIError as error:
-            if error.code == "PT400":
-                raise ValidationError(error.message) from error
-            raise
+            .select(_PICK_COLUMNS)
+            .execute()
+            .data[0]
+        )
         return _to_pick(row)
 
 
@@ -62,7 +54,6 @@ def _to_pick(row: dict) -> Pick:
         answer=_to_answer(row),
         created_at=datetime.fromisoformat(row["created_at"]),
         user=User(id=str(row["user"]["id"]), name=row["user"]["name"]),
-        is_correct=row["is_correct"],
     )
 
 

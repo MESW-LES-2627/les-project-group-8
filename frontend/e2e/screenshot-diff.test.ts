@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { diffImage } from './screenshot-diff.mjs';
+
+// A grey image, one array of grey levels per row: [[0, 40]] is one row, a black and a dark grey pixel.
+function image(rows: number[][]) {
+	const width = rows[0].length;
+	const data = new Uint8Array(width * rows.length * 4);
+	rows.flat().forEach((grey, i) => data.set([grey, grey, grey, 255], i * 4));
+	return { width, height: rows.length, data };
+}
+
+// The diff's pixels as [r, g, b], row by row.
+function pixels(diff: { width: number; height: number; data: Uint8Array } | null) {
+	if (!diff) throw new Error('expected a row-aligned diff, got the fallback');
+	return Array.from({ length: diff.height }, (_, y) =>
+		Array.from({ length: diff.width }, (_, x) => {
+			const i = (y * diff.width + x) * 4;
+			return [diff.data[i], diff.data[i + 1], diff.data[i + 2]];
+		})
+	);
+}
+
+describe('diffImage', () => {
+	it('shows inserted rows in green and the rows around them faded', () => {
+		const before = image([[0, 0], [40, 40]]);
+		const after = image([[0, 0], [200, 200], [40, 40]]);
+
+		expect(pixels(diffImage(before, after))).toEqual([
+			[[191, 191, 191], [191, 191, 191]],
+			[[100, 228, 100], [100, 228, 100]],
+			[[201, 201, 201], [201, 201, 201]]
+		]);
+	});
+
+	it('shows removed rows in red where they were removed', () => {
+		const before = image([[0, 0], [120, 120], [40, 40]]);
+		const after = image([[0, 0], [40, 40]]);
+
+		expect(pixels(diffImage(before, after))).toEqual([
+			[[191, 191, 191], [191, 191, 191]],
+			[[188, 60, 60], [188, 60, 60]],
+			[[201, 201, 201], [201, 201, 201]]
+		]);
+	});
+
+	it('shows a changed block of the same height in red only on its differing pixels', () => {
+		const before = image([[0, 0], [120, 120], [40, 40]]);
+		const after = image([[0, 0], [120, 200], [40, 40]]);
+
+		expect(pixels(diffImage(before, after))).toEqual([
+			[[191, 191, 191], [191, 191, 191]],
+			[[221, 221, 221], [255, 0, 0]],
+			[[201, 201, 201], [201, 201, 201]]
+		]);
+	});
+
+	it('falls back when under half the before image rows match', () => {
+		const before = image([[0, 0], [40, 40], [80, 80]]);
+
+		expect(diffImage(before, image([[200, 200], [160, 160], [40, 40]]))).toBeNull();
+		expect(diffImage(before, image([[200, 200], [40, 40], [80, 80]]))).not.toBeNull();
+	});
+});

@@ -11,7 +11,7 @@ info:
     Bet. Once the deadline has passed, signed-in Users can see everyone's Picks.
     The Pool's Decider resolves each Bet once by choosing its winning Outcome
     or by classifying all its free-text answers. Published free-text judgements
-    are also visible to signed-out visitors. Each Pool has a Leaderboard of its participants'
+    are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
     Records: wins and losses over its resolved Bets. A User's combined Record
     sums that User's wins and losses over the Pools a caller selects. Rounds are
     outside this contract.
@@ -22,7 +22,7 @@ servers:
     description: Local Flask development server
   - url: https://les-backend-staging.onrender.com/api
     description: Staging server on Render
-  - url: https://les-backend.onrender.com/api
+  - url: https://les-backend-ocd4.onrender.com/api
     description: Production server on Render
 
 paths:
@@ -358,7 +358,7 @@ paths:
               $ref: '#/components/schemas/ResolveBetRequest'
       responses:
         '200':
-          description: The resolved Bet, with its winning_outcome_id set or text_resolved true.
+          description: The resolved Bet with its Resolution.
           content:
             application/json:
               schema:
@@ -697,7 +697,7 @@ components:
         - presentation
         - options
         - winning_outcome_id
-        - text_resolved
+        - resolution
         - created_at
       properties:
         id:
@@ -730,11 +730,29 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: Null for a new Bet; a stored winner must be one of this Bet's Outcomes.
+          description: Compatibility field for existing clients. Null until a choice winner is selected.
           example: null
-        text_resolved:
-          type: boolean
-          description: True once a free-text Bet has been resolved, including when it had no answers.
+        resolution:
+          oneOf:
+            - type: object
+              nullable: true
+              enum: [null]
+            - type: object
+              required: [type, winning_outcome_id]
+              properties:
+                type:
+                  type: string
+                  enum: [choice]
+                winning_outcome_id:
+                  type: string
+                  format: uuid
+            - type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [text]
+          description: Null until the Bet is resolved.
         created_at:
           type: string
           format: date-time

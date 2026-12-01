@@ -1,15 +1,16 @@
 """Business rules for picks."""
 
+from dataclasses import replace
 from typing import Mapping
 
-from pools.models import AnswerType, Pool
+from pools.models import AnswerType, Pool, TextResolution
 from pools.service import PoolService
 from shared.errors import NotFoundError, ValidationError
 from shared.validation import require_json_object
 from users.models import User
 
 from .answers import AnswerValidationStrategy
-from .models import Pick
+from .models import Pick, TextAnswer
 
 
 class PickService:
@@ -34,14 +35,31 @@ class PickService:
             return []
         bet_ids = tuple(bet.id for bet in pool.bets)
         if pool.state().picks_are_public:
-            return self._repository.list_all_picks(bet_ids)
+            return self.list_all_picks(pool)
         return self._repository.list_user_picks(bet_ids, user.id)
 
     def list_all_picks(self, pool: Pool) -> list[Pick]:
         # Ignores the deadline, so no route may return it while the Pool is open (US16).
         if not pool.bets:
             return []
-        return self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
+        picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
+        judgements = {
+            bet.id: bet.resolution.judgements
+            for bet in pool.bets
+            if isinstance(bet.resolution, TextResolution)
+        }
+        return [
+            replace(pick, is_correct=judgements[pick.bet_id].get(pick.id))
+            if pick.bet_id in judgements else pick
+            for pick in picks
+        ]
+
+    def validate_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
+        picks = self._repository.list_all_picks((bet_id,))
+        if any(not isinstance(pick.answer, TextAnswer) for pick in picks) or judgements.keys() != {
+            pick.id for pick in picks
+        }:
+            raise ValidationError("Classify every answer to this bet.")
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
         payload = require_json_object(payload)

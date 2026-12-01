@@ -15,7 +15,6 @@ from pools.models import (
     TextResolution,
     UserSummary,
 )
-from shared.errors import NotFoundError, ValidationError
 from users.models import User
 
 
@@ -40,9 +39,8 @@ class FakeUserRepository:
 
 
 class FakePoolRepository:
-    def __init__(self, users: FakeUserRepository, picks: "FakePickRepository"):
+    def __init__(self, users: FakeUserRepository):
         self._users = users
-        self._picks = picks
         self.pools: list[Pool] = []
 
     def list_pools(self) -> list[Pool]:
@@ -117,17 +115,14 @@ class FakePoolRepository:
                 return resolved
         return None
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet:
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
         for index, pool in enumerate(self.pools):
             bet = pool.find_bet(bet_id) if pool.id == pool_id else None
-            if bet is not None:
-                bet.state.require_resolution()
-                pool.state().require_resolution()
-                self._picks.apply_judgements(bet_id, judgements)
-                resolved = replace(bet, resolution=TextResolution())
+            if bet is not None and bet.resolution is None:
+                resolved = replace(bet, resolution=TextResolution(judgements.copy()))
                 self._replace_bet(index, resolved)
                 return resolved
-        raise NotFoundError("Bet not found.")
+        return None
 
     def _replace_bet(self, index: int, bet: Bet) -> None:
         pool = self.pools[index]
@@ -164,13 +159,6 @@ class FakePickRepository:
             for pick in self.picks.values()
             if pick.bet_id in bet_ids
         ]
-
-    def apply_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
-        picks = self.list_all_picks((bet_id,))
-        if judgements.keys() != {pick.id for pick in picks}:
-            raise ValidationError("Classify every answer to this bet.")
-        for pick in picks:
-            self.picks[(bet_id, pick.user_id)] = replace(pick, is_correct=judgements[pick.id])
 
     def create_or_replace(
         self,

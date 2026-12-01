@@ -71,6 +71,8 @@ adds free-text Bets. Apply it together with the backend that reads
 The US33 migration (`backend/migrations/20261201141000_resolve_open_ended_bets.sql`)
 adds free-text Resolution. Apply it after the US28 migration and before deploying
 the US33 backend and frontend. Existing choice winners and free-text Picks are kept.
+Resolve requests are validated in Flask. A single conditional Bet update saves the
+text judgements and publishes the Resolution together.
 
 ## Deploying the frontend
 

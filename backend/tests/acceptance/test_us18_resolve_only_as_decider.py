@@ -69,6 +69,7 @@ def test_decider_who_is_not_creator_can_resolve(client, pool_repo, pool_with_dec
     assert response.get_json() == {
         **bet,
         "resolution": {"type": "choice", "winning_outcome_id": winner},
+        "winning_outcome_id": winner,
     }
     assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 

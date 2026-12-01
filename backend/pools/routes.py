@@ -34,14 +34,6 @@ def create_pools_blueprint(service: PoolService, login_required: LoginGuard) -> 
         bet = service.create_bet(pool_id, request.get_json(silent=True), creator=current_user)
         return jsonify(bet_to_json(bet)), 201
 
-    @blueprint.post("/pools/<pool_id>/bets/<bet_id>/resolve")
-    @login_required
-    def resolve_bet(pool_id, bet_id, current_user: User):
-        bet = service.resolve_bet(
-            pool_id, bet_id, request.get_json(silent=True), user=current_user,
-        )
-        return jsonify(bet_to_json(bet))
-
     return blueprint
 
 
@@ -67,6 +59,9 @@ def bet_to_json(bet: Bet) -> dict:
         "answer_type": bet.answer_type.value,
         "presentation": bet.presentation.value,
         "resolution": _resolution_to_json(bet.resolution),
+        "winning_outcome_id": (
+            bet.resolution.winning_outcome_id if isinstance(bet.resolution, ChoiceResolution) else None
+        ),
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
         "created_at": _utc_iso(bet.created_at),
     }

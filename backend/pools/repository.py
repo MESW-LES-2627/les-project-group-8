@@ -2,10 +2,6 @@
 
 from datetime import datetime
 
-from postgrest.exceptions import APIError
-
-from shared.errors import ConflictError, NotFoundError, ValidationError
-
 from .models import (
     AnswerType,
     Bet,
@@ -21,7 +17,7 @@ from .models import (
 )
 
 _BET_COLUMNS = (
-    "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved,"
+    "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
     " outcomes!outcomes_bet_id_fkey(id, label, position)"
 )
 
@@ -73,7 +69,7 @@ class SupabasePoolRepository:
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         rows = (
             self._db.table("bets")
-            .update({"winning_outcome_id": winning_outcome_id, "resolved": True})
+            .update({"winning_outcome_id": winning_outcome_id})
             .eq("pool_id", pool_id)
             .eq("id", bet_id)
             .eq("resolved", False)
@@ -83,20 +79,18 @@ class SupabasePoolRepository:
         )
         return _to_bet(rows[0]) if rows else None
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet:
-        try:
-            rows = self._db.rpc("resolve_text_bet", {
-                "target_pool": pool_id, "target_bet": bet_id, "judgements": judgements,
-            }).execute().data
-        except APIError as error:
-            if error.code == "PT400":
-                raise ValidationError(error.message) from error
-            if error.code == "PT409":
-                raise ConflictError(error.message) from error
-            raise
-        if not rows:
-            raise NotFoundError("Bet not found.")
-        return _to_bet(rows[0])
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
+        rows = (
+            self._db.table("bets")
+            .update({"text_judgements": judgements})
+            .eq("pool_id", pool_id)
+            .eq("id", bet_id)
+            .eq("resolved", False)
+            .select(_BET_COLUMNS)
+            .execute()
+            .data
+        )
+        return _to_bet(rows[0]) if rows else None
 
     def create_bet(self, pool_id: str, new_bet: NewBet) -> Bet:
         bet_id = self._db.table("bets").insert({
@@ -167,5 +161,5 @@ def _to_resolution(row: dict, answer_type: AnswerType) -> Resolution | None:
     if not row["resolved"]:
         return None
     if answer_type == AnswerType.TEXT:
-        return TextResolution()
+        return TextResolution(judgements=row["text_judgements"])
     return ChoiceResolution(winning_outcome_id=str(row["winning_outcome_id"]))

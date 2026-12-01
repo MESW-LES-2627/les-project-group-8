@@ -77,7 +77,9 @@ class ChoiceResolution:
 
 @dataclass(frozen=True)
 class TextResolution:
-    """Resolution of an open-ended Bet: every Pick has been judged."""
+    """Resolution of an open-ended Bet: correctness by Pick ID."""
+
+    judgements: dict[str, bool]
 
 
 Resolution = ChoiceResolution | TextResolution

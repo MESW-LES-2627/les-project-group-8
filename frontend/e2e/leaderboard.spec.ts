@@ -64,7 +64,7 @@ async function seedPick(bet: SeededBet, userId: string, label: string): Promise<
 }
 
 async function resolve(bet: SeededBet, label: string): Promise<void> {
-	await write(db.from('bets').update({ winning_outcome_id: bet.outcomes[label], resolved: true }).eq('id', bet.id));
+	await write(db.from('bets').update({ winning_outcome_id: bet.outcomes[label] }).eq('id', bet.id));
 }
 
 /** Gives a User `wins` winning and `losses` losing resolved Picks on new Bets in the Pool. */

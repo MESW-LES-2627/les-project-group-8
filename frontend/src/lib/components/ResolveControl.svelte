@@ -64,7 +64,7 @@
 					{/each}
 				</fieldset>
 			{/if}
-			<p class="text-sm text-neutral-600">Confirming makes the resolution public and final.</p>
+			<p class="text-sm text-neutral-600">Confirming finalizes the Resolution. Signed-in Users can see the judgements.</p>
 		{:else}
 			<label for={`winner-${bet.id}`} class={labelClass}>Winning outcome</label>
 			<select id={`winner-${bet.id}`} name="winning_outcome_id" required class={inputClass}>
@@ -81,4 +81,8 @@
 {:else if form?.error}
 	<!-- The reload after a failed resolve can show that this User is no longer the decider. -->
 	<p role="alert" class="mt-5 border-t border-black pt-4 text-sm">{form.error}</p>
+{/if}
+
+{#if bet.resolution && form?.error}
+	<p role="alert" class="mt-3 text-sm">{form.error}</p>
 {/if}

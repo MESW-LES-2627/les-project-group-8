@@ -72,6 +72,13 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});
 
+	it('shows a rejected confirmation alongside the published status after a reload', async () => {
+		page.form = { action: 'resolve', betId: 'b1', error: 'This bet is already resolved.' };
+		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('This bet is already resolved.');
+	});
+
 	it('hides the text resolution form when answers failed to load', async () => {
 		page.data.picks = [];
 		page.data.pickLoadError = 'Could not load answers.';

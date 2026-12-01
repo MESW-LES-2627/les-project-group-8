@@ -20,14 +20,14 @@ export default defineConfig({
 		})
 	],
 	test: {
-		// Playwright specs (#33) live outside src/.
+		// Playwright specs (#33) live outside src/; e2e/ also holds the Vitest test of its screenshot-diff script.
 		projects: [
 			{
 				extends: true,
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['src/**/*.test.ts'],
+					include: ['src/**/*.test.ts', 'e2e/**/*.test.ts'],
 					exclude: ['src/**/*.svelte.test.ts']
 				}
 			},
@@ -49,7 +49,7 @@ export default defineConfig({
 		// Untested files listed here still count, so they show as gaps.
 		coverage: {
 			provider: 'v8',
-			include: ['src/lib/*.ts', 'src/lib/components/*.svelte', 'src/env.ts'],
+			include: ['src/lib/*.ts', 'src/lib/components/*.svelte', 'src/env.ts', 'e2e/screenshot-diff.mjs'],
 			exclude: ['**/*.test.ts', 'src/lib/types.ts', 'src/lib/index.ts'],
 			reportOnFailure: true, // so a red run still gets its summary and artifact
 			reporter: ['text', ['text', { file: 'coverage.txt' }], 'html']

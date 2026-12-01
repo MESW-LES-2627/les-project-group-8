@@ -218,3 +218,24 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatc
     assert resolution_snapshot(client, pool, empty_bet, decider, participants) == (
         resolved_bet, before_picks, before_records,
     )
+
+
+def test_concurrent_confirmation_cannot_overwrite_the_first(client, pool_repo, monkeypatch, scenario):
+    pool, bet, decider, participants = scenario
+    freeze_clock(monkeypatch, pool_repo, 0)
+    first = {pick: user.name == "Ana" for user, pick in participants if pick}
+    second = {pick: not correct for pick, correct in first.items()}
+    publish = pool_repo.resolve_text_bet
+
+    def publish_after_other_request(pool_id, bet_id, judgements):
+        assert publish(pool_id, bet_id, first) is not None
+        return publish(pool_id, bet_id, judgements)
+
+    # The request has passed its service checks when the other request wins the database update.
+    monkeypatch.setattr(pool_repo, "resolve_text_bet", publish_after_other_request)
+    response = resolve(client, pool, bet, decider, second)
+
+    assert response.status_code == 409
+    _, picks, records = resolution_snapshot(client, pool, bet, decider, participants)
+    assert {pick["id"]: pick["is_correct"] for pick in picks["picks"]} == first
+    assert records == [(1, 0), (0, 1), (0, 1), (0, 0)]

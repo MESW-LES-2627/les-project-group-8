@@ -42,6 +42,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 5.1.1
         version: 5.1.1(@vitest/browser@5.1.1)(vitest@5.1.1)
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
       svelte:
         specifier: ^5.57.1
         version: 5.57.2
