@@ -11,6 +11,7 @@ from typing import Mapping
 
 from pools.models import AnswerType, Bet
 from shared.errors import ValidationError
+from shared.validation import required_text
 
 from .models import Answer, ChoiceAnswer, TextAnswer
 
@@ -41,23 +42,14 @@ class ChoiceAnswerValidator(AnswerValidationStrategy):
 
 
 class TextAnswerValidator(AnswerValidationStrategy):
-    """A text answer is plain text of 1 to `max_length` code points after trimming."""
+    """A text answer is plain text of 1 to 500 code points after trimming.
 
-    def __init__(self, max_length: int = MAX_TEXT_ANSWER_LENGTH):
-        self._max_length = max_length
+    The limit is fixed because the `picks_answer_text_check` constraint owns it too.
+    """
 
     def validate(self, payload: dict, bet: Bet) -> TextAnswer:
         _refuse_other_fields(payload, "answer_text", "a text bet")
-        raw = payload.get("answer_text")
-        if not isinstance(raw, str) or not raw.strip():
-            raise ValidationError("Field 'answer_text' cannot be empty.")
-        text = raw.strip()
-        # Python's len counts code points, which is the unit US28 specifies.
-        if len(text) > self._max_length:
-            raise ValidationError(
-                f"Field 'answer_text' must be at most {self._max_length} characters."
-            )
-        return TextAnswer(text)
+        return TextAnswer(required_text(payload, "answer_text", MAX_TEXT_ANSWER_LENGTH))
 
 
 def default_answer_validators() -> Mapping[AnswerType, AnswerValidationStrategy]:

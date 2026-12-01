@@ -4,8 +4,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from picks.models import TextAnswer
-from tests.acceptance.steps import bearer, create_pool, sign_in, token_for
+from picks.models import ChoiceAnswer, TextAnswer
+from tests.acceptance.steps import bearer, create_bet, create_pool, sign_in, token_for
 
 
 def text_bet(client, pool_id, headers, statement="Who scores first?"):
@@ -144,8 +144,14 @@ def test_answers_of_1_and_500_code_points_are_kept_as_plain_text(
 
 @pytest.mark.parametrize(
     "payload",
-    [{"answer_text": "   \t\n "}, {"answer_text": " " + "x" * 501 + " "}, {"outcome_id": "anything"}],
-    ids=["whitespace", "501", "choice-field"],
+    [
+        {"answer_text": "   \t\n "},
+        {"answer_text": " " + "x" * 501 + " "},
+        {"answer_text": "a\u0000b"},
+        {"answer_text": "\ud800"},
+        {"outcome_id": "anything"},
+    ],
+    ids=["whitespace", "501", "nul", "lone-surrogate", "choice-field"],
 )
 def test_invalid_answer_keeps_the_saved_one(client, user_repo, pick_repo, payload):
     # 28.5 Given I have a saved answer on an open Bet
@@ -163,6 +169,23 @@ def test_invalid_answer_keeps_the_saved_one(client, user_repo, pick_repo, payloa
     assert response.status_code == 400
     assert "error" in response.get_json()
     assert pick_repo.get(bet["id"], ana.id).answer == TextAnswer("Ana")
+
+
+@pytest.mark.parametrize("with_outcome", [False, True], ids=["text-only", "both-fields"])
+def test_choice_bet_refuses_a_text_answer(client, user_repo, pick_repo, with_outcome):
+    # 28.5 in the other direction: a text answer cannot replace a choice Pick
+    ana, headers = sign_in(user_repo)
+    pool = create_pool(client, headers)
+    bet = create_bet(client, pool["id"], headers)
+    outcome_id = bet["options"][0]["id"]
+    url = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks"
+    assert client.post(url, json={"outcome_id": outcome_id}, headers=headers).status_code == 201
+
+    payload = {"answer_text": "Ana"} | ({"outcome_id": outcome_id} if with_outcome else {})
+    response = client.post(url, json=payload, headers=headers)
+
+    assert response.status_code == 400
+    assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(outcome_id)
 
 
 def test_replacing_an_answer_changes_only_mine(client, user_repo, pick_repo):

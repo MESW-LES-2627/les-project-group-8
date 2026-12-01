@@ -22,8 +22,9 @@
 	type OptionRow = { key: number; value: string };
 	let { form = null }: { form?: FormState | null } = $props();
 	let nextKey = 0;
-	function rowsFrom(labels = ['', '']): OptionRow[] {
-		return labels.map((value) => ({ key: nextKey++, value }));
+	// A failed free-text submission posts no options, so it also starts from two empty rows.
+	function rowsFrom(labels?: string[]): OptionRow[] {
+		return (labels?.length ? labels : ['', '']).map((value) => ({ key: nextKey++, value }));
 	}
 	// Initial values also render without JavaScript; the effect handles later submissions.
 	// svelte-ignore state_referenced_locally

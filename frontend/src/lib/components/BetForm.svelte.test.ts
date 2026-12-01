@@ -27,12 +27,15 @@ describe('BetForm', () => {
 		await expect.element(screen.getByLabelText('Option 1')).toBeVisible();
 	});
 
-	it('restores a failed free-text submission as free text', async () => {
+	it('restores a failed free-text submission as free text, with two option rows behind it', async () => {
 		const screen = await render(BetForm, {
 			form: { error: 'Statement cannot be empty.', values: { statement: '', answer_type: 'text', options: [], presentation: '' } }
 		});
 		await expect.element(screen.getByRole('radio', { name: 'Free text' })).toBeChecked();
 		await expect.element(screen.getByLabelText('Option 1')).not.toBeInTheDocument();
+		await screen.getByRole('radio', { name: 'Multiple choice' }).click();
+		await expect.element(screen.getByLabelText('Option 1')).toHaveValue('');
+		await expect.element(screen.getByLabelText('Option 2')).toHaveValue('');
 	});
 
 	it('adds options up to ten', async () => {

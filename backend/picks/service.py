@@ -8,7 +8,7 @@ from shared.errors import NotFoundError, ValidationError
 from shared.validation import require_json_object
 from users.models import User
 
-from .answers import AnswerValidationStrategy, default_answer_validators
+from .answers import AnswerValidationStrategy
 from .models import Pick
 
 
@@ -17,12 +17,16 @@ class PickService:
         self,
         repository,
         pools: PoolService,
-        validators: Mapping[AnswerType, AnswerValidationStrategy] | None = None,
+        validators: Mapping[AnswerType, AnswerValidationStrategy],
     ):
+        missing = set(AnswerType) - set(validators)
+        if missing:
+            # Fail at startup rather than on the first Pick for that answer type.
+            raise ValueError(f"No answer validator for {sorted(t.value for t in missing)}.")
         self._repository = repository
         self._pools = pools
         # One strategy per answer type; see picks/answers.py.
-        self._validators = validators if validators is not None else default_answer_validators()
+        self._validators = validators
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
         pool = self._pools.get_pool(pool_id)
@@ -62,9 +66,7 @@ class PickService:
         if bet.winning_outcome_id is not None:
             raise ValidationError("Picks are closed for this bet.")
 
-        validator = self._validators.get(bet.answer_type)
-        if validator is None:
-            raise ValidationError("This bet's answer type is not supported.")
+        validator = self._validators[bet.answer_type]
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
         answer = validator.validate(payload, bet)
 

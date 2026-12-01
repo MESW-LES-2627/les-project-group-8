@@ -22,7 +22,6 @@ package "picks" {
   }
 
   class TextAnswerValidator <<ConcreteStrategy>> {
-    - _max_length : int = 500
     + validate(payload, bet) : TextAnswer
   }
 

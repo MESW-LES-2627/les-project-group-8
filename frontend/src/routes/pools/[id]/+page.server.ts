@@ -257,13 +257,14 @@ export const actions = {
 		const form = await request.formData();
 		const betId = readField(form, 'bet_id').trim();
 		const { answer, outcomeId, answerText, error: answerError } = readAnswer(form);
+		const noun = form.has('answer_text') ? 'answer' : 'pick';
 		if (!betId || !answer) {
 			return fail(400, {
 				action: 'pick' as const,
 				betId,
 				outcomeId,
 				answerText,
-				error: answerError ?? 'Choose an option before saving.'
+				error: answerError ?? 'This form does not say which bet it is for. Reload the page and try again.'
 			});
 		}
 
@@ -296,7 +297,7 @@ export const actions = {
 				betId,
 				outcomeId,
 				answerText,
-				error: err instanceof Error ? err.message : 'Could not save your pick.'
+				error: err instanceof Error ? err.message : `Could not save your ${noun}.`
 			});
 		}
 
