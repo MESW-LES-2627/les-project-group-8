@@ -387,6 +387,21 @@ test('US28 Create and answer an open-ended Bet', async ({ record, browser }) => 
 	await expect(answers.getByRole('listitem')).toHaveText([/Ana Silva\s+The number 9/, /Ben Costa\s+Nobody before half-time/]);
 });
 
+test('US30 Rename my User', async ({ record }) => {
+	const page = await record();
+	await signUp(page, people().ana);
+	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
+	const header = page.getByRole('banner');
+	await header.getByRole('link', { name: 'Ana Silva', exact: true }).click();
+	await waitForHydration(page);
+	await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+	await page.getByLabel('Name').fill('Ana Pereira');
+	await page.getByRole('button', { name: 'Save name' }).click();
+	await expect(header.getByText('Ana Pereira', { exact: true })).toBeVisible();
+	await open(page, path);
+	await expect(page.getByText('By Ana Pereira', { exact: true })).toBeVisible();
+});
+
 test('US31 See a pool’s leaderboard', async ({ record, browser }) => {
 	const { ana, ben, cleo } = people();
 	const page = await record();
@@ -411,4 +426,42 @@ test('US31 See a pool’s leaderboard', async ({ record, browser }) => {
 		'Ben Costa',
 		'Cleo Dias'
 	]);
+});
+
+test('US32 See a record over several pools', async ({ record }) => {
+	const page = await record();
+	await signUp(page, people().ana);
+
+	const winterCup = await poolWith(page, 'Winter cup', [WINNER]);
+	await pickOutcome(page, WINNER.statement, 'Home');
+	await closePool(winterCup);
+	await open(page, winterCup);
+	await resolve(page, WINNER.statement, 'Home');
+
+	const summerDerby = await poolWith(page, 'Summer derby', [WINNER]);
+	await pickOutcome(page, WINNER.statement, 'Away');
+	await closePool(summerDerby);
+	await open(page, summerDerby);
+	await resolve(page, WINNER.statement, 'Home');
+
+	await (await leaderboard(page)).getByRole('link', { name: 'Ana Silva', exact: true }).click();
+	await waitForHydration(page);
+	const recordRegion = page.getByRole('region', { name: "Ana Silva's record" });
+	await expect(recordRegion).toBeVisible();
+	await expect(recordRegion.getByRole('table', { name: 'Combined record' }).locator('tbody td')).toHaveText([
+		'0',
+		'1'
+	]);
+
+	await page.getByRole('button', { name: /Pools? selected|Select Pools/ }).click();
+	await page.getByRole('checkbox', { name: 'Winter cup' }).check();
+	await page.getByRole('button', { name: 'Show record' }).click();
+	await expect(recordRegion.getByRole('table', { name: 'Combined record' }).locator('tbody td')).toHaveText([
+		'1',
+		'1'
+	]);
+	const selectedPools = recordRegion.getByText(/^Selected pools: /);
+	await expect(selectedPools).toContainText('Winter cup');
+	await expect(selectedPools).toContainText('Summer derby');
+	await recordRegion.scrollIntoViewIfNeeded();
 });
