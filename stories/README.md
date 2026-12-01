@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at dd6b58b63db31953936aba055b6a37263f358b83.
+One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 29fca225b252ccbb1df113cc26a63b0c059c69d6.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
@@ -98,6 +98,10 @@ Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each 
 ## US27: Display multiple choice as a dropdown
 
 ![US27](US27.gif)
+
+## US28: Create and answer an open-ended Bet
+
+![US28](US28.gif)
 
 ## US31: See a pool’s leaderboard
 
