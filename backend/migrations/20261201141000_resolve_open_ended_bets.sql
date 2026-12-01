@@ -2,10 +2,16 @@
 BEGIN;
 
 ALTER TABLE public.bets
-  ADD COLUMN text_resolved BOOLEAN NOT NULL DEFAULT FALSE,
-  ADD CONSTRAINT bets_text_resolution_check CHECK (
-    (NOT text_resolved OR answer_type = 'text')
-    AND (answer_type = 'choice' OR winning_outcome_id IS NULL)
+  ADD COLUMN resolved BOOLEAN NOT NULL DEFAULT FALSE;
+
+UPDATE public.bets
+  SET resolved = TRUE
+  WHERE winning_outcome_id IS NOT NULL;
+
+ALTER TABLE public.bets
+  ADD CONSTRAINT bets_resolution_check CHECK (
+    (answer_type = 'choice' AND resolved = (winning_outcome_id IS NOT NULL))
+    OR (answer_type = 'text' AND winning_outcome_id IS NULL)
   );
 
 ALTER TABLE public.picks
@@ -23,7 +29,7 @@ DECLARE
   pool_deadline TIMESTAMPTZ;
   already_resolved BOOLEAN;
 BEGIN
-  SELECT p.deadline, b.text_resolved INTO pool_deadline, already_resolved
+  SELECT p.deadline, b.resolved INTO pool_deadline, already_resolved
     FROM public.bets b JOIN public.pools p ON p.id = b.pool_id
     WHERE b.id = NEW.bet_id AND b.answer_type = 'text'
     FOR UPDATE OF b;
@@ -48,7 +54,7 @@ DECLARE
   pool_deadline TIMESTAMPTZ;
   already_resolved BOOLEAN;
 BEGIN
-  SELECT p.deadline, b.text_resolved INTO pool_deadline, already_resolved
+  SELECT p.deadline, b.resolved INTO pool_deadline, already_resolved
     FROM public.bets b JOIN public.pools p ON p.id = b.pool_id
     WHERE p.id = target_pool AND b.id = target_bet AND b.answer_type = 'text'
     FOR UPDATE OF b;
@@ -76,7 +82,7 @@ BEGIN
   END IF;
 
   UPDATE public.picks SET is_correct = (judgements ->> id::text)::BOOLEAN WHERE bet_id = target_bet;
-  RETURN QUERY UPDATE public.bets SET text_resolved = TRUE WHERE id = target_bet RETURNING *;
+  RETURN QUERY UPDATE public.bets SET resolved = TRUE WHERE id = target_bet AND resolved = FALSE RETURNING *;
 END;
 $$;
 

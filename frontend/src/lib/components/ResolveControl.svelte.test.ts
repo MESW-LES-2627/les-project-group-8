@@ -19,8 +19,7 @@ const bet: Bet = {
 	statement: 'Who wins?',
 	answer_type: 'choice',
 	presentation: 'radio',
-	winning_outcome_id: null,
-	text_resolved: false,
+	resolution: null,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -39,7 +38,9 @@ describe('ResolveControl', () => {
 	});
 
 	it('shows the winning Outcome once the Bet is resolved', async () => {
-		const screen = await render(ResolveControl, { bet: { ...bet, winning_outcome_id: 'o2' } });
+		const screen = await render(ResolveControl, {
+			bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o2' } }
+		});
 		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Benfica');
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
 	});
@@ -66,7 +67,7 @@ describe('ResolveControl', () => {
 	});
 
 	it('shows the published status and hides the text resolution form', async () => {
-		const screen = await render(ResolveControl, { bet: { ...textBet, text_resolved: true } });
+		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
 		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});

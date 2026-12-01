@@ -62,8 +62,8 @@ def test_decider_publishes_judgements_at_the_deadline(client, pool_repo, monkeyp
 
     # Then the Bet is resolved and signed-out visitors see its answers and their judgements
     assert response.status_code == 200
-    assert response.get_json()["text_resolved"] is True
-    assert reloaded_bet(client, pool, bet)["text_resolved"] is True
+    assert response.get_json()["resolution"] == {"type": "text"}
+    assert reloaded_bet(client, pool, bet)["resolution"] == {"type": "text"}
     assert {(p["user"]["name"], p["answer_text"], p["is_correct"]) for p in published(client, pool)} == {
         ("Ana", "Porto", True), ("Bruno", "FC Porto", False), ("Carla", "Benfica", False),
     }
@@ -131,7 +131,7 @@ def test_invalid_judgements_leave_bet_and_records_unchanged(
 
     # Then nothing is saved or published and all Records stay unchanged
     assert response.status_code == 400
-    assert before[0]["text_resolved"] is False
+    assert before[0]["resolution"] is None
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
@@ -205,7 +205,7 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatc
     before_bet, before_picks, before_public, before_records = resolution_snapshot(
         client, pool, empty_bet, decider, participants,
     )
-    assert before_bet["text_resolved"] is False
+    assert before_bet["resolution"] is None
     assert before_records == [(1, 0), (0, 1), (0, 1), (0, 0)]
 
     # When the Decider confirms without any judgements
@@ -213,7 +213,7 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatc
 
     # Then only the empty Bet's status changes
     assert response.status_code == 200
-    resolved_bet = {**before_bet, "text_resolved": True}
+    resolved_bet = {**before_bet, "resolution": {"type": "text"}}
     assert response.get_json() == resolved_bet
     assert resolution_snapshot(client, pool, empty_bet, decider, participants) == (
         resolved_bet, before_picks, before_public, before_records,

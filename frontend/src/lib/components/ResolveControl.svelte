@@ -10,7 +10,12 @@
 	const isDecider = $derived(Boolean(page.data.user && page.data.user.id === page.data.pool?.decider.id));
 	const locked = $derived(page.data.pool?.status === 'LOCKED');
 	const form = $derived(page.form?.action === 'resolve' && page.form.betId === bet.id ? page.form : null);
-	const winner = $derived(bet.options.find((option) => option.id === bet.winning_outcome_id));
+	const winningOutcomeId = $derived(
+		bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null
+	);
+	const winner = $derived(
+		winningOutcomeId ? bet.options.find((option) => option.id === winningOutcomeId) : undefined
+	);
 	const isText = $derived(bet.answer_type === 'text');
 	const answers = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
 </script>
@@ -19,7 +24,7 @@
 	<p class="mt-5 border-t border-black pt-4 text-sm" role="status">
 		Resolved — winning outcome: <strong>{winner.label}</strong>
 	</p>
-{:else if bet.text_resolved}
+{:else if bet.resolution?.type === 'text'}
 	<p class="mt-5 border-t border-black pt-4 text-sm font-bold" role="status">Resolved</p>
 {:else if isDecider && locked && (!isText || !page.data.pickLoadError)}
 	<form

@@ -311,7 +311,7 @@ def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user
     )
 
     assert response.status_code == 400
-    assert not pool_repo.pools[0].bets[0].text_resolved
+    assert pool_repo.pools[0].bets[0].resolution is None
 
 
 def test_unresolved_text_picks_count_as_neither_win_nor_loss(client, user_repo, pool_repo, monkeypatch):

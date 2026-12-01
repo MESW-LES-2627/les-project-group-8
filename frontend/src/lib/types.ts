@@ -45,14 +45,15 @@ export interface Pool {
 	created_at: string;
 }
 
+export type Resolution = { type: 'choice'; winning_outcome_id: string } | { type: 'text' };
+
 export interface Bet {
 	id: string;
 	pool_id: string;
 	statement: string;
 	answer_type: AnswerType;
 	presentation: BetPresentation;
-	winning_outcome_id: string | null;
-	text_resolved: boolean;
+	resolution: Resolution | null;
 	options: Outcome[];
 	created_at: string;
 }

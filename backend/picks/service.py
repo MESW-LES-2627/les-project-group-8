@@ -2,7 +2,7 @@
 
 from typing import Mapping
 
-from pools.models import AnswerType, Pool
+from pools.models import AnswerType, Pool, TextResolution
 from pools.service import PoolService
 from shared.errors import NotFoundError, ValidationError
 from shared.validation import require_json_object
@@ -41,7 +41,7 @@ class PickService:
         pool = self._pools.get_pool(pool_id)
         if not pool.state().picks_are_public:
             return []
-        bet_ids = tuple(bet.id for bet in pool.bets if bet.text_resolved)
+        bet_ids = tuple(bet.id for bet in pool.bets if isinstance(bet.resolution, TextResolution))
         return self._repository.list_all_picks(bet_ids) if bet_ids else []
 
     def list_all_picks(self, pool: Pool) -> list[Pick]:

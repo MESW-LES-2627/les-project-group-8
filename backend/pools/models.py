@@ -69,22 +69,34 @@ class NewBet:
 
 
 @dataclass(frozen=True)
+class ChoiceResolution:
+    """Resolution of a multiple-choice Bet: the winning Outcome."""
+
+    winning_outcome_id: str
+
+
+@dataclass(frozen=True)
+class TextResolution:
+    """Resolution of an open-ended Bet: every Pick has been judged."""
+
+
+Resolution = ChoiceResolution | TextResolution
+
+
+@dataclass(frozen=True)
 class Bet:
     id: str
     pool_id: str
     statement: str
     options: tuple[Outcome, ...]
-    winning_outcome_id: str | None
     created_at: datetime
     presentation: BetPresentation = BetPresentation.RADIO
     answer_type: AnswerType = AnswerType.CHOICE
-    text_resolved: bool = False
+    resolution: Resolution | None = None
 
     @property
     def state(self) -> BetState:
-        if self.winning_outcome_id is not None or self.text_resolved:
-            return RESOLVED_BET
-        return UNRESOLVED_BET
+        return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
 
 @dataclass(frozen=True)

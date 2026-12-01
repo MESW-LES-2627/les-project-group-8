@@ -15,8 +15,7 @@ const bet: Bet = {
 	statement: 'Who wins?',
 	answer_type: 'choice',
 	presentation: 'radio',
-	winning_outcome_id: null,
-	text_resolved: false,
+	resolution: null,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -163,7 +162,10 @@ describe('BetCard', () => {
 		});
 
 		it('marks the winner of a resolved Bet, even while the Pool is open', async () => {
-			const screen = await render(BetCard, { ...base, bet: { ...bet, winning_outcome_id: 'o1' } });
+			const screen = await render(BetCard, {
+				...base,
+				bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
+			});
 			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Porto' })).toHaveTextContent('Porto Winner');
 			await expect.element(screen.getByRole('listitem').filter({ hasText: 'Benfica' })).toHaveTextContent('Benfica');
 			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();

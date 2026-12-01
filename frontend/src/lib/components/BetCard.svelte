@@ -30,7 +30,10 @@
 		} | null;
 	} = $props();
 	let submitting = $state(false);
-	const status = $derived<BetStatus>(bet.winning_outcome_id || bet.text_resolved ? 'RESOLVED' : poolStatus);
+	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
+	const winningOutcomeId = $derived(
+		bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null
+	);
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
@@ -124,7 +127,7 @@
 				{#each bet.options as option (option.id)}
 					<li class="border border-black px-3 py-2 text-sm">
 						{option.label}
-						{#if bet.winning_outcome_id === option.id}
+						{#if winningOutcomeId === option.id}
 							<strong class="ml-2 text-xs">Winner</strong>
 						{/if}
 					</li>
@@ -135,7 +138,7 @@
 			<p class="mt-4 text-sm font-bold">{Noun}s are closed.</p>
 		{/if}
 		{#if !loggedIn}
-			{#if !bet.text_resolved}
+			{#if bet.resolution?.type !== 'text'}
 				<p class="mt-3 text-sm">
 					{status === 'OPEN' ? `Log in to save your ${noun}.` : `Log in to see your saved ${noun}.`}
 				</p>

@@ -7,7 +7,7 @@ from flask import Blueprint, jsonify, request
 from shared.auth import LoginGuard
 from users.models import User
 
-from .models import Bet, Pool, UserSummary
+from .models import Bet, ChoiceResolution, Pool, Resolution, TextResolution, UserSummary
 from .service import PoolService
 
 
@@ -66,11 +66,18 @@ def bet_to_json(bet: Bet) -> dict:
         "statement": bet.statement,
         "answer_type": bet.answer_type.value,
         "presentation": bet.presentation.value,
-        "winning_outcome_id": bet.winning_outcome_id,
-        "text_resolved": bet.text_resolved,
+        "resolution": _resolution_to_json(bet.resolution),
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
         "created_at": _utc_iso(bet.created_at),
     }
+
+
+def _resolution_to_json(resolution: Resolution | None) -> dict | None:
+    if isinstance(resolution, ChoiceResolution):
+        return {"type": "choice", "winning_outcome_id": resolution.winning_outcome_id}
+    if isinstance(resolution, TextResolution):
+        return {"type": "text"}
+    return None
 
 
 def _user_to_json(user: UserSummary) -> dict:

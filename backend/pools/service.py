@@ -49,7 +49,7 @@ class PoolService:
             raise ForbiddenError("Only the pool's creator can add bets.")
         pool.state().require_bet_creation()
         payload = require_json_object(payload)
-        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "text_resolved"):
+        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"):
             if field in payload:
                 raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
         return self._repository.create_bet(pool.id, parse_new_bet(payload))

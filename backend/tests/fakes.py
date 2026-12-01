@@ -5,7 +5,16 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from picks.models import Answer, Pick
-from pools.models import Bet, NewBet, NewPool, Outcome, Pool, UserSummary
+from pools.models import (
+    Bet,
+    ChoiceResolution,
+    NewBet,
+    NewPool,
+    Outcome,
+    Pool,
+    TextResolution,
+    UserSummary,
+)
 from shared.errors import NotFoundError, ValidationError
 from users.models import User
 
@@ -84,7 +93,6 @@ class FakePoolRepository:
                 Outcome(id=str(uuid.uuid4()), label=label)
                 for label in new_bet.options
             ),
-            winning_outcome_id=None,
             created_at=datetime.now(timezone.utc),
             presentation=new_bet.presentation,
             answer_type=new_bet.answer_type,
@@ -101,10 +109,10 @@ class FakePoolRepository:
                 bet = pool.find_bet(bet_id)
                 if bet is None:
                     return None
-                if bet.winning_outcome_id is not None:
-                    # Mirrors the repository's update ... where winning_outcome_id is null.
+                if bet.resolution is not None:
+                    # Mirrors the repository's update ... where resolved is false.
                     return None
-                resolved = replace(bet, winning_outcome_id=winning_outcome_id)
+                resolved = replace(bet, resolution=ChoiceResolution(winning_outcome_id=winning_outcome_id))
                 self._replace_bet(index, resolved)
                 return resolved
         return None
@@ -116,7 +124,7 @@ class FakePoolRepository:
                 bet.state.require_resolution()
                 pool.state().require_resolution()
                 self._picks.apply_judgements(bet_id, judgements)
-                resolved = replace(bet, text_resolved=True)
+                resolved = replace(bet, resolution=TextResolution())
                 self._replace_bet(index, resolved)
                 return resolved
         raise NotFoundError("Bet not found.")

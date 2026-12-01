@@ -13,8 +13,7 @@ const bet: Bet = {
 	statement: 'Who wins?',
 	answer_type: 'choice',
 	presentation: 'radio',
-	winning_outcome_id: 'o1',
-	text_resolved: false,
+	resolution: { type: 'choice', winning_outcome_id: 'o1' },
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -50,7 +49,7 @@ describe('CorrectPickers', () => {
 	});
 
 	it.each([
-		['the Bet has no winner', () => ({ bet: { ...bet, winning_outcome_id: null } })],
+		['the Bet has no winner', () => ({ bet: { ...bet, resolution: null } })],
 		['the Pool is open', () => ((page.data.pool = { status: 'OPEN' }), { bet })],
 		['nobody is logged in', () => ((page.data.user = null), { bet })],
 		['the Picks failed to load', () => ((page.data.pickLoadError = 'down'), { bet })]

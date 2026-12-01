@@ -137,7 +137,7 @@ export async function load({
 			}
 		}
 	}
-	if (!loadedPrivatePicks && !pickLoadError && pool.bets.some((bet) => bet.text_resolved)) {
+	if (!loadedPrivatePicks && !pickLoadError && pool.bets.some((bet) => bet.resolution?.type === 'text')) {
 		try {
 			picks = await listResolvedTextPicks(pool.id);
 		} catch (err) {

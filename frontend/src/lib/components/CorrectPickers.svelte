@@ -3,10 +3,15 @@
 	import type { Bet, Pick } from '#lib/types.ts';
 
 	let { bet }: { bet: Bet } = $props();
-	const winner = $derived(bet.options.find((option) => option.id === bet.winning_outcome_id));
+	const winningOutcomeId = $derived(
+		bet.resolution?.type === 'choice' ? bet.resolution.winning_outcome_id : null
+	);
+	const winner = $derived(
+		winningOutcomeId ? bet.options.find((option) => option.id === winningOutcomeId) : undefined
+	);
 	const pickers = $derived(
 		(page.data.picks ?? []).filter(
-			(pick: Pick) => pick.bet_id === bet.id && pick.outcome_id !== null && pick.outcome_id === bet.winning_outcome_id
+			(pick: Pick) => pick.bet_id === bet.id && winningOutcomeId !== null && pick.outcome_id === winningOutcomeId
 		)
 	);
 </script>
