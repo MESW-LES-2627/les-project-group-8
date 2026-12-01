@@ -2,6 +2,8 @@
 
 import pytest
 
+from picks.models import ChoiceAnswer
+
 from tests.acceptance.steps import create_pool, leaderboard, seed_pick, sign_in
 
 
@@ -89,7 +91,7 @@ def test_rename_updates_every_display_and_keeps_my_participation(
 
     # And my ownership, Pick and win/loss totals are unchanged
     assert detail["bets"][0]["id"] == bet["id"]
-    assert pick_repo.get(bet["id"], ana.id).outcome_id == bet["options"][0]["id"]
+    assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(bet["options"][0]["id"])
     after = leaderboard(client, pool_repo, pool)
     assert [(row["wins"], row["losses"]) for row in after] == [
         (row["wins"], row["losses"]) for row in before

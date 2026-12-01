@@ -31,3 +31,6 @@ within the same Pool.
   `picks.pool_id` are removed. This schema-only change is not deployed on its own.
 - Membership, new question formats, resolution endpoints and the Psycopg work
   in #31 are outside this change.
+- Later, #179 (US28) gave each Bet an answer type. A free-text Bet has no
+  Outcomes, and its Picks store a written answer instead of an Outcome; see the
+  [glossary](../../GLOSSARY.md).

@@ -6,7 +6,7 @@
 	const winner = $derived(bet.options.find((option) => option.id === bet.winning_outcome_id));
 	const pickers = $derived(
 		(page.data.picks ?? []).filter(
-			(pick: Pick) => pick.bet_id === bet.id && pick.outcome_id === bet.winning_outcome_id
+			(pick: Pick) => pick.bet_id === bet.id && pick.outcome_id !== null && pick.outcome_id === bet.winning_outcome_id
 		)
 	);
 </script>
