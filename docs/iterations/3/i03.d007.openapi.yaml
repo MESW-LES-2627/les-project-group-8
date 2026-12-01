@@ -21,7 +21,7 @@ servers:
     description: Local Flask development server
   - url: https://les-backend-staging.onrender.com/api
     description: Staging server on Render
-  - url: https://les-backend.onrender.com/api
+  - url: https://les-backend-ocd4.onrender.com/api
     description: Production server on Render
 
 paths:
