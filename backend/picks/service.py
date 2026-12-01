@@ -37,6 +37,13 @@ class PickService:
             return self._repository.list_all_picks(bet_ids)
         return self._repository.list_user_picks(bet_ids, user.id)
 
+    def list_resolved_text_picks(self, pool_id) -> list[Pick]:
+        pool = self._pools.get_pool(pool_id)
+        if not pool.state().picks_are_public:
+            return []
+        bet_ids = tuple(bet.id for bet in pool.bets if bet.text_resolved)
+        return self._repository.list_all_picks(bet_ids) if bet_ids else []
+
     def list_all_picks(self, pool: Pool) -> list[Pick]:
         # Ignores the deadline, so no route may return it while the Pool is open (US16).
         if not pool.bets:

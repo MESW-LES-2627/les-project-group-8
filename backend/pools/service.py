@@ -49,7 +49,7 @@ class PoolService:
             raise ForbiddenError("Only the pool's creator can add bets.")
         pool.state().require_bet_creation()
         payload = require_json_object(payload)
-        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id"):
+        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "text_resolved"):
             if field in payload:
                 raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
         return self._repository.create_bet(pool.id, parse_new_bet(payload))
@@ -61,13 +61,23 @@ class PoolService:
             raise NotFoundError("Bet not found.")
         if pool.decider.id != user.id:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        if bet.answer_type != AnswerType.CHOICE:
-            # Judging free-text answers is a later story (US33); until then text Bets stay unresolved.
-            raise ValidationError("Only multiple-choice bets can be resolved.")
         bet.state.require_resolution()
         pool.state().require_resolution()
 
         payload = require_json_object(payload)
+        if bet.answer_type == AnswerType.TEXT:
+            if "winning_outcome_id" in payload:
+                raise ValidationError("Field 'winning_outcome_id' is not accepted for a text bet.")
+            judgements = payload.get("judgements")
+            if not isinstance(judgements, dict) or not judgements or not all(
+                _is_uuid(pick_id) and isinstance(value, bool)
+                for pick_id, value in judgements.items()
+            ):
+                raise ValidationError("Provide at least one judgement mapping a Pick ID to a boolean.")
+            return self._repository.resolve_text_bet(pool.id, bet.id, judgements)
+
+        if "judgements" in payload:
+            raise ValidationError("Field 'judgements' is not accepted for a multiple-choice bet.")
         outcome_id = payload.get("winning_outcome_id")
         if not isinstance(outcome_id, str) or outcome_id not in {
             option.id for option in bet.options

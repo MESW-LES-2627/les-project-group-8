@@ -7,7 +7,7 @@
 	const picks = $derived((page.data.picks ?? []).filter((pick: Pick) => pick.bet_id === bet.id));
 </script>
 
-{#if page.data.pool?.status === 'LOCKED' && page.data.user && !page.data.pickLoadError}
+{#if page.data.pool?.status === 'LOCKED' && (page.data.user || bet.text_resolved) && !page.data.pickLoadError}
 	<section class="mt-5 border-t border-black pt-4" aria-labelledby={`picks-${bet.id}`}>
 		<h4 id={`picks-${bet.id}`} class="text-sm font-bold">{isText ? "Everyone's answers" : "Everyone's picks"}</h4>
 		{#if picks.length === 0}
@@ -19,6 +19,9 @@
 						<span class="font-bold">{pick.user.name}</span>
 						{#if isText}
 							<span class="min-w-0 wrap-anywhere">{pick.answer_text}</span>
+							{#if bet.text_resolved && pick.is_correct !== undefined}
+								<strong class="text-xs">{pick.is_correct ? 'Correct' : 'Incorrect'}</strong>
+							{/if}
 						{:else}
 							<span>{bet.options.find((option) => option.id === pick.outcome_id)?.label}</span>
 						{/if}

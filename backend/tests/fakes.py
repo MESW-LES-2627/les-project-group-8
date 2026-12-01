@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from picks.models import Answer, Pick
 from pools.models import Bet, NewBet, NewPool, Outcome, Pool, UserSummary
+from shared.errors import NotFoundError, ValidationError
 from users.models import User
 
 
@@ -30,8 +31,9 @@ class FakeUserRepository:
 
 
 class FakePoolRepository:
-    def __init__(self, users: FakeUserRepository):
+    def __init__(self, users: FakeUserRepository, picks: "FakePickRepository"):
         self._users = users
+        self._picks = picks
         self.pools: list[Pool] = []
 
     def list_pools(self) -> list[Pool]:
@@ -103,11 +105,27 @@ class FakePoolRepository:
                     # Mirrors the repository's update ... where winning_outcome_id is null.
                     return None
                 resolved = replace(bet, winning_outcome_id=winning_outcome_id)
-                self.pools[index] = replace(
-                    pool, bets=tuple(resolved if item.id == bet_id else item for item in pool.bets),
-                )
+                self._replace_bet(index, resolved)
                 return resolved
         return None
+
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet:
+        for index, pool in enumerate(self.pools):
+            bet = pool.find_bet(bet_id) if pool.id == pool_id else None
+            if bet is not None:
+                bet.state.require_resolution()
+                pool.state().require_resolution()
+                self._picks.apply_judgements(bet_id, judgements)
+                resolved = replace(bet, text_resolved=True)
+                self._replace_bet(index, resolved)
+                return resolved
+        raise NotFoundError("Bet not found.")
+
+    def _replace_bet(self, index: int, bet: Bet) -> None:
+        pool = self.pools[index]
+        self.pools[index] = replace(
+            pool, bets=tuple(bet if item.id == bet.id else item for item in pool.bets),
+        )
 
 
 class FakePickRepository:
@@ -138,6 +156,13 @@ class FakePickRepository:
             for pick in self.picks.values()
             if pick.bet_id in bet_ids
         ]
+
+    def apply_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
+        picks = self.list_all_picks((bet_id,))
+        if judgements.keys() != {pick.id for pick in picks}:
+            raise ValidationError("Classify every answer to this bet.")
+        for pick in picks:
+            self.picks[(bet_id, pick.user_id)] = replace(pick, is_correct=judgements[pick.id])
 
     def create_or_replace(
         self,

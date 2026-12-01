@@ -298,8 +298,7 @@ def test_answer_cannot_be_saved_for_someone_else(client, user_repo, pick_repo):
     assert len(pick_repo.picks) == 1
 
 
-def test_text_bet_cannot_be_resolved_yet(client, user_repo, pool_repo, monkeypatch):
-    # Judging text answers is US33; until then the Resolve endpoint refuses text Bets.
+def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user_repo, pool_repo, monkeypatch):
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = text_bet(client, pool["id"], headers)
@@ -312,10 +311,10 @@ def test_text_bet_cannot_be_resolved_yet(client, user_repo, pool_repo, monkeypat
     )
 
     assert response.status_code == 400
-    assert pool_repo.pools[0].bets[0].winning_outcome_id is None
+    assert not pool_repo.pools[0].bets[0].text_resolved
 
 
-def test_text_picks_count_as_neither_win_nor_loss(client, user_repo, pool_repo, monkeypatch):
+def test_unresolved_text_picks_count_as_neither_win_nor_loss(client, user_repo, pool_repo, monkeypatch):
     ana, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = text_bet(client, pool["id"], headers)

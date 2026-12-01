@@ -70,10 +70,11 @@ class ScoreService:
                 records[pick.user_id] = LeaderboardEntry(pick.user_id, pick.user.name)
             record = records[pick.user_id]
             winning_outcome_id = winners[pick.bet_id]
-            # Only choice Bets are resolved for now, so text Picks count neither way.
+            correct = pick.is_correct
             if winning_outcome_id is not None:
-                if pick.answer == ChoiceAnswer(winning_outcome_id):
-                    record.wins += 1
-                else:
-                    record.losses += 1
+                correct = pick.answer == ChoiceAnswer(winning_outcome_id)
+            if correct is True:
+                record.wins += 1
+            elif correct is False:
+                record.losses += 1
         return records

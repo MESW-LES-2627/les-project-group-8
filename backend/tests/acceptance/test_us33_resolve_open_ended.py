@@ -1,0 +1,94 @@
+"""US33: A Decider classifies and publishes free-text answers."""
+
+import pytest
+
+from tests.acceptance.steps import create_pool, sign_in
+from tests.acceptance.test_us28_open_ended import answer, freeze_clock, text_bet
+
+
+@pytest.fixture
+def scenario(client, user_repo):
+    _, decider = sign_in(user_repo, "Decider")
+    pool = create_pool(client, decider)
+    bet = text_bet(client, pool["id"], decider)
+    participants = []
+    for name, text in [("Ana", "Porto"), ("Bruno", "FC Porto"), ("Carla", "Benfica"), ("Diogo", None)]:
+        user, headers = sign_in(user_repo, name)
+        saved = None
+        if text is not None:
+            response = answer(client, pool, bet, headers, text)
+            assert response.status_code == 201
+            saved = response.get_json()["id"]
+        participants.append((user, saved))
+    return pool["id"], bet["id"], decider, participants
+
+
+def resolve(client, pool, bet, headers, judgements):
+    return client.post(
+        f"/api/pools/{pool}/bets/{bet}/resolve", headers=headers, json={"judgements": judgements},
+    )
+
+
+def published(client, pool):
+    response = client.get(f"/api/pools/{pool}/resolved-text-picks")
+    assert response.status_code == 200
+    return response.get_json()["picks"]
+
+
+def reloaded_bet(client, pool, bet):
+    response = client.get(f"/api/pools/{pool}")
+    assert response.status_code == 200
+    return next(item for item in response.get_json()["bets"] if item["id"] == bet)
+
+
+def record(client, pool, user):
+    response = client.get(f"/api/users/{user.id}/record", query_string={"pool": pool})
+    assert response.status_code == 200
+    return response.get_json()["wins"], response.get_json()["losses"]
+
+
+def test_decider_publishes_judgements_at_the_deadline(client, pool_repo, monkeypatch, scenario):
+    # 33.1 Given a Pool reaches its deadline with text answers on two Bets
+    pool, bet, decider, participants = scenario
+    other_bet = text_bet(client, pool, decider, "Who scores last?")
+    assert answer(client, {"id": pool}, other_bet, decider, "Private").status_code == 201
+    assert published(client, pool) == []
+    freeze_clock(monkeypatch, pool_repo, 0)
+    assert published(client, pool) == []
+
+    # When the Decider confirms judgements on one Bet
+    judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
+    response = resolve(client, pool, bet, decider, judgements)
+
+    # Then the Bet is resolved and signed-out visitors see its answers and their judgements
+    assert response.status_code == 200
+    assert response.get_json()["text_resolved"] is True
+    assert reloaded_bet(client, pool, bet)["text_resolved"] is True
+    assert {(p["user"]["name"], p["answer_text"], p["is_correct"]) for p in published(client, pool)} == {
+        ("Ana", "Porto", True), ("Bruno", "FC Porto", False), ("Carla", "Benfica", False),
+    }
+
+
+@pytest.mark.parametrize(
+    "correct_names, expected", [
+        ({"Ana", "Bruno"}, [(1, 0), (1, 0), (0, 1), (0, 0)]),
+        (set(), [(0, 1), (0, 1), (0, 1), (0, 0)]),
+    ], ids=["33.2-equivalent-correct-answers", "33.3-no-correct-answers"],
+)
+def test_classified_answers_count_once_in_records(
+    client, pool_repo, monkeypatch, scenario, correct_names, expected,
+):
+    # Given three Users answered and a fourth did not
+    pool, bet, decider, participants = scenario
+    freeze_clock(monkeypatch, pool_repo, 1)
+
+    # When the Decider classifies all submitted answers
+    judgements = {pick: user.name in correct_names for user, pick in participants if pick}
+    assert resolve(client, pool, bet, decider, judgements).status_code == 200
+
+    # Then the Records and leaderboard both count each classified answer
+    assert [record(client, pool, user) for user, _ in participants] == expected
+    entries = client.get(f"/api/pools/{pool}/leaderboard").get_json()
+    assert {entry["user"]["id"]: (entry["wins"], entry["losses"]) for entry in entries} == {
+        user.id: score for (user, pick), score in zip(participants, expected) if pick
+    }

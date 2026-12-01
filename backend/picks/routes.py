@@ -20,6 +20,11 @@ def create_picks_blueprint(service: PickService, login_required: LoginGuard) -> 
         picks = service.list_picks(pool_id, current_user)
         return jsonify(picks=[pick_to_json(pick) for pick in picks])
 
+    @blueprint.get("/pools/<pool_id>/resolved-text-picks")
+    def list_resolved_text_picks(pool_id):
+        picks = service.list_resolved_text_picks(pool_id)
+        return jsonify(picks=[pick_to_json(pick) for pick in picks])
+
     @blueprint.post("/pools/<pool_id>/bets/<bet_id>/picks")
     @login_required
     def save_pick(pool_id, bet_id, current_user: User):
@@ -30,7 +35,7 @@ def create_picks_blueprint(service: PickService, login_required: LoginGuard) -> 
 
 
 def pick_to_json(pick: Pick) -> dict:
-    return {
+    result = {
         "id": pick.id,
         "bet_id": pick.bet_id,
         "user_id": pick.user_id,
@@ -40,6 +45,9 @@ def pick_to_json(pick: Pick) -> dict:
         "answer_text": pick.answer.text if isinstance(pick.answer, TextAnswer) else None,
         "created_at": _utc_iso(pick.created_at),
     }
+    if pick.is_correct is not None:
+        result["is_correct"] = pick.is_correct
+    return result
 
 
 def _utc_iso(value: datetime) -> str:

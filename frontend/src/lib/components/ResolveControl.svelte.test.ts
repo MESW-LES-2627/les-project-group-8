@@ -20,6 +20,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	winning_outcome_id: null,
+	text_resolved: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -28,6 +29,7 @@ const bet: Bet = {
 };
 
 const decider = { id: 'u1', name: 'Ana' };
+const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 
 describe('ResolveControl', () => {
 	beforeEach(() => {
@@ -42,10 +44,37 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
 	});
 
-	it('tells the Decider that a free-text Bet cannot be resolved yet', async () => {
-		const screen = await render(ResolveControl, { bet: { ...bet, answer_type: 'text', options: [] } });
-		await expect.element(screen.getByText('Free-text bets cannot be resolved yet.')).toBeVisible();
-		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
+	it('requires the Decider to classify each answer and preserves judgements on failure', async () => {
+		page.data.picks = [
+			{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' },
+			{ id: 'b', bet_id: 'b1', user: { name: 'Bruno' }, answer_text: 'Benfica' }
+		];
+		page.form = { action: 'resolve', betId: 'b1', error: 'Classify every answer.', judgements: { a: false } };
+		const screen = await render(ResolveControl, { bet: textBet });
+		const ana = screen.getByRole('combobox', { name: /Ana.*Porto/ });
+		const bruno = screen.getByRole('combobox', { name: /Bruno.*Benfica/ });
+		await expect.element(ana).toHaveValue('incorrect');
+		await expect.element(bruno).toHaveValue('');
+		await expect.element(bruno).toHaveAttribute('required');
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Classify every answer.');
+	});
+
+	it('shows no confirmation form when nobody answered', async () => {
+		const screen = await render(ResolveControl, { bet: textBet });
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+	});
+
+	it('shows the published status and hides the text resolution form', async () => {
+		const screen = await render(ResolveControl, { bet: { ...textBet, text_resolved: true } });
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+	});
+
+	it('hides the text resolution form when answers failed to load', async () => {
+		page.data.picks = [{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' }];
+		page.data.pickLoadError = 'Could not load answers.';
+		const screen = await render(ResolveControl, { bet: textBet });
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});
 
 	it('lets the Decider pick the winner of a locked Pool', async () => {

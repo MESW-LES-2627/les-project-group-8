@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, BetResolution, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 const ERROR_PREVIEW_LIMIT = 2_048;
@@ -172,14 +172,21 @@ export function createBet(
 export function resolveBet(
 	poolId: string,
 	betId: string,
-	winningOutcomeId: string,
+	resolution: BetResolution,
 	accessToken: string
 ): Promise<Bet> {
 	return request<Bet>(`/pools/${encodeURIComponent(poolId)}/bets/${encodeURIComponent(betId)}/resolve`, {
 		method: 'POST',
-		body: { winning_outcome_id: winningOutcomeId },
+		body: resolution,
 		accessToken
 	});
+}
+
+export async function listResolvedTextPicks(poolId: string): Promise<Pick[]> {
+	const body = await request<{ picks: Pick[] }>(
+		`/pools/${encodeURIComponent(poolId)}/resolved-text-picks`
+	);
+	return body.picks;
 }
 
 /** Own picks before the deadline; everyone's picks from the deadline on. */

@@ -14,6 +14,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	winning_outcome_id: 'o1',
+	text_resolved: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
@@ -69,6 +70,18 @@ describe('BetPicks', () => {
 		page.data.picks = [];
 		const screen = await render(BetPicks, { bet: textBet });
 		await expect.element(screen.getByText('No answers for this bet.')).toBeVisible();
+	});
+
+	it('shows published judgements to signed-out visitors', async () => {
+		page.data.user = null;
+		page.data.picks = [
+			{ ...answer('a', 'Ana', 'Ronaldo'), is_correct: true },
+			{ ...answer('b', 'Bruno', 'Messi'), is_correct: false }
+		];
+		const screen = await render(BetPicks, { bet: { ...textBet, text_resolved: true } });
+		const items = screen.getByRole('listitem');
+		await expect.element(items.nth(0)).toHaveTextContent('Ana Ronaldo Correct');
+		await expect.element(items.nth(1)).toHaveTextContent('Bruno Messi Incorrect');
 	});
 
 	it.each([

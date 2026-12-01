@@ -30,7 +30,7 @@
 		} | null;
 	} = $props();
 	let submitting = $state(false);
-	const status = $derived<BetStatus>(bet.winning_outcome_id ? 'RESOLVED' : poolStatus);
+	const status = $derived<BetStatus>(bet.winning_outcome_id || bet.text_resolved ? 'RESOLVED' : poolStatus);
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
@@ -135,10 +135,12 @@
 			<p class="mt-4 text-sm font-bold">{Noun}s are closed.</p>
 		{/if}
 		{#if !loggedIn}
-			<p class="mt-3 text-sm">
-				{status === 'OPEN' ? `Log in to save your ${noun}.` : `Log in to see your saved ${noun}.`}
-			</p>
-			<a href={loginHref} class="mt-3 inline-block text-sm underline">Log in</a>
+			{#if !bet.text_resolved}
+				<p class="mt-3 text-sm">
+					{status === 'OPEN' ? `Log in to save your ${noun}.` : `Log in to see your saved ${noun}.`}
+				</p>
+				<a href={loginHref} class="mt-3 inline-block text-sm underline">Log in</a>
+			{/if}
 		{:else if !user}
 			<p class="mt-3 text-sm">This account has no User profile yet.</p>
 			<a href="/no-user" class="mt-3 inline-block text-sm underline">What now?</a>

@@ -1,6 +1,6 @@
 # Prediction Pools
 
-Friends create Pools containing Bets; each person picks one Outcome for each Bet.
+Friends create Pools containing Bets. Each person can save one Pick per Bet.
 
 ## Language
 
@@ -32,13 +32,13 @@ The one User of a Pool allowed to resolve its Bets. Today the Decider is always 
 _Avoid_: Judge, admin, owner
 
 **Resolution**:
-The Decider's final choice of the winning Outcome for one Bet, made once the Pool deadline has passed. A Bet is resolved at most once. Bets are resolved one by one; a Pool as a whole is never resolved.
+The Decider's final decision for one Bet, made once the Pool deadline has passed. The Decider selects a winning Outcome for a multiple-choice Bet or classifies every submitted Pick as correct or incorrect for a free-text Bet. A Bet is resolved at most once.
 _Avoid_: Resolving a pool, settling, result
 
 ### Scores
 
 **Record**:
-A User's wins and losses over the resolved Bets they picked on within a set of Pools, usually a single Pool: a win when their Pick is the winning Outcome, a loss otherwise. Bets without a Resolution don't count.
+A User's wins and losses over the resolved Bets they picked on within a set of Pools, usually a single Pool. A correct Pick is a win, and an incorrect Pick is a loss. Bets without a Resolution don't count.
 _Avoid_: Score, stats
 
 **Leaderboard**:

@@ -52,6 +52,7 @@ export interface Bet {
 	answer_type: AnswerType;
 	presentation: BetPresentation;
 	winning_outcome_id: string | null;
+	text_resolved: boolean;
 	options: Outcome[];
 	created_at: string;
 }
@@ -69,6 +70,9 @@ export type CreateBetInput =
 /** The body of a saved Pick: an Outcome for choice Bets, free text for text Bets. */
 export type PickAnswer = { outcome_id: string } | { answer_text: string };
 
+export type Judgements = Record<string, boolean>;
+export type BetResolution = { winning_outcome_id: string } | { judgements: Judgements };
+
 export interface Pick {
 	id: string;
 	bet_id: string;
@@ -77,5 +81,6 @@ export interface Pick {
 	/** Exactly one of these is set, matching the Bet's answer type. */
 	outcome_id: string | null;
 	answer_text: string | null;
+	is_correct?: boolean;
 	created_at: string;
 }

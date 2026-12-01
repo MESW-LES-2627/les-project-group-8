@@ -67,6 +67,7 @@ def bet_to_json(bet: Bet) -> dict:
         "answer_type": bet.answer_type.value,
         "presentation": bet.presentation.value,
         "winning_outcome_id": bet.winning_outcome_id,
+        "text_resolved": bet.text_resolved,
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
         "created_at": _utc_iso(bet.created_at),
     }

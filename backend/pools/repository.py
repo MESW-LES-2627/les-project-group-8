@@ -2,10 +2,14 @@
 
 from datetime import datetime
 
+from postgrest.exceptions import APIError
+
+from shared.errors import ConflictError, NotFoundError, ValidationError
+
 from .models import AnswerType, Bet, BetPresentation, NewBet, NewPool, Outcome, Pool, UserSummary
 
 _BET_COLUMNS = (
-    "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type,"
+    "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, text_resolved,"
     " outcomes!outcomes_bet_id_fkey(id, label, position)"
 )
 
@@ -66,6 +70,21 @@ class SupabasePoolRepository:
             .data
         )
         return _to_bet(rows[0]) if rows else None
+
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet:
+        try:
+            rows = self._db.rpc("resolve_text_bet", {
+                "target_pool": pool_id, "target_bet": bet_id, "judgements": judgements,
+            }).execute().data
+        except APIError as error:
+            if error.code == "PT400":
+                raise ValidationError(error.message) from error
+            if error.code == "PT409":
+                raise ConflictError(error.message) from error
+            raise
+        if not rows:
+            raise NotFoundError("Bet not found.")
+        return _to_bet(rows[0])
 
     def create_bet(self, pool_id: str, new_bet: NewBet) -> Bet:
         bet_id = self._db.table("bets").insert({
@@ -128,4 +147,5 @@ def _to_bet(row: dict) -> Bet:
         created_at=datetime.fromisoformat(row["created_at"]),
         presentation=BetPresentation(row["presentation"]),
         answer_type=AnswerType(row["answer_type"]),
+        text_resolved=row["text_resolved"],
     )

@@ -78,10 +78,13 @@ class Bet:
     created_at: datetime
     presentation: BetPresentation = BetPresentation.RADIO
     answer_type: AnswerType = AnswerType.CHOICE
+    text_resolved: bool = False
 
     @property
     def state(self) -> BetState:
-        return UNRESOLVED_BET if self.winning_outcome_id is None else RESOLVED_BET
+        if self.winning_outcome_id is not None or self.text_resolved:
+            return RESOLVED_BET
+        return UNRESOLVED_BET
 
 
 @dataclass(frozen=True)

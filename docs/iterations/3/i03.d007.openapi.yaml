@@ -8,13 +8,14 @@ info:
     created empty with one shared deadline. Their creator adds choice Bets with
     two to ten ordered options and radio/dropdown presentation, or text Bets that
     collect free-text answers. Each participant can save or replace one Pick per
-    Bet. Text Bets cannot be resolved yet and count towards no Record. Once the deadline has passed, everyone's
-    Picks are visible and the Pool's decider resolves each Bet by choosing its
-    winning Outcome, once. Each Pool has a Leaderboard of its participants'
+    Bet. Once the deadline has passed, signed-in Users can see everyone's Picks.
+    The Pool's Decider resolves each Bet once by choosing its winning Outcome
+    or by classifying all its free-text answers. Published free-text judgements
+    are also visible to signed-out visitors. Each Pool has a Leaderboard of its participants'
     Records: wins and losses over its resolved Bets. A User's combined Record
     sums that User's wins and losses over the Pools a caller selects. Rounds are
     outside this contract.
-  version: 0.5.0
+  version: 0.6.0
 
 servers:
   - url: http://127.0.0.1:5001/api
@@ -335,13 +336,43 @@ paths:
         '403':
           $ref: '#/components/responses/NoUserForAccount'
 
+  /pools/{pool_id}/resolved-text-picks:
+    get:
+      summary: List published free-text answers and their judgements
+      description: Returns only Picks on resolved text Bets, with their correctness. Open Pools or Pools with no published answers return an empty array.
+      operationId: listResolvedTextPicks
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The published Picks for this Pool.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - picks
+                properties:
+                  picks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pick'
+        '404':
+          description: Unknown pool id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /pools/{pool_id}/bets/{bet_id}/resolve:
     post:
-      summary: Resolve a Bet by choosing its winning Outcome
+      summary: Resolve a Bet
       description: >
         Only the Pool's decider may resolve, only once the Pool deadline has
-        passed (at or after it), and only once per Bet. The winner must be one of
-        this Bet's Outcomes.
+        passed (at or after it), and only once per Bet. For choice Bets the winner
+        must be one of this Bet's Outcomes. For text Bets the request must
+        classify every submitted Pick on a Bet with at least one answer.
       operationId: resolveBet
       security:
         - bearerAuth: []
@@ -356,16 +387,16 @@ paths:
               $ref: '#/components/schemas/ResolveBetRequest'
       responses:
         '200':
-          description: The resolved Bet, with its winning_outcome_id set.
+          description: The resolved Bet, with its winning_outcome_id set or text_resolved true.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Bet'
         '400':
           description: >
-            Missing, malformed or unknown winning_outcome_id, or one from another
-            Bet (US17); the deadline is still in the future (US19); a text Bet,
-            which cannot be resolved yet (US28); or a body that is not a JSON object.
+            The body is invalid for this Bet, the deadline is still in the
+            future, or the submitted text judgements do not cover exactly
+            this Bet's Picks.
           content:
             application/json:
               schema:
@@ -396,7 +427,7 @@ paths:
               example:
                 error: "Bet not found."
         '409':
-          description: The Bet already has a winner; it is left unchanged (US20).
+          description: The Bet already has a Resolution.
           content:
             application/json:
               schema:
@@ -408,9 +439,9 @@ paths:
     get:
       summary: Get a pool's Leaderboard
       description: >
-        One Record per User with a Pick in this Pool, counted over its resolved
-        Bets: a win when the Pick is the winning Outcome, a loss otherwise. Bets
-        without a winner are not counted. Ordered by most wins, then fewest
+        One Record per User with a Pick in this Pool. Each correct Pick adds one
+        win and each incorrect Pick adds one loss. Only resolved Bets count.
+        Ordered by most wins, then fewest
         losses; Users with equal wins and losses share a rank (1, 2, 2, 4).
         Empty while the Pool is OPEN, so nobody sees who has picked before the
         deadline. Public, like getPool (US22, US24, US31).
@@ -440,8 +471,8 @@ paths:
       summary: Get a User's combined Record over selected Pools
       description: >
         The User's wins and losses over the resolved Bets they picked on in the
-        selected Pools: a win when their Pick is the winning Outcome, a loss
-        otherwise. Unresolved Bets and Bets the User did not answer are not
+        selected Pools. Each correct Pick adds one win and each incorrect Pick
+        adds one loss. Unresolved Bets and Bets the User did not answer are not
         counted. Each selected Pool counts once, even if the same id is sent
         twice. Every Pool must exist and be past its deadline; an unknown Pool
         or one still OPEN is rejected with an explanation and no Record. Public,
@@ -695,6 +726,7 @@ components:
         - presentation
         - options
         - winning_outcome_id
+        - text_resolved
         - created_at
       properties:
         id:
@@ -729,6 +761,9 @@ components:
           nullable: true
           description: Null for a new Bet; a stored winner must be one of this Bet's Outcomes.
           example: null
+        text_resolved:
+          type: boolean
+          description: True once a free-text Bet's judgements have been published.
         created_at:
           type: string
           format: date-time
@@ -768,15 +803,28 @@ components:
           example: "Ana"
 
     ResolveBetRequest:
-      type: object
-      required:
-        - winning_outcome_id
-      properties:
-        winning_outcome_id:
-          type: string
-          format: uuid
-          description: One option id that belongs to this Bet.
-          example: "11111111-2222-3333-4444-555555555551"
+      oneOf:
+        - type: object
+          required:
+            - winning_outcome_id
+          properties:
+            winning_outcome_id:
+              type: string
+              format: uuid
+              description: One option id belonging to this choice Bet.
+              example: "11111111-2222-3333-4444-555555555551"
+        - type: object
+          required:
+            - judgements
+          properties:
+            judgements:
+              type: object
+              description: Map each Pick ID on this text Bet to true for correct or false for incorrect.
+              minProperties: 1
+              additionalProperties:
+                type: boolean
+              example:
+                "99999999-8888-7777-6666-555555555555": true
 
     LeaderboardEntry:
       type: object
@@ -879,6 +927,9 @@ components:
           nullable: true
           description: Set for text Bets, null for choice Bets.
           example: null
+        is_correct:
+          type: boolean
+          description: Present after a free-text Pick has been judged and published.
         created_at:
           type: string
           format: date-time

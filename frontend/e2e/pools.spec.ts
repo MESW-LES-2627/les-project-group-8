@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
+import { closePool } from './pool.ts';
 
 // Every spec here runs in Asia/Kolkata, so the deadline check can expect an exact UTC time.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -152,4 +153,54 @@ test('the creator adds a free-text Bet, answers it, and changes the answer after
 	await answer.fill('Bruno');
 	await card.getByRole('button', { name: 'Change answer' }).click();
 	await expect(card.getByText('Saved: Bruno')).toBeVisible();
+});
+
+test('the Decider publishes text judgements and a signed-out visitor sees results and Records (33.1)', async ({
+	page, browser
+}) => {
+	const statement = 'Who scores the winner?';
+	const ana = await signUp(page);
+	const { path } = await createPool(page);
+	await page.getByLabel('Bet statement').fill(statement);
+	await page.getByLabel('Free text').check();
+	await page.getByRole('button', { name: 'Add bet' }).click();
+	const card = betCard(page, statement);
+	await card.getByRole('textbox', { name: 'Your answer' }).fill('Porto');
+	await card.getByRole('button', { name: 'Save answer' }).click();
+	await expect(card.getByText('Saved: Porto')).toBeVisible();
+
+	const participant = await browser.newPage();
+	const bruno = await signUp(participant);
+	await participant.goto(path);
+	await waitForHydration(participant);
+	const participantCard = betCard(participant, statement);
+	await participantCard.getByRole('textbox', { name: 'Your answer' }).fill('Benfica');
+	await participantCard.getByRole('button', { name: 'Save answer' }).click();
+	await expect(participantCard.getByText('Saved: Benfica')).toBeVisible();
+
+	await closePool(path);
+	const visitor = await browser.newPage();
+	await visitor.goto(path);
+	const publicCard = betCard(visitor, statement);
+	await expect(publicCard.getByRole('heading', { name: "Everyone's answers" })).toHaveCount(0);
+
+	await page.reload();
+	await waitForHydration(page);
+	await card.getByRole('combobox', { name: /Porto/ }).selectOption('correct');
+	await card.getByRole('combobox', { name: /Benfica/ }).selectOption('incorrect');
+	await card.getByRole('button', { name: 'Confirm resolution' }).click();
+	await expect(card.getByRole('status')).toHaveText('Resolved');
+
+	await visitor.reload();
+	await expect(publicCard.getByRole('status')).toHaveText('Resolved');
+	await expect(publicCard.getByRole('listitem').filter({ hasText: ana.name })).toContainText('Porto Correct');
+	await expect(publicCard.getByRole('listitem').filter({ hasText: bruno.name })).toContainText('Benfica Incorrect');
+	await expect(visitor.getByRole('row').filter({ hasText: ana.name }).locator('th, td')).toHaveText([
+		'1', ana.name, '1', '0'
+	]);
+	await expect(visitor.getByRole('row').filter({ hasText: bruno.name }).locator('th, td')).toHaveText([
+		'2', bruno.name, '0', '1'
+	]);
+	await participant.close();
+	await visitor.close();
 });

@@ -1,9 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
 import { loginPath } from '#lib/redirect.ts';
-import { ApiError, createBet, getLeaderboard, listPicks, getPool, resolveBet, savePick } from '#lib/server/api.ts';
+import { ApiError, createBet, getLeaderboard, listPicks, listResolvedTextPicks, getPool, resolveBet, savePick } from '#lib/server/api.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Pick, PickAnswer, Pool } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, Pool } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -123,9 +123,11 @@ export async function load({
 
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
+	let loadedPrivatePicks = false;
 	if (locals.session) {
 		try {
 			picks = await listPicks(pool.id, locals.session.access_token);
+			loadedPrivatePicks = true;
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				clearSessionCookies(cookies);
@@ -133,6 +135,13 @@ export async function load({
 			} else if (!(err instanceof ApiError && err.status === 403)) {
 				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
 			}
+		}
+	}
+	if (!loadedPrivatePicks && !pickLoadError && pool.bets.some((bet) => bet.text_resolved)) {
+		try {
+			picks = await listResolvedTextPicks(pool.id);
+		} catch (err) {
+			pickLoadError = err instanceof Error ? err.message : 'Could not load answers.';
 		}
 	}
 
@@ -155,17 +164,30 @@ export const actions = {
 		const form = await request.formData();
 		const betId = readField(form, 'bet_id').trim();
 		const winningOutcomeId = readField(form, 'winning_outcome_id').trim();
-		if (!betId || !winningOutcomeId) {
+		const isText = readField(form, 'resolution_type') === 'text';
+		const judgementFields = [...form.entries()].filter(([name]) => name.startsWith('judgement:'));
+		const judgements: Judgements = Object.fromEntries(
+			judgementFields
+				.filter(([, value]) => value === 'correct' || value === 'incorrect')
+				.map(([name, value]) => [name.slice('judgement:'.length), value === 'correct'])
+		);
+		const fields = { action: 'resolve' as const, betId, winningOutcomeId, judgements };
+		if (!betId) {
+			return fail(400, { ...fields, error: 'Reload the page and try again.' });
+		}
+		if (isText && judgementFields.length !== Object.keys(judgements).length) {
+			return fail(400, { ...fields, error: 'Classify every answer to this bet.' });
+		}
+		if (!isText && !winningOutcomeId) {
 			return fail(400, {
-				action: 'resolve' as const,
-				betId,
-				winningOutcomeId,
+				...fields,
 				error: 'Choose a winning outcome before resolving.'
 			});
 		}
 
 		try {
-			await resolveBet(params.id, betId, winningOutcomeId, locals.session.access_token);
+			const resolution = isText ? { judgements } : { winning_outcome_id: winningOutcomeId };
+			await resolveBet(params.id, betId, resolution, locals.session.access_token);
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				await endSession(locals, cookies);
@@ -174,9 +196,7 @@ export const actions = {
 			const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status)
 				? err.status : 502;
 			return fail(status, {
-				action: 'resolve' as const,
-				betId,
-				winningOutcomeId,
+				...fields,
 				error: err instanceof Error ? err.message : 'Could not resolve the bet.'
 			});
 		}

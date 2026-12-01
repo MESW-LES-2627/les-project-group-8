@@ -14,6 +14,7 @@ const bet: Bet = {
 	answer_type: 'choice',
 	presentation: 'radio',
 	winning_outcome_id: 'o1',
+	text_resolved: false,
 	options: [
 		{ id: 'o1', label: 'Porto' },
 		{ id: 'o2', label: 'Benfica' }
