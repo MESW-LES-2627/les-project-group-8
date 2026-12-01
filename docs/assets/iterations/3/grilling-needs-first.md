@@ -148,3 +148,12 @@ hard to reverse.
 Without the proposals doc, the pre-MVP evidence is the chat line "It was
 mine", which shows João proposed the idea but not his problem. A reviewer may
 still rate Needs-first "Unverifiable". The re-review will show it.
+
+## 6. Change after the session
+
+While breaking the plan into tickets
+([#266](https://github.com/MESW-LES-2627/les-project-group-8/issues/266) and
+[#267](https://github.com/MESW-LES-2627/les-project-group-8/issues/267)), the
+AI found that the iteration 3 backlog selects US28 and US33, the open-ended Bet
+stories. Alef agreed to drop step 4: open-ended Bets are not a non-goal, and
+the board notes instead that João's interview asks for open-ended answers.
