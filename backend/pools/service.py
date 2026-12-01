@@ -7,7 +7,7 @@ from shared.errors import ConflictError, ForbiddenError, NotFoundError, Validati
 from shared.validation import require_json_object, required_text
 from users.models import User
 
-from .models import Bet, BetPresentation, NewBet, NewPool, Pool, PoolStatus, UserSummary
+from .models import Bet, BetPresentation, NewBet, NewPool, Pool, UserSummary
 
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
@@ -47,8 +47,7 @@ class PoolService:
         pool = self.get_pool(pool_id)
         if pool.creator.id != creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
-        if pool.status() != PoolStatus.OPEN:
-            raise ValidationError("Bets cannot be added after the pool's deadline.")
+        pool.state().require_bet_creation()
         payload = require_json_object(payload)
         for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id"):
             if field in payload:
@@ -62,10 +61,8 @@ class PoolService:
             raise NotFoundError("Bet not found.")
         if pool.decider.id != user.id:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        if bet.winning_outcome_id is not None:
-            raise ConflictError("This bet is already resolved.")
-        if pool.status() != PoolStatus.LOCKED:
-            raise ValidationError("This bet cannot be resolved before the pool deadline.")
+        bet.state.require_resolution()
+        pool.state().require_resolution()
 
         payload = require_json_object(payload)
         outcome_id = payload.get("winning_outcome_id")

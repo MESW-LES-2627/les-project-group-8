@@ -1,4 +1,4 @@
-"""Plain data for the pools module."""
+"""Models for Pools, Bets and their Outcomes."""
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -6,10 +6,15 @@ from enum import Enum
 
 from users.models import User
 
-
-class PoolStatus(str, Enum):
-    OPEN = "OPEN"
-    LOCKED = "LOCKED"
+from .states import (
+    LOCKED_POOL,
+    OPEN_POOL,
+    RESOLVED_BET,
+    UNRESOLVED_BET,
+    BetState,
+    PoolState,
+    PoolStatus,
+)
 
 
 class BetPresentation(str, Enum):
@@ -65,6 +70,10 @@ class Bet:
     created_at: datetime
     presentation: BetPresentation = BetPresentation.RADIO
 
+    @property
+    def state(self) -> BetState:
+        return UNRESOLVED_BET if self.winning_outcome_id is None else RESOLVED_BET
+
 
 @dataclass(frozen=True)
 class Pool:
@@ -77,9 +86,12 @@ class Pool:
     created_at: datetime
     bets: tuple[Bet, ...] = ()
 
-    def status(self, now: datetime | None = None) -> PoolStatus:
+    def state(self, now: datetime | None = None) -> PoolState:
         now = now or datetime.now(timezone.utc)
-        return PoolStatus.OPEN if now < self.deadline else PoolStatus.LOCKED
+        return OPEN_POOL if now < self.deadline else LOCKED_POOL
+
+    def status(self, now: datetime | None = None) -> PoolStatus:
+        return self.state(now).status
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
