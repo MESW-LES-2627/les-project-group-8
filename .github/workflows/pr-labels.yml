@@ -1,11 +1,12 @@
 name: PR labels
 
-# Every PR gets exactly one kind label (docs/agents/pr-labels.md). Not a required check.
+# Every PR gets one kind label and zero or more area labels (docs/agents/pr-labels.md). Not a required check.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
+  contents: read # actions/labeler reads .github/labeler.yml via the API
   issues: write # labels on a PR go through the issues API
   pull-requests: write
 
@@ -69,3 +70,31 @@ jobs:
             echo "::error::This PR has no kind label and none follows from its title. Add one by hand (docs/agents/pr-labels.md), then re-run this check."
             exit 1
           fi
+
+  area:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add area labels from changed paths
+        uses: actions/labeler@v7
+        with:
+          sync-labels: false
+
+      - name: Warn on stale area labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          labels=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name')
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+
+          check() {
+            local label=$1 prefix=$2
+            if grep -qxF "$label" <<<"$labels" && ! grep -q "^$prefix" <<<"$files"; then
+              echo "::warning::This PR is labelled \`$label\`, but no changed files are under \`$prefix\`. The label is kept."
+            fi
+          }
+
+          check area:frontend frontend/
+          check area:backend backend/
+          check area:database supabase/

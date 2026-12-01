@@ -27,7 +27,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` changing `frontend/` or the workflow; manual | Builds and deploys the production frontend | No (runs after merge) |
 | [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened or merged | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
-| [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none, and fails when it still has none ([PR labels](agents/pr-labels.md)) (`kind` job) | No |
+| [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths ([PR labels](agents/pr-labels.md)) (`kind` and `area` jobs) | No |
 
 No branch rule requires a check yet, so a red check does not stop a merge on
 its own.

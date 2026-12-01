@@ -1,0 +1,12 @@
+# Area labels added to PRs from changed paths (docs/agents/pr-labels.md).
+'area:frontend':
+  - changed-files:
+      - any-glob-to-any-file: frontend/**
+
+'area:backend':
+  - changed-files:
+      - any-glob-to-any-file: backend/**
+
+'area:database':
+  - changed-files:
+      - any-glob-to-any-file: supabase/**
