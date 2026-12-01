@@ -406,12 +406,12 @@ know any format's rules.
 
 | Strategy role | Our element | Where |
 | :- | :- | :- |
-| Strategy | `AnswerValidationStrategy`, an abstract base class (`abc.ABC`) with the abstract method `validate(payload, bet) -> Answer` | [answers.py:23](../backend/picks/answers.py) |
-| Concrete strategy | `ChoiceAnswerValidator(AnswerValidationStrategy)`: the `outcome_id` must be one of `bet.options`; `answer_text` is refused | [answers.py:31](../backend/picks/answers.py) |
-| Concrete strategy | `TextAnswerValidator(AnswerValidationStrategy)`: trim, 1–500 code points, no NUL or unpaired surrogates (shared `required_text`); `outcome_id` is refused | [answers.py:44](../backend/picks/answers.py) |
-| Context | `PickService`, holding a `Mapping[AnswerType, AnswerValidationStrategy]`; its constructor refuses a mapping that misses an `AnswerType` | [service.py:16–29](../backend/picks/service.py) |
-| Context → Strategy call | `save_pick` looks up `self._validators[bet.answer_type]` and calls `validate` after the shared checks and before `create_or_replace` | [service.py:69–73](../backend/picks/service.py) |
-| Client that configures the context | `create_app` passes `default_answer_validators()` into `PickService` | [answers.py:55](../backend/picks/answers.py), [app.py:43](../backend/app.py) |
+| Strategy | `AnswerValidationStrategy`, an abstract base class (`abc.ABC`) with the abstract method `validate(payload, bet) -> Answer` | [answers.py:22](../backend/picks/answers.py) |
+| Concrete strategy | `ChoiceAnswerValidator(AnswerValidationStrategy)`: the `outcome_id` must be one of `bet.options`; `answer_text` is refused | [answers.py:30](../backend/picks/answers.py) |
+| Concrete strategy | `TextAnswerValidator(AnswerValidationStrategy)`: trim, 1–`max_length` (500) code points; `outcome_id` is refused | [answers.py:43](../backend/picks/answers.py) |
+| Context | `PickService`, holding a `Mapping[AnswerType, AnswerValidationStrategy]` | [service.py:16–25](../backend/picks/service.py) |
+| Context → Strategy call | `save_pick` looks up `self._validators[bet.answer_type]` and calls `validate` after the shared checks and before `create_or_replace` | [service.py:65–71](../backend/picks/service.py) |
+| Client that configures the context | `create_app` passes `default_answer_validators()` into `PickService` | [answers.py:60](../backend/picks/answers.py), [app.py:43](../backend/app.py) |
 | Data passed to the strategy | The `Bet` (its `options` and `answer_type`) | [pools/models.py:15](../backend/pools/models.py) |
 | Strategy results | `ChoiceAnswer` and `TextAnswer`, stored as `Pick.answer` | [picks/models.py:10–23](../backend/picks/models.py) |
 
@@ -431,6 +431,7 @@ classDiagram
         +validate(payload, bet) ChoiceAnswer
     }
     class TextAnswerValidator {
+        -_max_length: int = 500
         +validate(payload, bet) TextAnswer
     }
     class Bet {
@@ -481,10 +482,8 @@ which go through both strategies via the HTTP API, following the team's
 - *Changes stayed local.* Adding text answers replaced five lines at the end of
   `save_pick` with four; none of its shared checks changed, and the US10, US15
   and US16 tests passed after only the stored-answer assertions were updated.
-  On the server, changing the text limit touches only `TextAnswerValidator`
-  and the AC 28.4/28.5 examples. The same 500 is repeated outside the pattern,
-  in the SvelteKit action, the `BetCard` hint, the migration's check and the
-  OpenAPI file.
+  Changing the text limit now touches only `TextAnswerValidator` and the
+  AC 28.4/28.5 examples.
 - *AC 28.5 holds for any format.* A strategy either returns an answer or
   raises. `create_or_replace` only runs with a returned answer, so a rejected
   answer never reaches the database; the AC 28.5 tests check that the saved
@@ -498,9 +497,9 @@ which go through both strategies via the HTTP API, following the team's
 - *Indirection.* `save_pick` no longer shows what a valid choice answer is: a
   reader has to follow the mapping into `answers.py`.
 - *Two lists must agree.* `AnswerType` is defined in `pools` and the mapping in
-  `picks`. `PickService` checks at construction that every `AnswerType` has a
-  strategy, so a new enum value without one stops the app at startup instead
-  of failing on the first Pick.
+  `picks`. A new enum value without a strategy fails per request with a 400,
+  not at startup. In practice a new type arrives with its own acceptance
+  tests, which would fail on that 400.
 - *It only covers validation.* Bet authoring (`parse_new_bet`), the
   repository's column mapping, JSON serialization, scoring and the Svelte
   components still branch on the answer type. A new format still touches about
@@ -516,7 +515,7 @@ which go through both strategies via the HTTP API, following the team's
 | | Strategy (chosen) | `if/elif` on `answer_type` in `save_pick` | Polymorphic `Bet` subclasses (`TextBet.validate_answer`) |
 | :- | :- | :- | :- |
 | Adding a format | New class and mapping entry; `save_pick` unchanged | Edit `save_pick`, next to the identity and deadline rules | New `Bet` subclass in `pools` |
-| Changing the server's text limit | `TextAnswerValidator` only | Inside `save_pick` | Inside `pools` |
+| Changing the text limit | `TextAnswerValidator` only | Inside `save_pick` | Inside `pools` |
 | Module dependencies | `picks` → `pools` (unchanged) | Unchanged | `pools` would need `picks`' answer types: a `pools` ↔ `picks` cycle |
 | Reading the flow | Two files | One method | Two modules |
 | Size today | 1 abstract class, 2 classes, 1 mapping | About 15 lines added to `save_pick` | Bet hierarchy and repository mapping per subclass |
