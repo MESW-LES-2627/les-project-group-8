@@ -31,6 +31,8 @@ jobs:
           body=$(jq -r .body <<<"$pr")
           labels=$(jq -r '.labels[].name' <<<"$pr")
 
+          # Only a Conventional Commits prefix counts, so a title like "Test the login" has none.
+          prefix=$(sed -nE 's/^([a-z]+)(\([^)]*\))?!?: .*/\1/p' <<<"$title")
           expected=""
           if grep -qi 'do not merge' <<<"$title"; then
             expected=do-not-merge
@@ -43,8 +45,7 @@ jobs:
               fi
             done
             if [ -z "$expected" ]; then
-              # Only a Conventional Commits prefix counts, so a title like "Test the login" sets no kind.
-              case $(sed -nE 's/^([a-z]+)(\([^)]*\))?!?: .*/\1/p' <<<"$title") in
+              case $prefix in
                 feat) expected=enhancement ;;
                 fix) expected=bug ;;
                 docs) expected=documentation ;;
@@ -55,11 +56,11 @@ jobs:
             fi
           fi
 
-          kind=$(grep -xF -f <(tr ' ' '\n' <<<"$KINDS") <<<"$labels" | head -1 || true)
-          if [ -n "$kind" ]; then
-            # Hand-set kinds have no title prefix, so only a prefix-derived mismatch warns.
-            if [ -n "$expected" ] && [ "$kind" != "$expected" ] && ! grep -qxE 'deployment|accessibility' <<<"$kind"; then
-              echo "::warning::This PR is labelled \`$kind\`, but its title and body suggest \`$expected\`. The label is kept."
+          existing=$(grep -xF -f <(tr ' ' '\n' <<<"$KINDS") <<<"$labels" | head -1)
+          if [ -n "$existing" ]; then
+            # Only a title with a prefix can disagree; deployment and accessibility are hand-set over any prefix.
+            if [ -n "$prefix" ] && [ "$existing" != "$expected" ] && ! grep -qxE 'deployment|accessibility' <<<"$existing"; then
+              echo "::warning::This PR is labelled \`$existing\`, but its title and body suggest \`${expected:-no kind}\`. The label is kept."
             fi
           elif [ -n "$expected" ]; then
             gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=$expected" >/dev/null
