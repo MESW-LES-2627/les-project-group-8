@@ -17,10 +17,10 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 
 | File | Trigger | What it runs | Blocks a merge |
 | --- | --- | --- | --- |
-| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual | pytest with line and branch coverage (`test` job) | No |
-| [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | No |
-| [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | No |
-| [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | No |
+| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
+| [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
+| [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
+| [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
@@ -28,8 +28,8 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened or merged | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
 
-No branch rule requires a check yet, so a red check does not stop a merge on
-its own.
+A PR into `staging` merges only once the four required checks pass and
+the PR is approved (see [Ruleset](#ruleset)).
 
 Backend CI, Frontend CI and E2E run on every PR but filter paths inside the
 job: a small `changes` job decides, and a real job that has nothing to check
@@ -62,6 +62,23 @@ Besides the tests, CI does the following.
   rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.
+
+## Ruleset
+
+The [`staging and main` ruleset](https://github.com/MESW-LES-2627/les-project-group-8/rules/28493042)
+targets `staging`. It will also target `main` once the job-level filters are
+promoted to `main`. A change reaches a targeted branch only through a pull
+request that has:
+
+- at least 1 approval from someone other than the PR's author;
+- the required checks `test` (Backend CI), `verify` (Frontend CI), `e2e`
+  (E2E) and `lychee` (Docs links) passing, each from GitHub Actions.
+
+The bypass list is empty, so admins follow the same rules. Nobody can push
+to a targeted branch directly. GitHub reports a job skipped by its `changes`
+filter as success, so a docs-only PR merges once approved. All three merge
+methods are allowed. The promotion from `staging` to `main` uses a merge
+commit. The PR branch does not have to be up to date with its base.
 
 ## Deployment
 
