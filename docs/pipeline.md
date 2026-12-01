@@ -1,8 +1,8 @@
 # Pipeline
 
 How a change is checked and how it reaches staging and production. This is a
-living document: update it in the same PR that changes a workflow, the Render
-Blueprint or the ruleset.
+living document: update it in the same PR that changes a workflow or the
+Render Blueprint, and whenever the branch rules change.
 
 | Environment | Frontend (Cloudflare Workers) | Backend (Render) |
 | --- | --- | --- |
@@ -17,14 +17,14 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 
 | File | Trigger | What it runs | Blocks a merge |
 | --- | --- | --- | --- |
-| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` under `backend/`; manual | pytest with line and branch coverage (`test` job) | No |
-| [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` under `frontend/`; manual | Type-check, Vitest with coverage, build (`verify` job) | No |
+| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual | pytest with line and branch coverage (`test` job) | No |
+| [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | No |
 | [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | No |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | No |
-| [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR touching `frontend/` | Before and after screenshots of each changed screen, in a PR comment | No, by design |
+| [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
 | [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
-| [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` under `frontend/`; manual | Builds and deploys the staging frontend | No (runs after merge) |
-| [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` under `frontend/`; manual | Builds and deploys the production frontend | No (runs after merge) |
+| [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
+| [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` changing `frontend/` or the workflow; manual | Builds and deploys the production frontend | No (runs after merge) |
 | [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened or merged | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
 
@@ -70,7 +70,7 @@ Besides the tests, CI does the following.
 | PR branch | Not deployed. E2E runs the app in CI. | Not deployed |
 | `staging` | Worker `les-frontend-staging`, by [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Render `les-backend-staging`, by [`render.yaml`](../render.yaml) |
 | `main` | Worker `les-frontend`, by [`deploy.yml`](../.github/workflows/deploy.yml) | Render `les-backend`, by [`render.yaml`](../render.yaml) |
-| `iter-N` tag | Is a commit on `main`, so production already runs it | Same |
+| `iter-N` tag | Tags the promotion's merge commit on `main`, which production runs | Same |
 
 **Frontend.** Both workflows build the SvelteKit app and run `wrangler deploy`
 (staging with `--env staging`), using the `CLOUDFLARE_API_TOKEN` and
@@ -90,7 +90,7 @@ in the Actions tab.
 
 1. Feature PRs merge into `staging`. Staging redeploys and is checked there.
 2. A PR from `staging` into `main` promotes it, merged with a merge commit.
-3. The push to `main` runs `deploy.yml` for the frontend, and Backend CI, after
-   which Render deploys `les-backend`.
+3. The push to `main` runs `deploy.yml` if `frontend/` changed, and Backend CI
+   if `backend/` changed, after which Render deploys `les-backend`.
 4. Tag `iter-N` goes on that merge commit on `main`, so the tag is what
    production runs. No manual script deploys anything.
