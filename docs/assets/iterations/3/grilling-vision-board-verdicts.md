@@ -7,8 +7,11 @@
 - **Input:** the "How this board meets the criteria" section of
   [`i03.d001-vision.md`](../../../iterations/3/i03.d001-vision.md), and the
   ["after" review](vision-board-review-after.md).
-- **Result:** the plan below, for one PR that edits only that section. Tickets
-  come from `/to-tickets`.
+- **Result:** the plan below, for commits on the
+  [PR #238](https://github.com/MESW-LES-2627/les-project-group-8/pull/238)
+  branch that edit only that section. Ticket:
+  [#239](https://github.com/MESW-LES-2627/les-project-group-8/issues/239),
+  from `/to-tickets`.
 
 This is a structured record of the session, written from the Claude Code
 session log. Alef's messages are quoted word for word. The AI's questions are
@@ -76,11 +79,15 @@ shortened to their decision and its recommended answer.
 
 ## 4. Where Alef changed the plan
 
-Nowhere. Every recommendation was accepted as given.
+In the session, nowhere: every recommendation was accepted as given.
+
+Afterwards, during `/to-tickets`, Alef changed Q11's "one normal PR":
+
+> This should be commited directly to #238 branch
 
 ## 5. The plan
 
-**One PR**, normal review. It edits only the "How this board meets the
+**Commits on the PR #238 branch**, no separate PR. They edit only the "How this board meets the
 criteria" section of
 [`i03.d001-vision.md`](../../../iterations/3/i03.d001-vision.md).
 
