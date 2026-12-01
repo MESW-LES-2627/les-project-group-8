@@ -14,7 +14,8 @@
   grilling record, and it treated the board's criteria section as a claim, not
   as evidence.
 
-The report below is the skill's output, unedited except for one link, repointed so it resolves from this folder.
+The report below is the skill's output, unedited except for one link: the
+MVP link in the Connected evidence, repointed so it resolves from this folder.
 
 ## Vision
 
