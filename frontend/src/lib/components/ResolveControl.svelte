@@ -59,7 +59,7 @@
 					{/each}
 				</fieldset>
 			{/if}
-			<p class="text-sm text-neutral-600">Confirming makes the results public and final.</p>
+			<p class="text-sm text-neutral-600">Confirming makes the resolution public and final.</p>
 		{:else}
 			<label for={`winner-${bet.id}`} class={labelClass}>Winning outcome</label>
 			<select id={`winner-${bet.id}`} name="winning_outcome_id" required class={inputClass}>
