@@ -1,0 +1,10 @@
+# Rewrite of the iteration 3 vision board, with its criteria section
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), with Matt Pocock's `implement` and `code-review` skills; `lychee` for the link check.
+- **Outcome:** [`i03.d001-vision.md`](../i03.d001-vision.md) rewritten as planned in the [grilling record](../../../assets/iterations/3/grilling-vision-board-criteria.md), with a new "How this board meets the criteria" section, for [#235](https://github.com/MESW-LES-2627/les-project-group-8/issues/235).
+- **Delegated:** Wrote the Target group, Needs, Product and Business goals blocks from the record's exact wording; edited the Non-goals boundary; drafted the criteria section (rubric layer, one row per Pichler criterion, the choices we defend, the review feedback row); ran the link check; ran a two-axis review (standards and spec) in sub-agents and applied its fixes.
+- **What we decided ourselves, and why:** All block wording came from Alef's answers in the grilling record. The **Shared** row is left as a placeholder until the PR's approvals exist (#237), and the "after" review link waits for #236.
+- **Where it was wrong:** The first draft said the vision statement was unchanged "since the iteration 1 board" and had 12 words; `git log -S` showed it first appeared in the iteration 2 board, and it has 11 words. The review then found three overclaims in the criteria section: blocks of "two to four short lines" (Product has seven), a target group whose members "all" share an age (the segment says "mostly 18–35"), and a claim that goal 2's counts would test the segment and needs. All were fixed before commit. The review also caught plain words ("guesses", "score") in the Product block, which is meant to use glossary terms; they became "Picks" and "Leaderboard".
+- **How we checked:** `lychee --offline --include-fragments` over every Markdown file in the repo: 0 errors. The spec sub-agent compared each quoted line against §5 of the record and found them exact.
+- **Notes:** The repo has no Markdown linter configured, so only the link check ran.
