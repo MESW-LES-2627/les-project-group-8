@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
+from pools.models import ChoiceResolution
 from tests.acceptance.steps import (
     bearer,
     bet_payload,
@@ -52,7 +53,7 @@ def test_creator_adds_multiple_bets_without_changing_the_pool(
     assert first["id"] != second["id"]
     for bet in saved["bets"]:
         assert bet["pool_id"] == pool["id"]
-        assert bet["winning_outcome_id"] is None
+        assert bet["resolution"] is None
         assert {"deadline", "creator", "decider", "picks"}.isdisjoint(bet)
 
 
@@ -170,7 +171,7 @@ def test_cannot_add_a_bet_to_an_unknown_pool(
 
 @pytest.mark.parametrize(
     "field",
-    ["pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id"],
+    ["pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"],
 )
 def test_bets_cannot_override_pool_metadata_or_set_a_winner(
     client,
@@ -363,7 +364,7 @@ def test_a_bet_with_a_winner_does_not_close_its_open_sibling(
     pool_repo.pools[0] = replace(
         stored,
         bets=(
-            replace(stored.bets[0], winning_outcome_id=resolved["options"][0]["id"]),
+            replace(stored.bets[0], resolution=ChoiceResolution(resolved["options"][0]["id"])),
             stored.bets[1],
         ),
     )

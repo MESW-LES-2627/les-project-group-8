@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 const ERROR_PREVIEW_LIMIT = 2_048;
@@ -172,12 +172,12 @@ export function createBet(
 export function resolveBet(
 	poolId: string,
 	betId: string,
-	winningOutcomeId: string,
+	input: ResolveBetInput,
 	accessToken: string
 ): Promise<Bet> {
 	return request<Bet>(`/pools/${encodeURIComponent(poolId)}/bets/${encodeURIComponent(betId)}/resolve`, {
 		method: 'POST',
-		body: { winning_outcome_id: winningOutcomeId },
+		body: input,
 		accessToken
 	});
 }

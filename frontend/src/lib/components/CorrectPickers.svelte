@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { getWinningOutcome } from '#lib/pool.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
 
 	let { bet }: { bet: Bet } = $props();
-	const winner = $derived(bet.options.find((option) => option.id === bet.winning_outcome_id));
+	const winner = $derived(getWinningOutcome(bet));
 	const pickers = $derived(
 		(page.data.picks ?? []).filter(
-			(pick: Pick) => pick.bet_id === bet.id && pick.outcome_id !== null && pick.outcome_id === bet.winning_outcome_id
+			(pick: Pick) => winner !== undefined && pick.bet_id === bet.id && pick.outcome_id === winner.id
 		)
 	);
 </script>

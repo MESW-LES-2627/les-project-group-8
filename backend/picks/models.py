@@ -33,3 +33,4 @@ class Pick:
     answer: Answer
     created_at: datetime
     user: User
+    is_correct: bool | None = None
