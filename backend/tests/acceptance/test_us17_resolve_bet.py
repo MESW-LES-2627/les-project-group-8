@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from pools.models import ChoiceResolution
 from tests.acceptance.steps import create_bet, create_pool, sign_in
 
 
@@ -28,8 +29,12 @@ def test_resolve_stores_the_winner(client, pool_repo, unresolved_bet):
         json={"winning_outcome_id": winner}, headers=headers,
     )
     assert response.status_code == 200
-    assert response.get_json() == {**bet, "winning_outcome_id": winner}
-    assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).winning_outcome_id == winner
+    assert response.get_json() == {
+        **bet,
+        "resolution": {"type": "choice", "winning_outcome_id": winner},
+        "winning_outcome_id": winner,
+    }
+    assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 
 
 @pytest.mark.parametrize("listing", [False, True], ids=["open-pool", "list-pools"])
@@ -43,7 +48,7 @@ def test_reading_pools_includes_the_result(client, unresolved_bet, listing):
     response = client.get("/api/pools" if listing else f"/api/pools/{pool['id']}")
     assert response.status_code == 200
     result = response.get_json()[0] if listing else response.get_json()
-    assert result["bets"][0]["winning_outcome_id"] == winner
+    assert result["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
     assert result["status"] == "LOCKED"
 
 

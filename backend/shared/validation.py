@@ -14,6 +14,20 @@ def required_text(payload: dict, field: str, max_length: int) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValidationError(f"Field '{field}' cannot be empty.")
     value = value.strip()
+    # Python's len counts code points, the unit our length limits use.
     if len(value) > max_length:
         raise ValidationError(f"Field '{field}' must be at most {max_length} characters.")
+    if not _storable(value):
+        raise ValidationError(f"Field '{field}' contains characters that cannot be saved.")
     return value
+
+
+def _storable(value: str) -> bool:
+    """Postgres text refuses NUL, and UTF-8 cannot encode a lone surrogate."""
+    if "\x00" in value:
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True

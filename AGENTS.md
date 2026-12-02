@@ -12,9 +12,17 @@ Creating a branch on a stack, linking a branch or PR into one, or a "stack N": s
 
 The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
 
+### PR labels
+
+Every PR gets one kind label from a workflow; the triage labels and `epic` never go on PRs. See `docs/agents/pr-labels.md`.
+
 ### Domain docs
 
 Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+### Visual captures
+
+A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`; a PR that adds a user-facing route adds it to `frontend/e2e/screens.showcase.ts`.
 
 ## Course evaluation
 

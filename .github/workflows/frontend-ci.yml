@@ -7,9 +7,6 @@ on:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
   pull_request:
-    paths:
-      - "frontend/**"
-      - ".github/workflows/frontend-ci.yml"
   workflow_dispatch:
 
 # A new push to a PR cancels its older run; pushes to main/staging always finish.
@@ -18,7 +15,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Required checks can't sit behind `paths:` (ADR 0007): the PR filter runs here and the
+  # real jobs skip, reporting Success, when it doesn't match. Push and dispatch runs always pass.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # the filter lists the PR's files through the API, without a checkout
+    outputs:
+      frontend: ${{ github.event_name != 'pull_request' || steps.filter.outputs.frontend == 'true' }}
+    steps:
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            frontend:
+              - "frontend/**"
+              - ".github/workflows/frontend-ci.yml"
+
   verify:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,8 +64,30 @@ jobs:
       - name: Type-check
         run: pnpm check
 
+      # The `client` Vitest project runs component tests in Chromium.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Test
-        run: pnpm test
+        run: pnpm test --coverage
+
+      # Report only, no threshold; what is measured is in vite.config.ts.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## Frontend coverage (line and branch, report only)"
+            echo '```text'
+            cat coverage/coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload HTML coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage-html
+          path: frontend/coverage
 
       - name: Build
         run: pnpm build

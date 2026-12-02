@@ -7,7 +7,7 @@ from shared.errors import ConflictError, ForbiddenError, NotFoundError, Validati
 from shared.validation import require_json_object, required_text
 from users.models import User
 
-from .models import Bet, BetPresentation, NewBet, NewPool, Pool, PoolStatus, UserSummary
+from .models import AnswerType, Bet, BetPresentation, NewBet, NewPool, Pool, Resolution, TextResolution, UserSummary
 
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
@@ -38,7 +38,7 @@ class PoolService:
             raise ValidationError("Field 'creator_id' is not accepted: the creator is the logged-in user.")
         if "decider_id" in payload:
             raise ValidationError("Field 'decider_id' is not accepted: the creator is also the decider.")
-        if any(field in payload for field in ("statement", "options", "presentation", "bets")):
+        if any(field in payload for field in ("statement", "options", "presentation", "answer_type", "bets")):
             raise ValidationError("Pools are created empty. Add bets separately.")
         new_pool = parse_new_pool(payload, creator=UserSummary.of(creator))
         return self._repository.create_pool(new_pool)
@@ -47,37 +47,31 @@ class PoolService:
         pool = self.get_pool(pool_id)
         if pool.creator.id != creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
-        if pool.status() != PoolStatus.OPEN:
-            raise ValidationError("Bets cannot be added after the pool's deadline.")
+        pool.state().require_bet_creation()
         payload = require_json_object(payload)
-        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id"):
+        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"):
             if field in payload:
                 raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
         return self._repository.create_bet(pool.id, parse_new_bet(payload))
 
-    def resolve_bet(self, pool_id, bet_id, payload, user: User) -> Bet:
+    def require_resolvable_bet(self, pool_id, bet_id, user: User) -> Bet:
         pool = self.get_pool(pool_id)
         bet = pool.find_bet(str(bet_id))
         if bet is None:
             raise NotFoundError("Bet not found.")
         if pool.decider.id != user.id:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        if bet.winning_outcome_id is not None:
-            raise ConflictError("This bet is already resolved.")
-        if pool.status() != PoolStatus.LOCKED:
-            raise ValidationError("This bet cannot be resolved before the pool deadline.")
+        bet.state.require_resolution()
+        pool.state().require_resolution()
 
-        payload = require_json_object(payload)
-        outcome_id = payload.get("winning_outcome_id")
-        if not isinstance(outcome_id, str) or outcome_id not in {
-            option.id for option in bet.options
-        }:
-            raise ValidationError("Field 'winning_outcome_id' must be one of the bet's options.")
+        return bet
 
-        resolved = self._repository.resolve_bet(pool.id, bet.id, outcome_id)
+    def publish_resolution(self, bet: Bet, resolution: Resolution) -> Bet:
+        if isinstance(resolution, TextResolution):
+            resolved = self._repository.resolve_text_bet(bet.pool_id, bet.id, resolution.judgements)
+        else:
+            resolved = self._repository.resolve_bet(bet.pool_id, bet.id, resolution.winning_outcome_id)
         if resolved is None:
-            # The Bet was there when it was read, so a missing row means another
-            # request wrote the winner between that read and this update.
             raise ConflictError("This bet is already resolved.")
         return resolved
 
@@ -95,10 +89,18 @@ def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -
 
 def parse_new_bet(payload) -> NewBet:
     payload = require_json_object(payload)
+    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
+    answer_type = _answer_type(payload.get("answer_type"))
+    if answer_type == AnswerType.TEXT:
+        for field in ("options", "presentation"):
+            if field in payload:
+                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+        return NewBet(statement=statement, options=(), answer_type=answer_type)
     return NewBet(
-        statement=required_text(payload, "statement", MAX_STATEMENT_LENGTH),
+        statement=statement,
         options=_options(payload.get("options")),
         presentation=_presentation(payload.get("presentation")),
+        answer_type=answer_type,
     )
 
 
@@ -125,6 +127,14 @@ def _options(raw) -> tuple[str, ...]:
     if len({option.casefold() for option in options}) != len(options):
         raise error
     return options
+
+
+def _answer_type(raw) -> AnswerType:
+    if raw is None:
+        return AnswerType.CHOICE
+    if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
+        raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
+    return AnswerType(raw.lower())
 
 
 def _presentation(raw) -> BetPresentation:

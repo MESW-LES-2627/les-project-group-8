@@ -1,0 +1,9 @@
+# "After" review of the iteration 3 vision board
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), with Matt Pocock's `implement` and `code-review` skills and the team's `vision-board-review` skill; `lychee` for the link check.
+- **Outcome:** The ["after" review](../../../assets/iterations/3/vision-board-review-after.md) of [`i03.d001-vision.md`](../i03.d001-vision.md), linked from the board's criteria section next to the "before" review, for [#236](https://github.com/MESW-LES-2627/les-project-group-8/issues/236).
+- **Delegated:** Ran the `vision-board-review` skill in a fresh sub-agent whose input was only the board and the skill, so the review was not anchored on the plan or the earlier review. Compared its verdicts with the "before" review: four criteria rated lower. Fixed two on the board (need 1 repeated need 3; business goals 1 and 2 did not say what they give the team). Explained the other two (Needs-first, Validated) in the criteria section, since a rewrite cannot fix them. Ran a two-axis review (standards and spec) in sub-agents and applied its fixes.
+- **Where it was wrong:** The review copied the board's relative MVP link into its evidence, where it does not resolve; the link check caught it and the link was repointed, as the report's header says. The code review then found an overclaim in the criteria section, the Business goals Specific row saying "a rough target and a date" when only goal 1 has one, and a long, ambiguous sentence in the new row explaining the lower ratings. Both were corrected.
+- **How we checked:** `lychee --offline --include-fragments` on the changed files: 0 errors. The spec sub-agent compared each criterion's verdict in the two reviews and confirmed every lower one is fixed or explained.
+- **Notes:** The two board fixes were not re-rated by a reviewer after they were made.

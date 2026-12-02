@@ -1,4 +1,4 @@
-"""Plain data for the pools module."""
+"""Models for Pools, Bets and their Outcomes."""
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -6,10 +6,22 @@ from enum import Enum
 
 from users.models import User
 
+from .states import (
+    LOCKED_POOL,
+    OPEN_POOL,
+    RESOLVED_BET,
+    UNRESOLVED_BET,
+    BetState,
+    PoolState,
+    PoolStatus,
+)
 
-class PoolStatus(str, Enum):
-    OPEN = "OPEN"
-    LOCKED = "LOCKED"
+
+class AnswerType(str, Enum):
+    """What kind of answer a Bet accepts, independently of how it is presented."""
+
+    CHOICE = "choice"
+    TEXT = "text"
 
 
 class BetPresentation(str, Enum):
@@ -53,6 +65,24 @@ class NewBet:
     statement: str
     options: tuple[str, ...]
     presentation: BetPresentation = BetPresentation.RADIO
+    answer_type: AnswerType = AnswerType.CHOICE
+
+
+@dataclass(frozen=True)
+class ChoiceResolution:
+    """Resolution of a multiple-choice Bet: the winning Outcome."""
+
+    winning_outcome_id: str
+
+
+@dataclass(frozen=True)
+class TextResolution:
+    """Resolution of an open-ended Bet: correctness by Pick ID."""
+
+    judgements: dict[str, bool]
+
+
+Resolution = ChoiceResolution | TextResolution
 
 
 @dataclass(frozen=True)
@@ -61,9 +91,14 @@ class Bet:
     pool_id: str
     statement: str
     options: tuple[Outcome, ...]
-    winning_outcome_id: str | None
     created_at: datetime
     presentation: BetPresentation = BetPresentation.RADIO
+    answer_type: AnswerType = AnswerType.CHOICE
+    resolution: Resolution | None = None
+
+    @property
+    def state(self) -> BetState:
+        return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
 
 @dataclass(frozen=True)
@@ -77,9 +112,12 @@ class Pool:
     created_at: datetime
     bets: tuple[Bet, ...] = ()
 
-    def status(self, now: datetime | None = None) -> PoolStatus:
+    def state(self, now: datetime | None = None) -> PoolState:
         now = now or datetime.now(timezone.utc)
-        return PoolStatus.OPEN if now < self.deadline else PoolStatus.LOCKED
+        return OPEN_POOL if now < self.deadline else LOCKED_POOL
+
+    def status(self, now: datetime | None = None) -> PoolStatus:
+        return self.state(now).status
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)

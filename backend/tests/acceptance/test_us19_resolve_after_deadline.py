@@ -57,7 +57,10 @@ def test_resolving_after_the_deadline_is_accepted(client, pool_repo, open_bet):
 
     # Then the resolution is accepted
     assert response.status_code == 200
-    assert response.get_json()["winning_outcome_id"] == bet["options"][0]["id"]
+    assert response.get_json()["resolution"] == {
+        "type": "choice",
+        "winning_outcome_id": bet["options"][0]["id"],
+    }
 
 
 def test_resolving_at_the_deadline_is_accepted(client, pool_repo, open_bet):

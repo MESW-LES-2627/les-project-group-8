@@ -1,0 +1,155 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import type { Bet } from '#lib/types.ts';
+import ResolveControl from './ResolveControl.svelte';
+import { finishSubmit, invalidateAll } from './form-actions.mock.ts';
+
+// The component reads the route's data and action result from `page`; each test sets them here.
+const page = vi.hoisted(() => ({
+	data: {} as Record<string, unknown>,
+	form: null as Record<string, unknown> | null
+}));
+vi.mock('$app/state', () => ({ page }));
+vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
+vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
+
+const bet: Bet = {
+	id: 'b1',
+	pool_id: 'p1',
+	statement: 'Who wins?',
+	answer_type: 'choice',
+	presentation: 'radio',
+	resolution: null,
+	options: [
+		{ id: 'o1', label: 'Porto' },
+		{ id: 'o2', label: 'Benfica' }
+	],
+	created_at: ''
+};
+
+const decider = { id: 'u1', name: 'Ana' };
+const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
+
+describe('ResolveControl', () => {
+	beforeEach(() => {
+		page.data = { user: decider, pool: { status: 'LOCKED', decider } };
+		page.form = null;
+		invalidateAll.mockClear();
+	});
+
+	it('shows the winning Outcome once the Bet is resolved', async () => {
+		const screen = await render(ResolveControl, {
+			bet: { ...bet, resolution: { type: 'choice', winning_outcome_id: 'o2' } }
+		});
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved — winning outcome: Benfica');
+		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
+	});
+
+	it('requires the Decider to classify each answer and preserves judgements on failure', async () => {
+		page.data.picks = [
+			{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' },
+			{ id: 'b', bet_id: 'b1', user: { name: 'Bruno' }, answer_text: 'Benfica' }
+		];
+		page.form = { action: 'resolve', betId: 'b1', error: 'Classify every answer.', judgements: { a: false } };
+		const screen = await render(ResolveControl, { bet: textBet });
+		const ana = screen.getByRole('combobox', { name: /Ana.*Porto/ });
+		const bruno = screen.getByRole('combobox', { name: /Bruno.*Benfica/ });
+		await expect.element(ana).toHaveValue('incorrect');
+		await expect.element(bruno).toHaveValue('');
+		await expect.element(bruno).toHaveAttribute('required');
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Classify every answer.');
+	});
+
+	it('lets the Decider confirm without classifying any answers when nobody answered', async () => {
+		const screen = await render(ResolveControl, { bet: textBet });
+		await expect.element(screen.getByRole('combobox')).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).toBeEnabled();
+	});
+
+	it('shows the published status and hides the text resolution form', async () => {
+		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+	});
+
+	it('shows a rejected confirmation alongside the published status after a reload', async () => {
+		page.form = { action: 'resolve', betId: 'b1', error: 'This bet is already resolved.' };
+		const screen = await render(ResolveControl, { bet: { ...textBet, resolution: { type: 'text' } } });
+		await expect.element(screen.getByRole('status')).toHaveTextContent('Resolved');
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('This bet is already resolved.');
+	});
+
+	it('hides the text resolution form when answers failed to load', async () => {
+		page.data.picks = [];
+		page.data.pickLoadError = 'Could not load answers.';
+		const screen = await render(ResolveControl, { bet: textBet });
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+	});
+
+	it('lets the Decider pick the winner of a locked Pool', async () => {
+		const screen = await render(ResolveControl, { bet });
+		const select = screen.getByRole('combobox', { name: 'Winning outcome' });
+		await expect.element(select).toHaveValue('');
+		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).toBeEnabled();
+		await select.selectOptions('Porto');
+		await expect.element(select).toHaveValue('o1');
+	});
+
+	it.each([
+		['reloads the page after a failed resolve', 'failure', 1],
+		['keeps the page after a successful resolve', 'success', 0]
+	] as const)('disables the button while resolving and %s', async (_, type, reloads) => {
+		const screen = await render(ResolveControl, { bet });
+		await screen.getByRole('combobox', { name: 'Winning outcome' }).selectOptions('Porto');
+		await screen.getByRole('button', { name: 'Resolve bet' }).click();
+		await expect.element(screen.getByRole('button', { name: 'Resolving…' })).toBeDisabled();
+		await finishSubmit(type);
+		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).toBeEnabled();
+		expect(invalidateAll).toHaveBeenCalledTimes(reloads);
+	});
+
+	it('keeps the chosen Outcome and shows the error after a failed resolve', async () => {
+		page.form = { action: 'resolve', betId: 'b1', error: 'Try again.', winningOutcomeId: 'o2' };
+		const screen = await render(ResolveControl, { bet });
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Try again.');
+		await expect.element(screen.getByRole('combobox', { name: 'Winning outcome' })).toHaveValue('o2');
+	});
+
+	it("ignores another Bet's resolve result", async () => {
+		page.form = { action: 'resolve', betId: 'b2', error: 'Try again.' };
+		const screen = await render(ResolveControl, { bet });
+		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['the User is not the Decider', () => (page.data.user = { id: 'u2', name: 'Bruno' })],
+		['nobody is logged in', () => (page.data.user = null)],
+		['the Pool is still open', () => (page.data.pool = { status: 'OPEN', decider })]
+	])('shows no form when %s', async (_, setUp) => {
+		setUp();
+		const screen = await render(ResolveControl, { bet });
+		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
+	});
+
+	it.each([
+		{ reason: 'the deadline is in the future', status: 'OPEN', user: decider },
+		{ reason: 'the visitor is signed out', status: 'LOCKED', user: null },
+		{ reason: 'the signed-in User is not the Decider', status: 'LOCKED', user: { id: 'u2', name: 'Bruno' } }
+	])('hides text confirmation when $reason', async ({ status, user }) => {
+		page.data = {
+			user,
+			pool: { status, decider },
+			picks: [{ id: 'a', bet_id: 'b1', user: decider, answer_text: 'Porto' }]
+		};
+		const screen = await render(ResolveControl, { bet: textBet });
+		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+	});
+
+	it('shows the error when the reload finds the User is no longer the Decider', async () => {
+		page.data.user = { id: 'u2', name: 'Bruno' };
+		page.form = { action: 'resolve', betId: 'b1', error: 'Only the Decider can resolve.' };
+		const screen = await render(ResolveControl, { bet });
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Only the Decider can resolve.');
+		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).not.toBeInTheDocument();
+	});
+});

@@ -2,10 +2,22 @@
 
 from datetime import datetime
 
-from .models import Bet, BetPresentation, NewBet, NewPool, Outcome, Pool, UserSummary
+from .models import (
+    AnswerType,
+    Bet,
+    BetPresentation,
+    ChoiceResolution,
+    NewBet,
+    NewPool,
+    Outcome,
+    Pool,
+    Resolution,
+    TextResolution,
+    UserSummary,
+)
 
 _BET_COLUMNS = (
-    "id, pool_id, statement, winning_outcome_id, created_at, presentation,"
+    "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
     " outcomes!outcomes_bet_id_fkey(id, label, position)"
 )
 
@@ -55,12 +67,18 @@ class SupabasePoolRepository:
         return _to_pool(row)
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, {"winning_outcome_id": winning_outcome_id})
+
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, {"text_judgements": judgements})
+
+    def _write_resolution(self, pool_id: str, bet_id: str, values: dict[str, object]) -> Bet | None:
         rows = (
             self._db.table("bets")
-            .update({"winning_outcome_id": winning_outcome_id})
+            .update(values)
             .eq("pool_id", pool_id)
             .eq("id", bet_id)
-            .is_("winning_outcome_id", None)
+            .eq("resolved", False)
             .select(_BET_COLUMNS)
             .execute()
             .data
@@ -72,19 +90,22 @@ class SupabasePoolRepository:
             "pool_id": pool_id,
             "statement": new_bet.statement,
             "presentation": new_bet.presentation.value,
+            "answer_type": new_bet.answer_type.value,
         }).execute().data[0]["id"]
 
         # Keep the existing cleanup approach until #31 introduces transactions.
-        try:
-            self._db.table("outcomes").insert(
-                [
-                    {"bet_id": bet_id, "label": label, "position": position}
-                    for position, label in enumerate(new_bet.options)
-                ]
-            ).execute()
-        except Exception:
-            self._db.table("bets").delete().eq("id", bet_id).execute()
-            raise
+        # Text Bets have no options, so there is nothing to insert.
+        if new_bet.options:
+            try:
+                self._db.table("outcomes").insert(
+                    [
+                        {"bet_id": bet_id, "label": label, "position": position}
+                        for position, label in enumerate(new_bet.options)
+                    ]
+                ).execute()
+            except Exception:
+                self._db.table("bets").delete().eq("id", bet_id).execute()
+                raise
 
         row = (
             self._db.table("bets")
@@ -116,12 +137,22 @@ def _to_pool(row: dict) -> Pool:
 
 def _to_bet(row: dict) -> Bet:
     options = sorted(row.get("outcomes") or [], key=lambda outcome: outcome["position"])
+    answer_type = AnswerType(row["answer_type"])
     return Bet(
         id=str(row["id"]),
         pool_id=str(row["pool_id"]),
         statement=row["statement"],
         options=tuple(Outcome(id=str(option["id"]), label=option["label"]) for option in options),
-        winning_outcome_id=row.get("winning_outcome_id"),
         created_at=datetime.fromisoformat(row["created_at"]),
         presentation=BetPresentation(row["presentation"]),
+        answer_type=answer_type,
+        resolution=_to_resolution(row, answer_type),
     )
+
+
+def _to_resolution(row: dict, answer_type: AnswerType) -> Resolution | None:
+    if not row["resolved"]:
+        return None
+    if answer_type == AnswerType.TEXT:
+        return TextResolution(judgements=row["text_judgements"])
+    return ChoiceResolution(winning_outcome_id=str(row["winning_outcome_id"]))

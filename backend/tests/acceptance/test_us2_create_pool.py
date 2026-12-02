@@ -41,7 +41,7 @@ def test_pool_is_created_open_with_creator_as_decider(
     assert pool["status"] == "OPEN"
     assert pool["creator"] == pool["decider"] == {"id": ana.id, "name": "Ana"}
     assert pool["bets"] == []
-    assert {"statement", "options", "presentation", "winning_outcome_id"}.isdisjoint(pool)
+    assert {"statement", "options", "presentation", "winning_outcome_id", "resolution"}.isdisjoint(pool)
     assert [p.id for p in pool_repo.pools] == [pool["id"]]
 
 

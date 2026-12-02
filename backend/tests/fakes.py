@@ -4,8 +4,18 @@ import uuid
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from picks.models import Pick
-from pools.models import Bet, NewBet, NewPool, Outcome, Pool
+from picks.models import Answer, Pick, TextAnswer
+from pools.models import (
+    Bet,
+    ChoiceResolution,
+    NewBet,
+    NewPool,
+    Outcome,
+    Pool,
+    Resolution,
+    TextResolution,
+    UserSummary,
+)
 from users.models import User
 
 
@@ -20,16 +30,38 @@ class FakeUserRepository:
     def get(self, user_id: str) -> User | None:
         return self.users.get(user_id)
 
+    def update_name(self, user_id: str, name: str) -> User | None:
+        user = self.users.get(user_id)
+        if user is None:
+            return None
+        updated = replace(user, name=name)
+        self.users[user_id] = updated
+        return updated
+
 
 class FakePoolRepository:
-    def __init__(self):
+    def __init__(self, users: FakeUserRepository):
+        self._users = users
         self.pools: list[Pool] = []
 
     def list_pools(self) -> list[Pool]:
-        return list(reversed(self.pools))
+        return [self._with_current_names(pool) for pool in reversed(self.pools)]
 
     def get_pool(self, pool_id: str) -> Pool | None:
-        return next((pool for pool in self.pools if pool.id == pool_id), None)
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        return self._with_current_names(pool) if pool is not None else None
+
+    def _with_current_names(self, pool: Pool) -> Pool:
+        """Mirrors the real read, which joins `users` and so sees a renamed User."""
+        return replace(
+            pool,
+            creator=self._current_user(pool.creator),
+            decider=self._current_user(pool.decider),
+        )
+
+    def _current_user(self, summary: UserSummary) -> UserSummary:
+        user = self._users.get(summary.id)
+        return UserSummary.of(user) if user is not None else summary
 
     def create_pool(
         self,
@@ -60,9 +92,9 @@ class FakePoolRepository:
                 Outcome(id=str(uuid.uuid4()), label=label)
                 for label in new_bet.options
             ),
-            winning_outcome_id=None,
             created_at=datetime.now(timezone.utc),
             presentation=new_bet.presentation,
+            answer_type=new_bet.answer_type,
         )
         for index, pool in enumerate(self.pools):
             if pool.id == pool_id:
@@ -71,15 +103,16 @@ class FakePoolRepository:
         raise AssertionError("Cannot seed a bet without its pool.")
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
+
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
+
+    def _write_resolution(self, pool_id: str, bet_id: str, resolution: Resolution) -> Bet | None:
         for index, pool in enumerate(self.pools):
-            if pool.id == pool_id:
-                bet = pool.find_bet(bet_id)
-                if bet is None:
-                    return None
-                if bet.winning_outcome_id is not None:
-                    # Mirrors the repository's update ... where winning_outcome_id is null.
-                    return None
-                resolved = replace(bet, winning_outcome_id=winning_outcome_id)
+            bet = pool.find_bet(bet_id) if pool.id == pool_id else None
+            if bet is not None and bet.resolution is None:
+                resolved = replace(bet, resolution=resolution)
                 self.pools[index] = replace(
                     pool, bets=tuple(resolved if item.id == bet_id else item for item in pool.bets),
                 )
@@ -116,22 +149,26 @@ class FakePickRepository:
             if pick.bet_id in bet_ids
         ]
 
+    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
+        picks = self.list_all_picks((bet_id,))
+        return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)
+
     def create_or_replace(
         self,
         bet_id: str,
         user_id: str,
-        outcome_id: str,
+        answer: Answer,
     ) -> Pick:
         key = (bet_id, user_id)
         existing = self.picks.get(key)
         pick = (
-            replace(existing, outcome_id=outcome_id)
+            replace(existing, answer=answer)
             if existing
             else Pick(
                 id=str(uuid.uuid4()),
                 bet_id=bet_id,
                 user_id=user_id,
-                outcome_id=outcome_id,
+                answer=answer,
                 created_at=datetime.now(timezone.utc),
                 user=self._users.get(user_id),
             )

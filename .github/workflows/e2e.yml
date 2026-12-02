@@ -3,11 +3,6 @@ name: E2E
 # Playwright against a throwaway local Supabase (ADR 0005), so it needs no repo secrets.
 on:
   pull_request:
-    paths:
-      - "frontend/**"
-      - "backend/**"
-      - "supabase/**"
-      - ".github/workflows/e2e.yml"
   workflow_dispatch:
 
 # A new push to a PR cancels its older run.
@@ -16,20 +11,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Required checks can't sit behind `paths:` (ADR 0007): the PR filter runs here and the
+  # real jobs skip, reporting Success, when it doesn't match. Push and dispatch runs always pass.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # the filter lists the PR's files through the API, without a checkout
+    outputs:
+      app: ${{ github.event_name != 'pull_request' || steps.filter.outputs.app == 'true' }}
+    steps:
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            app:
+              - "frontend/**"
+              - "backend/**"
+              - "supabase/**"
+              - ".github/workflows/e2e.yml"
+
   e2e:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
     steps:
+      # Supabase's ports (supabase/config.toml) sit in Linux's ephemeral range (32768-60999): an outbound
+      # connection can take one and fail `supabase start` with "address already in use". First step, so no
+      # connection holds one yet; working-directory `.` because frontend/ is not checked out yet.
+      - name: Reserve Supabase's ports
+        working-directory: .
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: 3.2.0
+          version: 3.2.0 # keep in sync with screenshots.yml and stories.yml
 
       - name: Setup Python
         uses: actions/setup-python@v5

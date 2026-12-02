@@ -1,6 +1,6 @@
 # Backend architecture
 
-The backend is a **modular monolith**: one Flask app, one deployment, split into modules by business area. The users, pools and picks modules separate routes, services, repositories and models. The scores module derives Records through other services, so it needs no repository.
+The backend is a **modular monolith**: one Flask app, one deployment, split into modules by business area. The users, pools and picks modules separate routes, services, repositories and models. The resolutions and scores modules coordinate other modules' services and own no table, so they need no repository.
 
 The [Iteration 2 UML component diagram](diagrams/2/components.svg) shows the web
 application, Flask API and separate Supabase Auth and data integrations. The
@@ -26,11 +26,15 @@ backend/
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
+│   ├── presentation.py # Pool and Bet JSON, shared with resolutions/
 │   └── routes.py
 ├── picks/             # one participant's answer to one Bet
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
+│   └── routes.py
+├── resolutions/       # the Decider's Resolution of a Bet, no persistence of its own
+│   ├── service.py
 │   └── routes.py
 └── scores/            # derived Records and Leaderboards, no persistence
     ├── models.py
@@ -57,6 +61,9 @@ flowchart LR
   subgraph picksModule [picks]
     PKR[routes] --> PKS[service] --> PKRepo[repository]
   end
+  subgraph resolutionsModule [resolutions]
+    RR[routes] --> RS[service]
+  end
   subgraph scoresModule [scores]
     SR[routes] --> SS[service]
   end
@@ -69,9 +76,13 @@ flowchart LR
   App -.builds.-> UR
   App -.builds.-> PR
   App -.builds.-> PKR
+  App -.builds.-> RR
   App -.builds.-> SR
+  RS -->|"require_resolvable_bet(), publish_resolution()"| PS
+  RS -->|"validate_judgements()"| PKS
   SS -->|"get_pool()"| PS
   SS -->|"list_all_picks(pool)"| PKS
+  SS -->|"get_user()"| US
   PKS -->|"get_pool()"| PS
   URepo --> Supabase[(Supabase Postgres)]
   PRepo --> Supabase
@@ -120,7 +131,7 @@ deadline. Bets and Outcomes stay in `pools/`; each Bet owns its statement,
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has two parts:
 
 - **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`; PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
-- **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET /api/me`, Pool/Bet creation, Bet resolution and both Pick endpoints.
+- **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET` and `PATCH /api/me`, Pool/Bet creation, Bet resolution and both Pick endpoints.
 
 | Request | Response |
 | :--- | :--- |
@@ -160,6 +171,8 @@ The SvelteKit server, not the browser, holds the session (`frontend/src/hooks.se
 **Create a pool** (`routes/pools/new`): logged-out visitors are redirected to `/login?redirectTo=/pools/new` (`lib/redirect.ts` `loginPath()`) and come back after logging in. The action sends the form with the access token and no creator. If Flask still answers 401 (the token was refused despite the hook's renewal), the action ends the session (`lib/server/session.ts` `endSession()`, shared with logout) and redirects to login the same way; the half-filled form is lost, which was accepted in #34. If Flask answers 403 (a valid token, but its Account has no User), logging in again won't help, so the action redirects to `/no-user`, which explains this and offers Log out.
 
 **Accounts get their User from the database**, not from the app: an `AFTER INSERT` trigger on `auth.users` (`backend/migrations/003a_create_user_on_signup.sql`) inserts the User with the same id, named from the Account's `name` metadata, falling back to the part of the email before `@`. A `CHECK` on `users.name` (trimmed, 1–80 characters) backs up the form's check; if it fails, the whole sign-up fails and no Account is created. This doesn't contradict [ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md): the trigger runs inside Postgres as the table owner, not through Supabase's REST API, so RLS still refuses every direct request with the publishable key. Since `003b_remove_guest_user.sql`, `users.id` is a foreign key to `auth.users` with `ON DELETE CASCADE`: deleting an Account deletes its User (an Account that still owns pools needs those pools deleted first), and no User can exist without an Account.
+
+**Rename** (`routes/account`): the account page sends `PATCH /api/me` with only `{name}`. The login guard supplies the User, so an `id` or `user_id` in the body is refused and the token decides whose name changes. `UserService.rename_user()` trims and checks the name (1–80 characters, backed by the same `users.name` CHECK) and updates only that row. The User id, its Account, ownership, Picks and Records are untouched, and every read that joins `users` (Pools, Picks, Leaderboards) shows the new name on the next load.
 
 ```mermaid
 sequenceDiagram
@@ -215,7 +228,7 @@ so a client cannot impersonate another User by changing an id.
 
 ### 1. A modular monolith, not MVC or microservices
 
-- **Chosen:** one app, split into modules by business area (`users`, `pools`, `picks`, `scores`).
+- **Chosen:** one app, split into modules by business area (`users`, `pools`, `picks`, `resolutions`, `scores`).
 - **Why:** a flat "all routes in one file" layout mixed HTTP, rules and SQL in the same functions. Microservices would add network calls and deployments between closely related business areas.
 - **Cost:** module boundaries are a convention (rule 2 above), not enforced by the language. We keep them in code review.
 
@@ -237,18 +250,37 @@ so a client cannot impersonate another User by changing an id.
 
 `picks/` and `scores/` are worked examples of these four steps. `scores/` has no
 table of its own, so it has no repository or fake: `ScoreService` reads the Pool
-through `PoolService` and every Pick through `PickService.list_all_picks()`.
-That internal operation ignores the deadline and has no route exposing raw Picks;
-the authenticated Pick route instead uses the visibility-aware `list_picks()`
-(US16). The public leaderboard is empty while the Pool is OPEN (AC 31.6).
-After the deadline, it includes Users with Picks and counts wins and losses only
-on Bets with a winning Outcome. It orders by wins descending and losses ascending,
-sharing competition ranks for equal Records (1, 2, 2, 4).
+through `PoolService`, the User through `UserService.get_user()` and every Pick
+through `PickService.list_all_picks()`. That internal operation ignores the
+deadline and has no route exposing raw Picks; the authenticated Pick route
+instead uses the visibility-aware `list_picks()` (US16). The public leaderboard
+is empty while the Pool is OPEN (AC 31.6). After the deadline, it includes Users
+with Picks and counts wins and losses only on Bets with a Resolution. It
+orders by wins descending and losses ascending, sharing competition ranks for
+equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
+same counting to one User over the Pools the caller selects: unknown Pools and
+Pools still OPEN are rejected (404/409), a repeated Pool counts once, and the
+response names each selected Pool (US32).
+
+`resolutions/` follows the same shape (US17, US33). It owns
+`POST /api/pools/{pool_id}/bets/{bet_id}/resolve` because resolving a free-text
+Bet needs both Bets and Picks, and `PoolService` cannot ask `PickService` about
+Picks without a cycle, since `PickService` already depends on it. `ResolutionService` asks
+`PoolService.require_resolvable_bet()` for the Decider, deadline and
+not-yet-resolved checks, validates the body by answer type, and for a free-text
+Bet asks `PickService.validate_judgements()` to confirm the map classifies
+exactly that Bet's Picks. `PoolService.publish_resolution()` then writes either
+`winning_outcome_id` or the whole `text_judgements` map in one conditional
+update on `bets` (`where resolved = false`, a generated column), so a Resolution
+is all-or-nothing without a transaction and a second confirmation gets 409.
+Its blueprint does not import `pools/routes.py`: `create_app()` passes it
+`pools.presentation.bet_to_json` as `serialize_bet`, so routes still depend only
+on their own module.
 
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed.
+- **Transactions.** Deferred to #31. The #29 migration removes the unused `002_create_pool_fn.sql` function if installed. Without one, a Pick save that passed the deadline check just before it can still land after the Decider's free-text Resolution was validated; that Pick then counts as neither a win nor a loss.
 
 
 ## Database access: Flask is the only door
