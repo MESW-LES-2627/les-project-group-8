@@ -33,7 +33,7 @@ Open the four selected story issues — [#179](https://github.com/MESW-LES-2627/
 
 ## Acceptance Tests
 
-Open [`i03.d011-acceptance-tests.md`](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d011-acceptance-tests.md) for the per-story summary and full AC-to-test map covering the backend pytest acceptance suite (`backend/tests/acceptance/`, CI job `test`) and Playwright end-to-end specs (`frontend/e2e/`, CI job `e2e`). The [story GIF gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md) (supplementary) shows each recorded user story in the running app.
+Open [`i03.d011-acceptance-tests.md`](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d011-acceptance-tests.md) for the per-story summary and full AC-to-test map covering the backend pytest acceptance suite (`backend/tests/acceptance/`, CI job `test`) and Playwright end-to-end specs (`frontend/e2e/`, CI job `e2e`). The [story GIF gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/ea489a8e9dc57bd238ceefe08313a16365a5cfaa/stories/README.md) (supplementary) shows each recorded user story in the running app.
 
 ## Unit Tests
 
@@ -45,7 +45,7 @@ Open [`i03.d009-retrospective.md`](https://github.com/MESW-LES-2627/les-project-
 
 ## Product Increment
 
-Open the ["Delivered in `iter-3`" table](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d008-iteration-backlog.md#delivered-in-iter-3) for each selected story's MVP outcome, status on the tag, production route, and known debt, alongside the [story GIF gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md) (supplementary). Review the full change set in [`iter-2...iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-2...iter-3) and try the running increment on [production](https://les-frontend.les-h.workers.dev).
+Open the ["Delivered in `iter-3`" table](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-3/docs/iterations/3/i03.d008-iteration-backlog.md#delivered-in-iter-3) for each selected story's MVP outcome, status on the tag, production route, and known debt, alongside the [story GIF gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/ea489a8e9dc57bd238ceefe08313a16365a5cfaa/stories/README.md) (supplementary). Review the full change set in [`iter-2...iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-2...iter-3) and try the running increment on [production](https://les-frontend.les-h.workers.dev).
 
 ## Staging/Production server
 
