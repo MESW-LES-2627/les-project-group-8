@@ -45,6 +45,11 @@ package "pools" {
   class SupabasePoolRepository <<Client>> {
     + get_pool(pool_id) : Pool
   }
+
+  class Pool {
+    + bets : tuple[Bet, ...]
+    + answer(bet_id, payload) : Answer
+  }
 }
 
 package "picks" {
@@ -61,11 +66,11 @@ ChoiceAnswerStrategy ..> ChoiceAnswer : returns
 TextAnswerStrategy ..> TextAnswer : returns
 SupabasePoolRepository ..> Lookup : uses
 SupabasePoolRepository ..> Bet : builds with its strategy
-PickService ..> Bet : parse_answer(payload)
+PickService ..> Pool : answer(bet_id, payload)
+Pool ..> Bet : parse_answer(payload)
 
-note right of PickService
-  Shared rules stay here: user_id refused,
-  Bet in Pool, deadline, unresolved Bet,
-  one Pick per (Bet, User).
+note right of Pool
+  Shared rules stay here: Bet in Pool,
+  deadline, unresolved Bet.
 end note
 @enduml

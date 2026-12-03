@@ -401,19 +401,19 @@ Gamma et al., *Design Patterns*, 1994). What varies is one algorithm, "turn this
 request body into a valid answer for this Bet", and which one applies depends
 on the Bet. So the Bet holds it: each Bet is built with the strategy for its
 answer type, and answers `parse_answer(payload)` by delegating to it.
-`PickService` runs the shared checks, asks the Bet for the answer and passes
-the typed result to the repository. It knows neither the formats' rules nor
-that a strategy exists.
+`Pool.answer` runs the shared checks and asks the Bet for the answer;
+`PickService` passes the typed result to the repository. Neither knows the
+formats' rules or that a strategy exists.
 
 | Strategy role | Our element | Where |
 | :- | :- | :- |
 | Strategy | `AnswerStrategy`, an abstract base class (`abc.ABC`) with the abstract method `parse(payload, bet) -> Answer` and the `answer_type` it handles | [answers.py:51](../backend/pools/answers.py) |
 | Concrete strategy | `ChoiceAnswerStrategy(AnswerStrategy)`: the `outcome_id` must be one of `bet.options`; `answer_text` is refused | [answers.py:61](../backend/pools/answers.py) |
 | Concrete strategy | `TextAnswerStrategy(AnswerStrategy)`: trim, 1–500 code points; `outcome_id` is refused | [answers.py:76](../backend/pools/answers.py) |
-| Context | `Bet`, holding one `answer_strategy`; `Bet.answer_type` is read from it | [models.py:83–99](../backend/pools/models.py) |
-| Context → Strategy call | `Bet.parse_answer(payload)` calls `self.answer_strategy.parse(payload, self)` | [models.py:97–99](../backend/pools/models.py) |
+| Context | `Bet`, holding one `answer_strategy`; `Bet.answer_type` is read from it | [models.py:92–109](../backend/pools/models.py) |
+| Context → Strategy call | `Bet.parse_answer(payload)` calls `self.answer_strategy.parse(payload, self)` | [models.py:107–109](../backend/pools/models.py) |
 | Client that configures the context | The pool repository's `_to_bet` builds each Bet with `answer_strategy_for(answer_type)`; the test fake does the same | [repository.py:138–150](../backend/pools/repository.py), [answers.py:103](../backend/pools/answers.py) |
-| Caller | `PickService.save_pick` calls `bet.parse_answer(payload)` after the shared checks and before `create_or_replace` | [service.py:50–74](../backend/picks/service.py) |
+| Caller | `Pool.answer` calls `bet.parse_answer(payload)` after the shared checks; `PickService.save_pick` saves the result with `create_or_replace` | [models.py:169–176](../backend/pools/models.py), [service.py:52–65](../backend/picks/service.py) |
 | Strategy results | `ChoiceAnswer` and `TextAnswer`, stored as `Pick.answer` | [answers.py:35–48](../backend/pools/answers.py) |
 
 ```mermaid
@@ -446,6 +446,10 @@ classDiagram
     class SupabasePoolRepository {
         +get_pool(pool_id) Pool
     }
+    class Pool {
+        +bets: tuple~Bet~
+        +answer(bet_id, payload) Answer
+    }
     class PickService {
         +save_pick(pool_id, bet_id, payload, user) Pick
     }
@@ -455,7 +459,8 @@ classDiagram
     ChoiceAnswerStrategy ..> ChoiceAnswer : returns
     TextAnswerStrategy ..> TextAnswer : returns
     SupabasePoolRepository ..> Bet : builds with answer_strategy_for(answer_type)
-    PickService ..> Bet : parse_answer(payload)
+    PickService ..> Pool : answer(bet_id, payload)
+    Pool ..> Bet : parse_answer(payload)
 ```
 
 *Figure: the Strategy pattern as it appears in the `pools` module.*
@@ -504,15 +509,16 @@ which go through both strategies via the HTTP API, following the team's
   answer never reaches the database; the AC 28.5 tests check that the saved
   answer survives.
 - *Callers ask the Bet.* No service maps answer types to strategies or knows
-  that one exists; `save_pick` makes one call to the Bet.
+  that one exists; `save_pick` makes one call to the Pool, and `Pool.answer`
+  one call to the Bet.
 - *Typed results.* The repository ([`_answer_columns`](../backend/picks/repository.py))
   and `ScoreService` match on `ChoiceAnswer`/`TextAnswer` instead of checking
   which nullable field is set.
 
 **What it cost.**
 
-- *Indirection.* `save_pick` no longer shows what a valid choice answer is: a
-  reader has to follow `Bet.parse_answer` into `answers.py`.
+- *Indirection.* Neither `save_pick` nor `Pool.answer` shows what a valid
+  choice answer is: a reader has to follow `Bet.parse_answer` into `answers.py`.
 - *The answer types live in `pools`.* `ChoiceAnswer` and `TextAnswer` are what
   a Pick stores, but `picks` imports them from `pools`, because the Bet that
   builds them lives there.
