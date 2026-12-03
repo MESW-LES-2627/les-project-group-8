@@ -1,33 +1,20 @@
 """Business rules for picks."""
 
 from dataclasses import replace
-from typing import Mapping
 
-from pools.models import AnswerType, Pool, TextResolution
+from pools.models import Pool, TextResolution
 from pools.service import PoolService
 from shared.errors import NotFoundError, ValidationError
 from shared.validation import require_json_object
 from users.models import User
 
-from .answers import AnswerValidationStrategy
 from .models import Pick
 
 
 class PickService:
-    def __init__(
-        self,
-        repository,
-        pools: PoolService,
-        validators: Mapping[AnswerType, AnswerValidationStrategy],
-    ):
-        missing = set(AnswerType) - set(validators)
-        if missing:
-            # Fail at startup rather than on the first Pick for that answer type.
-            raise ValueError(f"No answer validator for {sorted(t.value for t in missing)}.")
+    def __init__(self, repository, pools: PoolService):
         self._repository = repository
         self._pools = pools
-        # One strategy per answer type; see picks/answers.py.
-        self._validators = validators
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
         pool = self._pools.get_pool(pool_id)
@@ -81,8 +68,7 @@ class PickService:
         pool.state().require_pick()
         bet.state.require_pick()
 
-        validator = self._validators[bet.answer_type]
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = validator.validate(payload, bet)
+        answer = bet.parse_answer(payload)
 
         return self._repository.create_or_replace(bet.id, user.id, answer)

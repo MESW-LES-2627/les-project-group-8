@@ -6,6 +6,7 @@ from enum import Enum
 
 from users.models import User
 
+from .answers import CHOICE_ANSWER, Answer, AnswerStrategy, AnswerType
 from .states import (
     LOCKED_POOL,
     OPEN_POOL,
@@ -15,13 +16,6 @@ from .states import (
     PoolState,
     PoolStatus,
 )
-
-
-class AnswerType(str, Enum):
-    """What kind of answer a Bet accepts, independently of how it is presented."""
-
-    CHOICE = "choice"
-    TEXT = "text"
 
 
 class BetPresentation(str, Enum):
@@ -93,8 +87,16 @@ class Bet:
     options: tuple[Outcome, ...]
     created_at: datetime
     presentation: BetPresentation = BetPresentation.RADIO
-    answer_type: AnswerType = AnswerType.CHOICE
+    answer_strategy: AnswerStrategy = CHOICE_ANSWER
     resolution: Resolution | None = None
+
+    @property
+    def answer_type(self) -> AnswerType:
+        return self.answer_strategy.answer_type
+
+    def parse_answer(self, payload: dict) -> Answer:
+        """Read this Bet's answer from `payload`, or raise ValidationError."""
+        return self.answer_strategy.parse(payload, self)
 
     @property
     def state(self) -> BetState:

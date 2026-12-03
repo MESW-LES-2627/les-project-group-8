@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from picks.models import ChoiceAnswer
+from pools.answers import ChoiceAnswer
 from users.models import User
 
 # Throwaway ES256 key pair: the app under test trusts SIGNING_KEY's public half,

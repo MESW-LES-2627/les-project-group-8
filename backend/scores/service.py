@@ -1,7 +1,7 @@
 """Count resolved picks, rank a Pool, and aggregate a User's Record across Pools."""
 
-from picks.models import ChoiceAnswer
 from picks.service import PickService
+from pools.answers import ChoiceAnswer
 from pools.models import ChoiceResolution, Pool, TextResolution
 from pools.service import PoolService
 from shared.errors import ConflictError, ValidationError

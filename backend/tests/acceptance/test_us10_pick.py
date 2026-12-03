@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from picks.models import ChoiceAnswer
+from pools.answers import ChoiceAnswer
 
 from tests.acceptance.steps import (
     bearer,

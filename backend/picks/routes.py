@@ -4,10 +4,11 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
+from pools.answers import ChoiceAnswer, TextAnswer
 from shared.auth import LoginGuard
 from users.models import User
 
-from .models import ChoiceAnswer, Pick, TextAnswer
+from .models import Pick
 from .service import PickService
 
 
