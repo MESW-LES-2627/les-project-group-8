@@ -159,6 +159,13 @@ class Pool:
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
 
+    def reveal[T](self, picks: Callable[[], T]) -> T:
+        """Return `picks()`, every User's Picks, only once the deadline has passed.
+
+        Raises PicksNotRevealed before it, without calling `picks` (US16).
+        """
+        return self.state().reveal(picks)
+
     def add_bet(self, payload, by: User) -> NewBet:
         """Return the Bet that `by` adds from `payload`, for the repository to save."""
         if by.id != self.creator.id:

@@ -574,7 +574,7 @@ on `staging`, so they keep showing the smell after it is fixed.
 
 | | Smell | Where | Refactoring | Status |
 | :- | :- | :- | :- | :- |
-| 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Planned |
+| 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | In progress |
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Not implemented |
 
@@ -627,7 +627,10 @@ list or 409.
 
 ##### Implementation status
 
-Not implemented yet. Planned as part of §6.2.
+Implemented. The method is now `picks_after_deadline`, and it returns
+`pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before the deadline
+and the comment is gone. The callers catch that error instead of reading
+`picks_are_public`, which the Pool's States no longer have.
 
 #### 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
 
@@ -695,8 +698,10 @@ tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 
 In progress, as a series of pull requests. Done: the Bet holds its answer
 strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
-and `Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
-no service calls a State guard. Planned: `Pool.reveal`, then the Leaderboard.
+`Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
+no service calls a State guard, and `Pool.reveal` guards every User's Picks
+([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). Planned: the
+Leaderboard.
 
 #### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
 

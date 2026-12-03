@@ -1,6 +1,7 @@
 """Behavior that depends on a Pool's deadline or a Bet's Resolution."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from enum import Enum
 
 from shared.errors import ConflictError, ValidationError
@@ -11,14 +12,20 @@ class PoolStatus(str, Enum):
     LOCKED = "LOCKED"
 
 
+class PicksNotRevealed(ConflictError):
+    """Every User's Picks were asked for before the Pool's deadline (US16)."""
+
+    def __init__(self) -> None:
+        super().__init__("Picks are hidden until the pool's deadline.")
+
+
 class PoolState(ABC):
     @property
     @abstractmethod
     def status(self) -> PoolStatus: ...
 
-    @property
     @abstractmethod
-    def picks_are_public(self) -> bool: ...
+    def reveal[T](self, picks: Callable[[], T]) -> T: ...
 
     @abstractmethod
     def require_bet_creation(self) -> None: ...
@@ -32,7 +39,9 @@ class PoolState(ABC):
 
 class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
-    picks_are_public = False
+
+    def reveal[T](self, picks: Callable[[], T]) -> T:
+        raise PicksNotRevealed()
 
     def require_bet_creation(self) -> None:
         pass
@@ -46,7 +55,9 @@ class OpenPoolState(PoolState):
 
 class LockedPoolState(PoolState):
     status = PoolStatus.LOCKED
-    picks_are_public = True
+
+    def reveal[T](self, picks: Callable[[], T]) -> T:
+        return picks()
 
     def require_bet_creation(self) -> None:
         raise ValidationError("Bets cannot be added after the pool's deadline.")

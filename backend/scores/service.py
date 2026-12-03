@@ -4,6 +4,7 @@ from picks.service import PickService
 from pools.answers import ChoiceAnswer
 from pools.models import ChoiceResolution, Pool, TextResolution
 from pools.service import PoolService
+from pools.states import PicksNotRevealed
 from shared.errors import ConflictError, ValidationError
 from users.service import UserService
 
@@ -18,9 +19,10 @@ class ScoreService:
 
     def get_leaderboard(self, pool_id: str) -> list[LeaderboardEntry]:
         pool = self._pools.get_pool(pool_id)
-        if not pool.state().picks_are_public:
-            return []
-        records = self._records_in(pool)
+        try:
+            records = self._records_in(pool)
+        except PicksNotRevealed:
+            return []  # AC 31.6: empty while the Pool is open
         entries = sorted(records.values(), key=lambda entry: (-entry.wins, entry.losses, entry.user_id))
         previous_score = None
         rank = 0
@@ -34,38 +36,46 @@ class ScoreService:
 
     def get_record(self, user_id: str, pool_ids: list[str]) -> UserRecord:
         """Aggregate one User's Record over the selected Pools, counting each Pool once."""
-        pools = self._selected_pools(pool_ids)
+        records_by_pool = self._records_by_pool(pool_ids)
         user = self._users.get_user(user_id)
         record = UserRecord(
             user_id=user.id,
             user_name=user.name,
-            pools=tuple(RecordPool(id=pool.id, name=pool.name) for pool in pools),
+            pools=tuple(RecordPool(id=pool.id, name=pool.name) for pool, _ in records_by_pool),
         )
-        for pool in pools:
-            entry = self._records_in(pool).get(user.id)
+        for _, records in records_by_pool:
+            entry = records.get(user.id)
             if entry is not None:
                 record.wins += entry.wins
                 record.losses += entry.losses
         return record
 
-    def _selected_pools(self, pool_ids: list[str]) -> list[Pool]:
+    def _records_by_pool(self, pool_ids: list[str]) -> list[tuple[Pool, dict[str, LeaderboardEntry]]]:
+        """Each selected Pool's Records, counting a repeated Pool once.
+
+        Every Pool is loaded before any is counted, so an unknown Pool gets 404
+        even when another selected Pool is still open.
+        """
         if not pool_ids:
             raise ValidationError("Select at least one pool.")
         selected: dict[str, Pool] = {}
         for pool_id in pool_ids:
             pool = self._pools.get_pool(pool_id)
             selected.setdefault(pool.id, pool)
+        records_by_pool = []
         for pool in selected.values():
-            if not pool.state().picks_are_public:
+            try:
+                records_by_pool.append((pool, self._records_in(pool)))
+            except PicksNotRevealed:
                 raise ConflictError(
                     f"Pool '{pool.name}' is still open; its Record is not available before its deadline."
                 )
-        return list(selected.values())
+        return records_by_pool
 
     def _records_in(self, pool: Pool) -> dict[str, LeaderboardEntry]:
         resolutions = {bet.id: bet.resolution for bet in pool.bets}
         records: dict[str, LeaderboardEntry] = {}
-        for pick in self._picks.list_all_picks(pool):
+        for pick in self._picks.picks_after_deadline(pool):
             if pick.user_id not in records:
                 records[pick.user_id] = LeaderboardEntry(pick.user_id, pick.user.name)
             record = records[pick.user_id]

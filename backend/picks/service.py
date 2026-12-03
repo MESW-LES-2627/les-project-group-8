@@ -4,6 +4,7 @@ from dataclasses import replace
 
 from pools.models import Pool, TextResolution
 from pools.service import PoolService
+from pools.states import PicksNotRevealed
 from shared.errors import NotFoundError, ValidationError
 from shared.validation import accept_only, require_json_object
 from users.models import User
@@ -17,16 +18,20 @@ class PickService:
         self._pools = pools
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
+        """Every User's Picks after the deadline; before it, only `user`'s own."""
         pool = self._pools.get_pool(pool_id)
-        if not pool.bets:
-            return []
-        bet_ids = tuple(bet.id for bet in pool.bets)
-        if pool.state().picks_are_public:
-            return self.list_all_picks(pool)
-        return self._repository.list_user_picks(bet_ids, user.id)
+        try:
+            return self.picks_after_deadline(pool)
+        except PicksNotRevealed:
+            if not pool.bets:
+                return []
+            return self._repository.list_user_picks(tuple(bet.id for bet in pool.bets), user.id)
 
-    def list_all_picks(self, pool: Pool) -> list[Pick]:
-        # Ignores the deadline, so no route may return it while the Pool is open (US16).
+    def picks_after_deadline(self, pool: Pool) -> list[Pick]:
+        """Every User's Picks in `pool`. Raises PicksNotRevealed before its deadline."""
+        return pool.reveal(lambda: self._all_picks(pool))
+
+    def _all_picks(self, pool: Pool) -> list[Pick]:
         if not pool.bets:
             return []
         picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))

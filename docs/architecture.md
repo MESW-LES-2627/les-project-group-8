@@ -81,7 +81,7 @@ flowchart LR
   RS -->|"require_resolvable_bet(), publish_resolution()"| PS
   RS -->|"validate_judgements()"| PKS
   SS -->|"get_pool()"| PS
-  SS -->|"list_all_picks(pool)"| PKS
+  SS -->|"picks_after_deadline(pool)"| PKS
   SS -->|"get_user()"| US
   PKS -->|"get_pool()"| PS
   URepo --> Supabase[(Supabase Postgres)]
@@ -251,9 +251,10 @@ so a client cannot impersonate another User by changing an id.
 `picks/` and `scores/` are worked examples of these four steps. `scores/` has no
 table of its own, so it has no repository or fake: `ScoreService` reads the Pool
 through `PoolService`, the User through `UserService.get_user()` and every Pick
-through `PickService.list_all_picks()`. That internal operation ignores the
-deadline and has no route exposing raw Picks; the authenticated Pick route
-instead uses the visibility-aware `list_picks()` (US16). The public leaderboard
+through `PickService.picks_after_deadline()`, which returns them through
+`Pool.reveal()`: before the deadline the Pool raises `PicksNotRevealed`, so no
+caller can read another User's Picks early (US16). The authenticated Pick route
+uses `list_picks()`, which falls back to the caller's own Picks. The public leaderboard
 is empty while the Pool is OPEN (AC 31.6). After the deadline, it includes Users
 with Picks and counts wins and losses only on Bets with a Resolution. It
 orders by wins descending and losses ascending, sharing competition ranks for
