@@ -45,9 +45,9 @@ backend/
 | File | Responsibility | Knows about |
 | :--- | :--- | :--- |
 | `routes.py` | HTTP only: read the request, call the service, turn the result into JSON | Flask, its own service and models; `users.models.User` as the guard's `current_user` |
-| `service.py` | Business rules: validation, defaults (decider = creator), talking to other modules | its own repository, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
+| `service.py` | Use cases: load from the repository, call the models, save the result; checks that need another module's data | its own repository, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
 | `repository.py` | Database access with `supabase-py`. Rows are turned into dataclasses by hand | Supabase, its own models |
-| `models.py` | Plain dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...), plus rules that only need the data itself (`Pool.status()`) | Python standard library |
+| `models.py` | Dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...) and the rules that need only their data: in `pools`, parsing a new Pool or Bet, and `Pool.add_bet`, `Pool.answer` and `Pool.resolve` | Python standard library, `shared` errors and validation, `users.models.User` |
 
 ```mermaid
 flowchart LR
@@ -110,7 +110,7 @@ sequenceDiagram
   Client->>Routes: POST /api/pools {name, ...} (Authorization: Bearer token)
   Note over Routes: @login_required yields current_user (or 401/403, see "Who is calling")
   Routes->>Service: create_pool(payload, creator=current_user)
-  Service->>Service: refuse a creator_id (400); parse_new_pool() validates fields -> NewPool, creator = decider = current_user
+  Service->>Service: parse_new_pool() refuses other fields (400) and validates the rest -> NewPool, creator = decider = current_user
   Service->>Repo: create_pool(new_pool)
   Repo->>DB: insert empty pool, select pool
   DB-->>Repo: row

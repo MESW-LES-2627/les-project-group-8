@@ -1,4 +1,4 @@
-"""Models for Pools, Bets and their Outcomes."""
+"""Pools, Bets and their Outcomes, with the rules and input parsing that need only their data."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -20,6 +20,8 @@ from .states import (
     PoolStatus,
 )
 
+MAX_NAME_LENGTH = 120
+MAX_DESCRIPTION_LENGTH = 500
 MAX_STATEMENT_LENGTH = 500
 MIN_OPTIONS = 2
 MAX_OPTIONS = 10
@@ -187,6 +189,42 @@ class Pool:
         bet.state.require_resolution()
         self.state().require_resolution()
         return bet.resolve(payload, pick_ids)
+
+
+def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
+    payload = require_json_object(payload)
+    # The creator and decider come from the token, and Bets are added separately.
+    accept_only(payload, "name", "description", "deadline")
+    return NewPool(
+        name=required_text(payload, "name", MAX_NAME_LENGTH),
+        description=_description(payload.get("description", "")),
+        deadline=_future_deadline(payload.get("deadline"), now or datetime.now(timezone.utc)),
+        creator=creator,
+        decider=creator,
+    )
+
+
+def _description(raw) -> str:
+    if not isinstance(raw, str):
+        raise ValidationError("Field 'description' must be a string.")
+    description = raw.strip()
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
+    return description
+
+
+def _future_deadline(raw, now: datetime) -> datetime:
+    if not isinstance(raw, str):
+        raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
+    try:
+        deadline = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=timezone.utc)
+    if deadline <= now:
+        raise ValidationError("Field 'deadline' must be in the future.")
+    return deadline.astimezone(timezone.utc)
 
 
 def parse_new_bet(payload) -> NewBet:

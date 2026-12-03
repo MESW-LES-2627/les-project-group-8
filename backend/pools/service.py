@@ -1,16 +1,11 @@
-"""Business rules for pools."""
+"""Pool use cases: load from the repository, call the Pool, save what it returns."""
 
 import uuid
-from datetime import datetime, timezone
 
-from shared.errors import ConflictError, NotFoundError, ValidationError
-from shared.validation import accept_only, require_json_object, required_text
+from shared.errors import ConflictError, NotFoundError
 from users.models import User
 
-from .models import Bet, NewPool, Pool, TextResolution, UserSummary
-
-MAX_NAME_LENGTH = 120
-MAX_DESCRIPTION_LENGTH = 500
+from .models import Bet, Pool, TextResolution, UserSummary, parse_new_pool
 
 
 class PoolService:
@@ -44,42 +39,6 @@ class PoolService:
         if saved is None:
             raise ConflictError("This bet is already resolved.")
         return saved
-
-
-def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
-    payload = require_json_object(payload)
-    # The creator and decider come from the token, and Bets are added separately.
-    accept_only(payload, "name", "description", "deadline")
-    return NewPool(
-        name=required_text(payload, "name", MAX_NAME_LENGTH),
-        description=_description(payload.get("description", "")),
-        deadline=_future_deadline(payload.get("deadline"), now or datetime.now(timezone.utc)),
-        creator=creator,
-        decider=creator,
-    )
-
-
-def _description(raw) -> str:
-    if not isinstance(raw, str):
-        raise ValidationError("Field 'description' must be a string.")
-    description = raw.strip()
-    if len(description) > MAX_DESCRIPTION_LENGTH:
-        raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
-    return description
-
-
-def _future_deadline(raw, now: datetime) -> datetime:
-    if not isinstance(raw, str):
-        raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
-    try:
-        deadline = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
-    if deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
-    if deadline <= now:
-        raise ValidationError("Field 'deadline' must be in the future.")
-    return deadline.astimezone(timezone.utc)
 
 
 def _is_uuid(value) -> bool:
