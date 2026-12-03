@@ -1,9 +1,12 @@
 """Models for Pools, Bets and their Outcomes."""
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
 
+from shared.errors import ForbiddenError, NotFoundError, ValidationError
+from shared.validation import require_json_object, required_text
 from users.models import User
 
 from .answers import CHOICE_ANSWER, Answer, AnswerStrategy, AnswerType
@@ -16,6 +19,14 @@ from .states import (
     PoolState,
     PoolStatus,
 )
+
+MAX_STATEMENT_LENGTH = 500
+MIN_OPTIONS = 2
+MAX_OPTIONS = 10
+MAX_OPTION_LENGTH = 100
+
+# Fields that belong to the Pool or to resolving, never to a new Bet.
+_NOT_BET_FIELDS = ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution")
 
 
 class BetPresentation(str, Enum):
@@ -102,6 +113,30 @@ class Bet:
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
+    def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> "Bet":
+        """Return this Bet resolved by `payload`, or raise ValidationError.
+
+        `pick_ids` returns the ids of the text Picks to judge. It is called only
+        for a text Bet, after the payload is checked.
+        """
+        payload = require_json_object(payload)
+        if self.answer_type == AnswerType.TEXT:
+            if "winning_outcome_id" in payload:
+                raise ValidationError("Field 'winning_outcome_id' is not accepted for a text bet.")
+            judgements = payload.get("judgements")
+            if not isinstance(judgements, dict) or not all(isinstance(value, bool) for value in judgements.values()):
+                raise ValidationError("Field 'judgements' must map Pick IDs to booleans.")
+            if judgements.keys() != pick_ids():
+                raise ValidationError("Classify every answer to this bet.")
+            return replace(self, resolution=TextResolution(judgements))
+
+        if "judgements" in payload:
+            raise ValidationError("Field 'judgements' is not accepted for a multiple-choice bet.")
+        outcome_id = payload.get("winning_outcome_id")
+        if not isinstance(outcome_id, str) or not any(option.id == outcome_id for option in self.options):
+            raise ValidationError("Field 'winning_outcome_id' must be one of the bet's options.")
+        return replace(self, resolution=ChoiceResolution(outcome_id))
+
 
 @dataclass(frozen=True)
 class Pool:
@@ -123,3 +158,88 @@ class Pool:
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
+
+    def add_bet(self, payload, by: User) -> NewBet:
+        """Return the Bet that `by` adds from `payload`, for the repository to save."""
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can add bets.")
+        self.state().require_bet_creation()
+        payload = require_json_object(payload)
+        for field in _NOT_BET_FIELDS:
+            if field in payload:
+                raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
+        return parse_new_bet(payload)
+
+    def answer(self, bet_id: str, payload: dict) -> Answer:
+        """Return the answer in `payload` to one of this Pool's Bets, for the repository to save."""
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
+        self.state().require_pick()
+        bet.state.require_pick()
+        return bet.parse_answer(payload)
+
+    def resolve(self, bet_id: str, payload, by: User, pick_ids: Callable[[], set[str]]) -> Bet:
+        """Return the Bet that `by` resolves from `payload`, for the repository to save.
+
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 404, 403, 409, then 400.
+        """
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        if by.id != self.decider.id:
+            raise ForbiddenError("Only the pool's decider can resolve its bets.")
+        bet.state.require_resolution()
+        self.state().require_resolution()
+        return bet.resolve(payload, pick_ids)
+
+
+def parse_new_bet(payload) -> NewBet:
+    payload = require_json_object(payload)
+    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
+    answer_type = _answer_type(payload.get("answer_type"))
+    if answer_type == AnswerType.TEXT:
+        for field in ("options", "presentation"):
+            if field in payload:
+                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+        return NewBet(statement=statement, options=(), answer_type=answer_type)
+    return NewBet(
+        statement=statement,
+        options=_options(payload.get("options")),
+        presentation=_presentation(payload.get("presentation")),
+        answer_type=answer_type,
+    )
+
+
+
+def _options(raw) -> tuple[str, ...]:
+    error = ValidationError(
+        f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
+    )
+    if not isinstance(raw, list) or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS:
+        raise error
+    if not all(isinstance(option, str) and option.strip() for option in raw):
+        raise error
+    options = tuple(option.strip() for option in raw)
+    if any(len(option) > MAX_OPTION_LENGTH for option in options):
+        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
+    if len({option.casefold() for option in options}) != len(options):
+        raise error
+    return options
+
+
+def _answer_type(raw) -> AnswerType:
+    if raw is None:
+        return AnswerType.CHOICE
+    if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
+        raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
+    return AnswerType(raw.lower())
+
+
+def _presentation(raw) -> BetPresentation:
+    if raw is None:
+        return BetPresentation.RADIO
+    if not isinstance(raw, str) or raw.lower() not in {item.value for item in BetPresentation}:
+        raise ValidationError("Field 'presentation' must be 'radio' or 'dropdown'.")
+    return BetPresentation(raw.lower())

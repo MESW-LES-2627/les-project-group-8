@@ -3,18 +3,14 @@
 import uuid
 from datetime import datetime, timezone
 
-from shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from shared.errors import ConflictError, NotFoundError, ValidationError
 from shared.validation import require_json_object, required_text
 from users.models import User
 
-from .models import AnswerType, Bet, BetPresentation, NewBet, NewPool, Pool, Resolution, TextResolution, UserSummary
+from .models import Bet, NewPool, Pool, TextResolution, UserSummary
 
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
-MAX_STATEMENT_LENGTH = 500
-MIN_OPTIONS = 2
-MAX_OPTIONS = 10
-MAX_OPTION_LENGTH = 100
 
 
 class PoolService:
@@ -45,35 +41,17 @@ class PoolService:
 
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
-        if pool.creator.id != creator.id:
-            raise ForbiddenError("Only the pool's creator can add bets.")
-        pool.state().require_bet_creation()
-        payload = require_json_object(payload)
-        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"):
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
-        return self._repository.create_bet(pool.id, parse_new_bet(payload))
+        return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator))
 
-    def require_resolvable_bet(self, pool_id, bet_id, user: User) -> Bet:
-        pool = self.get_pool(pool_id)
-        bet = pool.find_bet(str(bet_id))
-        if bet is None:
-            raise NotFoundError("Bet not found.")
-        if pool.decider.id != user.id:
-            raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        bet.state.require_resolution()
-        pool.state().require_resolution()
-
-        return bet
-
-    def publish_resolution(self, bet: Bet, resolution: Resolution) -> Bet:
-        if isinstance(resolution, TextResolution):
-            resolved = self._repository.resolve_text_bet(bet.pool_id, bet.id, resolution.judgements)
+    def publish_resolution(self, resolved: Bet) -> Bet:
+        """Save a Bet returned by `Pool.resolve`."""
+        if isinstance(resolved.resolution, TextResolution):
+            saved = self._repository.resolve_text_bet(resolved.pool_id, resolved.id, resolved.resolution.judgements)
         else:
-            resolved = self._repository.resolve_bet(bet.pool_id, bet.id, resolution.winning_outcome_id)
-        if resolved is None:
+            saved = self._repository.resolve_bet(resolved.pool_id, resolved.id, resolved.resolution.winning_outcome_id)
+        if saved is None:
             raise ConflictError("This bet is already resolved.")
-        return resolved
+        return saved
 
 
 def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
@@ -87,23 +65,6 @@ def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -
     )
 
 
-def parse_new_bet(payload) -> NewBet:
-    payload = require_json_object(payload)
-    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = _answer_type(payload.get("answer_type"))
-    if answer_type == AnswerType.TEXT:
-        for field in ("options", "presentation"):
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return NewBet(statement=statement, options=(), answer_type=answer_type)
-    return NewBet(
-        statement=statement,
-        options=_options(payload.get("options")),
-        presentation=_presentation(payload.get("presentation")),
-        answer_type=answer_type,
-    )
-
-
 def _description(raw) -> str:
     if not isinstance(raw, str):
         raise ValidationError("Field 'description' must be a string.")
@@ -111,38 +72,6 @@ def _description(raw) -> str:
     if len(description) > MAX_DESCRIPTION_LENGTH:
         raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
     return description
-
-
-def _options(raw) -> tuple[str, ...]:
-    error = ValidationError(
-        f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
-    )
-    if not isinstance(raw, list) or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS:
-        raise error
-    if not all(isinstance(option, str) and option.strip() for option in raw):
-        raise error
-    options = tuple(option.strip() for option in raw)
-    if any(len(option) > MAX_OPTION_LENGTH for option in options):
-        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
-    if len({option.casefold() for option in options}) != len(options):
-        raise error
-    return options
-
-
-def _answer_type(raw) -> AnswerType:
-    if raw is None:
-        return AnswerType.CHOICE
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
-        raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
-    return AnswerType(raw.lower())
-
-
-def _presentation(raw) -> BetPresentation:
-    if raw is None:
-        return BetPresentation.RADIO
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in BetPresentation}:
-        raise ValidationError("Field 'presentation' must be 'radio' or 'dropdown'.")
-    return BetPresentation(raw.lower())
 
 
 def _future_deadline(raw, now: datetime) -> datetime:

@@ -41,11 +41,13 @@ class PickService:
             for pick in picks
         ]
 
-    def validate_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
+    def pick_ids_to_judge(self, bet_id: str) -> set[str]:
+        """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
         pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
         # A capped PostgREST response must not make a partial judgement look complete.
-        if total != len(pick_ids) or judgements.keys() != pick_ids:
+        if total != len(pick_ids):
             raise ValidationError("Classify every answer to this bet.")
+        return pick_ids
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
         payload = require_json_object(payload)
@@ -61,14 +63,7 @@ class PickService:
         except NotFoundError:
             raise ValidationError("Field 'pool_id' must be the id of an existing pool.")
 
-        bet = pool.find_bet(str(bet_id))
-        if bet is None:
-            raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
-
-        pool.state().require_pick()
-        bet.state.require_pick()
-
+        bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = bet.parse_answer(payload)
-
-        return self._repository.create_or_replace(bet.id, user.id, answer)
+        answer = pool.answer(bet_id, payload)
+        return self._repository.create_or_replace(bet_id, user.id, answer)

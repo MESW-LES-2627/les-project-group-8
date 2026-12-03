@@ -688,8 +688,9 @@ tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 ##### Implementation status
 
 In progress, as a series of pull requests. Done: the Bet holds its answer
-strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)).
-Planned: the Pool methods, then the Leaderboard.
+strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
+and `Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
+no service calls a State guard. Planned: `Pool.reveal`, then the Leaderboard.
 
 #### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
 
