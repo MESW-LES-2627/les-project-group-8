@@ -1,0 +1,71 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam classAttributeIconSize 0
+hide empty members
+
+title Strategy pattern — a Bet parses its answer (US28)
+
+package "pools" {
+  class Bet <<Context>> {
+    + options : tuple[Outcome, ...]
+    + answer_strategy : AnswerStrategy
+    + answer_type() : AnswerType
+    + parse_answer(payload : dict) : Answer
+  }
+
+  interface AnswerStrategy <<Strategy>> {
+    + answer_type : AnswerType
+    + parse(payload : dict, bet : Bet) : Answer
+  }
+
+  class ChoiceAnswerStrategy <<ConcreteStrategy>> {
+    + parse(payload, bet) : ChoiceAnswer
+  }
+
+  class TextAnswerStrategy <<ConcreteStrategy>> {
+    + parse(payload, bet) : TextAnswer
+  }
+
+  class "answer_strategy_for(answer_type)" as Lookup <<function>>
+
+  class ChoiceAnswer {
+    + outcome_id : str
+  }
+  class TextAnswer {
+    + text : str
+  }
+
+  enum AnswerType {
+    CHOICE
+    TEXT
+  }
+
+  class SupabasePoolRepository <<Client>> {
+    + get_pool(pool_id) : Pool
+  }
+}
+
+package "picks" {
+  class PickService {
+    + save_pick(pool_id, bet_id, payload, user) : Pick
+  }
+}
+
+Bet o--> "1" AnswerStrategy : answer_strategy
+AnswerStrategy <|.. ChoiceAnswerStrategy
+AnswerStrategy <|.. TextAnswerStrategy
+AnswerStrategy --> AnswerType
+ChoiceAnswerStrategy ..> ChoiceAnswer : returns
+TextAnswerStrategy ..> TextAnswer : returns
+SupabasePoolRepository ..> Lookup : uses
+SupabasePoolRepository ..> Bet : builds with its strategy
+PickService ..> Bet : parse_answer(payload)
+
+note right of PickService
+  Shared rules stay here: user_id refused,
+  Bet in Pool, deadline, unresolved Bet,
+  one Pick per (Bet, User).
+end note
+@enduml
