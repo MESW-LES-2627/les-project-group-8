@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from shared.errors import ForbiddenError, NotFoundError, ValidationError
-from shared.validation import require_json_object, required_text
+from shared.validation import accept_only, require_json_object, required_text
 from users.models import User
 
 from .answers import CHOICE_ANSWER, Answer, AnswerStrategy, AnswerType
@@ -24,9 +24,6 @@ MAX_STATEMENT_LENGTH = 500
 MIN_OPTIONS = 2
 MAX_OPTIONS = 10
 MAX_OPTION_LENGTH = 100
-
-# Fields that belong to the Pool or to resolving, never to a new Bet.
-_NOT_BET_FIELDS = ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution")
 
 
 class BetPresentation(str, Enum):
@@ -120,6 +117,7 @@ class Bet:
         for a text Bet, after the payload is checked.
         """
         payload = require_json_object(payload)
+        accept_only(payload, "winning_outcome_id", "judgements")
         if self.answer_type == AnswerType.TEXT:
             if "winning_outcome_id" in payload:
                 raise ValidationError("Field 'winning_outcome_id' is not accepted for a text bet.")
@@ -164,10 +162,6 @@ class Pool:
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state().require_bet_creation()
-        payload = require_json_object(payload)
-        for field in _NOT_BET_FIELDS:
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
         return parse_new_bet(payload)
 
     def answer(self, bet_id: str, payload: dict) -> Answer:
@@ -197,6 +191,7 @@ class Pool:
 
 def parse_new_bet(payload) -> NewBet:
     payload = require_json_object(payload)
+    accept_only(payload, "statement", "options", "presentation", "answer_type")
     statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
     answer_type = _answer_type(payload.get("answer_type"))
     if answer_type == AnswerType.TEXT:

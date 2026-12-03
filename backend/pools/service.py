@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from shared.errors import ConflictError, NotFoundError, ValidationError
-from shared.validation import require_json_object, required_text
+from shared.validation import accept_only, require_json_object, required_text
 from users.models import User
 
 from .models import Bet, NewPool, Pool, TextResolution, UserSummary
@@ -28,14 +28,6 @@ class PoolService:
 
     def create_pool(self, payload, creator: User) -> Pool:
         """`creator` is the logged-in User; they also become the decider."""
-        payload = require_json_object(payload)
-        if "creator_id" in payload:
-            # The old way of choosing who creates a pool; refused so clients notice it is gone.
-            raise ValidationError("Field 'creator_id' is not accepted: the creator is the logged-in user.")
-        if "decider_id" in payload:
-            raise ValidationError("Field 'decider_id' is not accepted: the creator is also the decider.")
-        if any(field in payload for field in ("statement", "options", "presentation", "answer_type", "bets")):
-            raise ValidationError("Pools are created empty. Add bets separately.")
         new_pool = parse_new_pool(payload, creator=UserSummary.of(creator))
         return self._repository.create_pool(new_pool)
 
@@ -56,6 +48,8 @@ class PoolService:
 
 def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
     payload = require_json_object(payload)
+    # The creator and decider come from the token, and Bets are added separately.
+    accept_only(payload, "name", "description", "deadline")
     return NewPool(
         name=required_text(payload, "name", MAX_NAME_LENGTH),
         description=_description(payload.get("description", "")),

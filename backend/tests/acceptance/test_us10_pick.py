@@ -136,7 +136,7 @@ def test_pick_naming_its_user_is_rejected(
     # Then I get a 400 error and no pick is created
     assert response.status_code == 400
     assert response.get_json() == {
-        "error": "Field 'user_id' is not accepted: the participant is the logged-in user."
+        "error": "Field 'user_id' is not accepted."
     }
     assert pick_repo.picks == {}
 

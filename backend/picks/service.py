@@ -5,7 +5,7 @@ from dataclasses import replace
 from pools.models import Pool, TextResolution
 from pools.service import PoolService
 from shared.errors import NotFoundError, ValidationError
-from shared.validation import require_json_object
+from shared.validation import accept_only, require_json_object
 from users.models import User
 
 from .models import Pick
@@ -50,13 +50,9 @@ class PickService:
         return pick_ids
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
+        # The participant is the logged-in User, so a `user_id` is refused too.
         payload = require_json_object(payload)
-
-        if "user_id" in payload:
-            # The participant is the logged-in User; refuse an id so impersonation is obvious.
-            raise ValidationError(
-                "Field 'user_id' is not accepted: the participant is the logged-in user."
-            )
+        accept_only(payload, "outcome_id", "answer_text")
 
         try:
             pool = self._pools.get_pool(pool_id)
