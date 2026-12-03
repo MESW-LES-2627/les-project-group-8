@@ -26,7 +26,7 @@ backend/
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
-│   ├── presentation.py # Pool and Bet JSON, shared with resolutions/
+│   ├── serializers.py # Pool and Bet JSON, shared with resolutions/
 │   └── routes.py
 ├── picks/             # one participant's answer to one Bet
 │   ├── models.py
@@ -274,7 +274,7 @@ exactly that Bet's Picks. `PoolService.publish_resolution()` then writes either
 update on `bets` (`where resolved = false`, a generated column), so a Resolution
 is all-or-nothing without a transaction and a second confirmation gets 409.
 Its blueprint does not import `pools/routes.py`: `create_app()` passes it
-`pools.presentation.bet_to_json` as `serialize_bet`, so routes still depend only
+`pools.serializers.bet_to_json` as `serialize_bet`, so routes still depend only
 on their own module.
 
 ## Not done yet (on purpose)

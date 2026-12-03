@@ -12,7 +12,7 @@ from flask import Flask, jsonify
 from picks.repository import SupabasePickRepository
 from picks.routes import create_picks_blueprint
 from picks.service import PickService
-from pools.presentation import bet_to_json
+from pools.serializers import bet_to_json
 from pools.repository import SupabasePoolRepository
 from pools.routes import create_pools_blueprint
 from pools.service import PoolService
