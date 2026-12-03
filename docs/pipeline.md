@@ -29,7 +29,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
 | [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths ([PR labels](agents/pr-labels.md)) (`kind` and `area` jobs) | No |
 
-A PR into `staging` merges only once the four required checks pass and
+A PR into `staging` or `main` merges only once the four required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
 
 Backend CI, Frontend CI and E2E run on every PR but filter paths inside the
@@ -67,9 +67,8 @@ Besides the tests, CI does the following.
 ## Ruleset
 
 The [`staging and main` ruleset](https://github.com/MESW-LES-2627/les-project-group-8/rules/28493042)
-targets `staging`. It will also target `main` once the job-level filters are
-promoted to `main`. A change reaches a targeted branch only through a pull
-request that has:
+targets `staging` and `main`. A change reaches a targeted branch only through a
+pull request that has:
 
 - at least 1 approval from someone other than the PR's author;
 - the required checks `test` (Backend CI), `verify` (Frontend CI), `e2e`
