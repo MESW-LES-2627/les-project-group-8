@@ -265,11 +265,13 @@ response names each selected Pool (US32).
 `resolutions/` follows the same shape (US17, US33). It owns
 `POST /api/pools/{pool_id}/bets/{bet_id}/resolve` because resolving a free-text
 Bet needs both Bets and Picks, and `PoolService` cannot ask `PickService` about
-Picks without a cycle, since `PickService` already depends on it. `ResolutionService` asks
-`PoolService.require_resolvable_bet()` for the Decider, deadline and
-not-yet-resolved checks, validates the body by answer type, and for a free-text
-Bet asks `PickService.validate_judgements()` to confirm the map classifies
-exactly that Bet's Picks. `PoolService.publish_resolution()` then writes either
+Picks without a cycle, since `PickService` already depends on it. It holds no
+rules: `ResolutionService` loads the Pool and calls `Pool.resolve()`, which
+checks the Decider, the deadline and that the Bet is not resolved yet, then
+lets the Bet read the body by answer type. For a free-text Bet, the Bet asks for
+the ids of the Picks to judge through a function from `ResolutionService`, which
+calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
+Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
 update on `bets` (`where resolved = false`, a generated column), so a Resolution
 is all-or-nothing without a transaction and a second confirmation gets 409.
