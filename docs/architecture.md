@@ -275,9 +275,8 @@ Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
 update on `bets` (`where resolved = false`, a generated column), so a Resolution
 is all-or-nothing without a transaction and a second confirmation gets 409.
-Its blueprint does not import `pools/routes.py`: `create_app()` passes it
-`pools.serializers.bet_to_json` as `serialize_bet`, so routes still depend only
-on their own module.
+Its route returns the resolved Bet with `pools.serializers.bet_to_json`, the
+same JSON as the pool routes.
 
 ## Not done yet (on purpose)
 
