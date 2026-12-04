@@ -15,25 +15,36 @@ The person as the app knows them, with a display name; the one who creates pools
 _Avoid_: Profile, application profile, player, friend
 
 **Member**:
-A User the Pool's Creator has approved into that Pool. The Creator can remove a Member from the Pool.
+A User who belongs to a Pool and may make Picks in it. A User becomes a Member by joining the Pool, or, in an Approval-only Pool, when the Creator approves their Join request. The Creator is a Member from the start. A Member can leave, and the Creator can remove a Member; either way, the User's Picks stay.
 _Avoid_: Participant, joiner, player
 
 **Join request**:
-A User's request, made from the Pool's link, to become a Member of that Pool. The Pool's Creator approves or rejects it.
+A User's request to become a Member of an Approval-only Pool. The Pool's Creator approves or rejects it, and the User can cancel it while it is pending.
 _Avoid_: Invite, application
 
 ### Pools
 
 **Pool**:
-A container created empty, with a name, description, creator, decider and one shared deadline for its Bets. A Pool is listed or unlisted.
+A container created empty, with a name, description, creator, decider and one shared deadline for its Bets. A Pool is listed or unlisted, and may be approval-only.
 
 **Creator**:
 The User who created a Pool. The Creator approves or rejects Join requests, removes Members and is the Pool's Decider.
 _Avoid_: Organizer, owner, admin, host
 
+**Listed Pool**:
+A Pool shown in the list of Pools and in search, which anyone can read.
+
 **Unlisted Pool**:
-A Pool left off the list of Pools, so only people with its link can find it.
+A Pool left off the list of Pools and out of search. Only its Members can read it; anyone else with its link sees only enough to join.
 _Avoid_: Private pool, hidden pool
+
+**Approval-only Pool**:
+A Pool that Users join through a Join request instead of joining directly.
+_Avoid_: Private pool, invite-only pool
+
+**Closed Pool**:
+A Pool whose Picks can no longer change: its deadline has passed, or its Creator closed it. A Pool that is not closed is open.
+_Avoid_: Finished pool
 
 **Bet**:
 A statement inside a Pool with an answer type. A multiple-choice Bet has 2–10 ordered Outcomes, radio/dropdown presentation and an optional winning Outcome; a free-text Bet has no Outcomes and takes a written answer of up to 500 characters.

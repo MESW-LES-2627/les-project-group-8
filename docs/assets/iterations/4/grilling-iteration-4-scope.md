@@ -151,6 +151,8 @@ questions to start from:
   with a Pick)?
 - Does the Pool list need pagination (the 1000-row cap)?
 
+Recorded in [grilling-participation.md](grilling-participation.md).
+
 **B. Creator Pool management.** Edit and delete Pools and Bets, change the
 deadline, close picking early, a confirm step before Resolution, a cue for
 Bets still awaiting Resolution, a warning for a Pool with no Bets, an "all Bets
