@@ -11,13 +11,29 @@ The sign-in identity of a person: the email and password they log in with.
 _Avoid_: Login, credentials, auth user
 
 **User**:
-The person as the app knows them, with a display name; the one who creates pools and makes picks. Each Account has exactly one User, and each User exactly one Account. Users have no friendships or Pool memberships: any other User is just another User.
-_Avoid_: Profile, application profile, member, player, friend
+The person as the app knows them, with a display name; the one who creates pools and makes picks. Each Account has exactly one User, and each User exactly one Account. Users have no friendships: outside a Pool, any other User is just another User.
+_Avoid_: Profile, application profile, player, friend
+
+**Member**:
+A User the Pool's Creator has approved into that Pool. The Creator can remove a Member from the Pool.
+_Avoid_: Participant, joiner, player
+
+**Join request**:
+A User's request, made from the Pool's link, to become a Member of that Pool. The Pool's Creator approves or rejects it.
+_Avoid_: Invite, application
 
 ### Pools
 
 **Pool**:
-A container created empty, with a name, description, creator, decider and one shared deadline for its Bets.
+A container created empty, with a name, description, creator, decider and one shared deadline for its Bets. A Pool is listed or unlisted.
+
+**Creator**:
+The User who created a Pool. The Creator approves or rejects Join requests, removes Members and is the Pool's Decider.
+_Avoid_: Organizer, owner, admin, host
+
+**Unlisted Pool**:
+A Pool left off the list of Pools, so only people with its link can find it.
+_Avoid_: Private pool, hidden pool
 
 **Bet**:
 A statement inside a Pool with an answer type. A multiple-choice Bet has 2–10 ordered Outcomes, radio/dropdown presentation and an optional winning Outcome; a free-text Bet has no Outcomes and takes a written answer of up to 500 characters.

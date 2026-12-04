@@ -1,0 +1,9 @@
+# Scope iteration 4 and split it into grilling sessions
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), `grill-with-docs` skill (`grilling` + `domain-modeling`).
+- **Outcome:** The [grilling record](../../../assets/iterations/4/grilling-iteration-4-scope.md): iteration 4 scope, follow-up sessions A (participation), B (Creator Pool management) and C (account lifecycle), one scoreboard story, six polish Tasks and Bugs, public cuts. [`GLOSSARY.md`](../../../../GLOSSARY.md) gains Member, Join request, Creator and Unlisted Pool. [`docs/agents/issue-tracker.md`](../../../agents/issue-tracker.md) gains the story-into-Tasks split.
+- **Delegated:** A read-only subagent swept the routes, endpoints and schema for gaps; the AI asked the questions with recommended answers, edited the glossary as terms settled, and wrote the record and the tracker change.
+- **What we decided ourselves, and why:** Alef rejected one vertical-slice PR per story, from the iteration 1 experience that it blocks parallel work; stories now split into Contract, Backend, Frontend and Acceptance Tasks. Alef chose unlisted Pools with Creator-approved Join requests and removal, over derived participation. Alef asked what happens when the frontend relies on shapes the OpenAPI doesn't change, which made the Contract Task's trigger "any shape the frontend relies on", not "the OpenAPI file changes".
+- **Where it was wrong:** The AI read "personal scoreboard for pools that we won" as a new Pool-winner concept and proposed a separate session for it; Alef had misspoken, and the real gap was the existing combined record listing Pools the User never picked in (Q4, Q15 in the record).
+- **How we checked:** Code facts cite file paths at commit `1f5ddc2`; the Supabase mailer limits come from Supabase's SMTP docs.
