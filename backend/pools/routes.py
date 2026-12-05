@@ -6,7 +6,7 @@ from shared.auth import LoginGuard, ViewerGuard
 from shared.validation import accept_only, require_json_object
 from users.models import User
 
-from .listing import parse_pool_query
+from .listing import Scope, parse_pool_query
 from .serializers import (
     bet_to_json,
     join_request_to_json,
@@ -23,12 +23,23 @@ def create_pools_blueprint(
 ) -> Blueprint:
     blueprint = Blueprint("pools", __name__)
 
-    @blueprint.get("/pools")
-    @viewer_optional
-    def list_pools(viewer: User | None):
-        viewer_id = viewer.id if viewer else None
+    def _list_pools_for(viewer_id: str | None):
         items = service.list_pools(parse_pool_query(request.args), viewer_id)
         return jsonify([pool_list_item_to_json(item, viewer_id) for item in items])
+
+    @login_required
+    def _list_my_pools(current_user: User):
+        return _list_pools_for(current_user.id)
+
+    @viewer_optional
+    def _list_public_pools(viewer: User | None):
+        return _list_pools_for(viewer.id if viewer else None)
+
+    @blueprint.get("/pools")
+    def list_pools():
+        if request.args.get("scope") == Scope.MINE.value:
+            return _list_my_pools()
+        return _list_public_pools()
 
     @blueprint.get("/pools/<pool_id>")
     @viewer_optional

@@ -1,11 +1,12 @@
 """US39: See My Pools and Explore on home."""
 
+import uuid
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import create_bet, create_pool, join, sign_in
+from tests.acceptance.steps import bearer, create_bet, create_pool, join, sign_in, token_for
 
 
 @pytest.fixture
@@ -109,6 +110,20 @@ def test_my_pools_need_a_login(client, pools):
     response = client.get("/api/pools?scope=mine")
 
     assert (response.status_code, response.get_json()) == (401, {"error": "Authentication required."})
+
+
+def test_my_pools_with_no_user_for_account_is_forbidden(client, pools):
+    headers = bearer(token_for(str(uuid.uuid4())))
+
+    response = client.get("/api/pools?scope=mine", headers=headers)
+
+    assert (response.status_code, response.get_json()) == (403, {"error": "No user exists for this account."})
+
+
+def test_explore_with_no_user_for_account_returns_listed_pools(client, pools):
+    headers = bearer(token_for(str(uuid.uuid4())))
+
+    assert names(client, "scope=explore", headers) == ["Ana open", "Bruno closed", "Carla open"]
 
 
 @pytest.mark.parametrize(

@@ -48,12 +48,21 @@ class FakePoolRepository:
         self._users = users
         self.pools: list[Pool] = []
 
-    def list_pools(self, member_id: str | None = None) -> list[PoolListItem]:
+    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
         chosen = [
             pool for pool in reversed(self.pools)
             if (pool.listed if member_id is None else pool.membership_of(member_id) == MembershipStatus.MEMBER)
         ]
-        return [PoolListItem(self._with_current_names(pool), len(pool.bets)) for pool in chosen]
+        return [PoolListItem(self._list_pool(pool, viewer_id), len(pool.bets)) for pool in chosen]
+
+    def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
+        current = self._with_current_names(pool)
+        memberships = (
+            tuple(item for item in current.memberships if item.user.id == viewer_id)
+            if viewer_id is not None
+            else ()
+        )
+        return replace(current, decider=current.creator, memberships=memberships)
 
     def get_pool(self, pool_id: str) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)

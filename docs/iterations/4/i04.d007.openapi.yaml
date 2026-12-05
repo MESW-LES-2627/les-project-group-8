@@ -107,9 +107,11 @@ paths:
       summary: List the Pools on home
       description: >
         Home's list (US39), newest first. Explore, the default, holds the listed
-        Pools (US37). Mine holds the Pools the logged-in User created or is a
-        Member of, listed or not, and needs a login. Items carry no Bets, only
-        how many there are.
+        Pools (US37); the access token is optional and an Account without a User
+        is treated as logged out. Mine holds the Pools the logged-in User
+        created or is a Member of, listed or not, and needs a logged-in User
+        (401 without a token, 403 when the Account has no User). Items carry no
+        Bets, only how many there are.
       operationId: listPools
       security:
         - {}
@@ -178,6 +180,8 @@ paths:
                     error: "Query parameter 'role' needs scope 'mine'."
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
         '500':
           description: Server or database error.
           content:

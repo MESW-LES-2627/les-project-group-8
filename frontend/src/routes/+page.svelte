@@ -25,15 +25,13 @@
 	</a>
 </div>
 
-<PoolFilters query={data.query} loggedIn={data.loggedIn} />
+<PoolFilters query={data.query} loggedIn={data.hasUser} />
 
 {#if data.loadError}
 	<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">
 		Could not load pools: {data.loadError}
 	</p>
-{/if}
-
-{#if data.pools.length === 0}
+{:else if data.pools.length === 0}
 	<p class="mt-10 border border-dashed border-neutral-400 p-8 text-center text-sm text-neutral-600">
 		{data.query.scope === 'mine'
 			? 'No pools here yet. Create one, or ask to join one from Explore.'

@@ -8,7 +8,6 @@ from enum import Enum
 from shared.errors import ValidationError
 
 from .models import Pool
-from .states import PoolStatus
 
 
 class Scope(str, Enum):
@@ -51,7 +50,7 @@ class PoolQuery:
         # Closed means past the deadline (grilling Q16).
         if self.status is StatusFilter.ALL:
             return True
-        closed = pool.status(now) is not PoolStatus.OPEN
+        closed = pool.is_past_deadline(now)
         return closed == (self.status is StatusFilter.CLOSED)
 
     def _role_matches(self, pool: Pool, viewer_id: str | None) -> bool:

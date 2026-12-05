@@ -16,7 +16,10 @@ class PoolService:
         """Home's list (US39); it never holds a Pool the viewer may not read."""
         if query.scope is Scope.MINE and viewer_id is None:
             raise AuthenticationError()
-        items = self._repository.list_pools(member_id=viewer_id if query.scope is Scope.MINE else None)
+        items = self._repository.list_pools(
+            member_id=viewer_id if query.scope is Scope.MINE else None,
+            viewer_id=viewer_id,
+        )
         return [item for item in items if query.matches(item.pool, viewer_id)]
 
     def get_pool(self, pool_id) -> Pool:

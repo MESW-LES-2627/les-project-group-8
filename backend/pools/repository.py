@@ -26,13 +26,13 @@ _BET_COLUMNS = (
 
 _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
 
-_POOL_LIST_COLUMNS = (
+_POOL_LIST_BASE_COLUMNS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " decider:users!decider_id(id, name),"
-    " bets(count),"
-    f" memberships({_MEMBERSHIP_COLUMNS})"
+    " bets(count)"
 )
+
+_POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
 
 _POOL_COLUMNS = (
     "id, name, description, deadline, created_at, listed,"
@@ -47,12 +47,10 @@ class SupabasePoolRepository:
     def __init__(self, client):
         self._db = client
 
-    def list_pools(self, member_id: str | None = None) -> list[PoolListItem]:
+    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
         """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools."""
-        query = self._db.table("pools").select(_POOL_LIST_COLUMNS)
-        if member_id is None:
-            query = query.eq("listed", True)
-        else:
+        pool_ids: list[str] | None = None
+        if member_id is not None:
             pool_ids = [
                 row["pool_id"]
                 for row in self._db.table("memberships")
@@ -64,7 +62,15 @@ class SupabasePoolRepository:
             ]
             if not pool_ids:
                 return []
+
+        columns = _POOL_LIST_BASE_COLUMNS if viewer_id is None else _POOL_LIST_VIEWER_COLUMNS
+        query = self._db.table("pools").select(columns)
+        if pool_ids is None:
+            query = query.eq("listed", True)
+        else:
             query = query.in_("id", pool_ids)
+        if viewer_id is not None:
+            query = query.eq("memberships.user_id", viewer_id)
         rows = query.order("created_at", desc=True).execute().data
         return [_to_list_item(row) for row in rows]
 
@@ -196,8 +202,8 @@ def _to_pool(row: dict) -> Pool:
         name=row["name"],
         description=row["description"],
         deadline=datetime.fromisoformat(row["deadline"]),
-        creator=UserSummary(id=str(row["creator"]["id"]), name=row["creator"]["name"]),
-        decider=UserSummary(id=str(row["decider"]["id"]), name=row["decider"]["name"]),
+        creator=_to_user(row["creator"]),
+        decider=_to_user(row["decider"]),
         created_at=datetime.fromisoformat(row["created_at"]),
         bets=tuple(bets),
         listed=row["listed"],
@@ -208,15 +214,34 @@ def _to_pool(row: dict) -> Pool:
 def _to_list_item(row: dict) -> PoolListItem:
     # `bets(count)` comes back as [{"count": n}].
     counts = row.get("bets") or [{"count": 0}]
-    return PoolListItem(pool=_to_pool({**row, "bets": []}), bet_count=counts[0]["count"])
+    creator = _to_user(row["creator"])
+    pool = Pool(
+        id=str(row["id"]),
+        name=row["name"],
+        description=row["description"],
+        deadline=datetime.fromisoformat(row["deadline"]),
+        creator=creator,
+        # PoolSummary omits decider, so the list query skips joining it.
+        decider=creator,
+        created_at=datetime.fromisoformat(row["created_at"]),
+        listed=row["listed"],
+        memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
+    )
+    return PoolListItem(pool=pool, bet_count=counts[0]["count"])
 
 
 def _to_membership(row: dict) -> Membership:
+    raw_user = row.get("user")
+    user = _to_user(raw_user) if raw_user is not None else UserSummary(id=str(row["user_id"]), name="")
     return Membership(
-        user=UserSummary(id=str(row["user"]["id"]), name=row["user"]["name"]),
+        user=user,
         status=MembershipStatus(row["status"]),
         created_at=datetime.fromisoformat(row["created_at"]),
     )
+
+
+def _to_user(row: dict) -> UserSummary:
+    return UserSummary(id=str(row["id"]), name=row["name"])
 
 
 def _to_bet(row: dict) -> Bet:

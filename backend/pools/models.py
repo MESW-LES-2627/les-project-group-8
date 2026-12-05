@@ -169,9 +169,11 @@ class Pool:
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
 
+    def is_past_deadline(self, now: datetime | None = None) -> bool:
+        return (now or datetime.now(timezone.utc)) >= self.deadline
+
     def state(self, now: datetime | None = None) -> PoolState:
-        now = now or datetime.now(timezone.utc)
-        return OPEN_POOL if now < self.deadline else LOCKED_POOL
+        return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
 
     def status(self, now: datetime | None = None) -> PoolStatus:
         return self.state(now).status
