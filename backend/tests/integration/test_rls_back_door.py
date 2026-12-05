@@ -24,6 +24,19 @@ RLS_REFUSED = "42501"
 NO_SUCH_USER = "00000000-0000-0000-0000-000000000000"
 # PostgREST "table not in the schema cache": the hosted project lacks a newer migration.
 NO_SUCH_TABLE = "PGRST205"
+MEMBERSHIPS_NOT_MIGRATED = (
+    "memberships is not migrated in this project yet (backend/migrations/20261205140000_memberships.sql)"
+)
+
+
+def _read_first_membership(client):
+    """Read up to one membership's pool_id, skipping if memberships isn't migrated yet."""
+    try:
+        return client.table("memberships").select("pool_id").limit(1).execute().data
+    except APIError as err:
+        if err.code == NO_SUCH_TABLE:
+            pytest.skip(MEMBERSHIPS_NOT_MIGRATED)
+        raise
 
 
 @pytest.fixture
@@ -62,6 +75,20 @@ def test_pools_cannot_be_inserted_with_the_publishable_key(back_door):
     assert refused.value.code == RLS_REFUSED
 
 
+def test_memberships_cannot_be_read_with_the_publishable_key(back_door):
+    # Given memberships exist (checked with the secret key when it is available)
+    if SECRET_KEY and SECRET_KEY.startswith("sb_secret_"):
+        flask_side = create_client(URL, SECRET_KEY)
+        if not _read_first_membership(flask_side):
+            pytest.skip("no memberships in the database, so an empty read proves nothing")
+
+    # When I read them straight from Supabase with the publishable key
+    rows = _read_first_membership(back_door)
+
+    # Then RLS hides every row (with no policies it filters reads instead of erroring)
+    assert rows == []
+
+
 def test_memberships_cannot_be_inserted_with_the_publishable_key(back_door):
     # Given a membership naming a Pool and a User that do not exist (ADR 0011)
     row = {"pool_id": NO_SUCH_USER, "user_id": NO_SUCH_USER, "status": "member"}
@@ -70,7 +97,7 @@ def test_memberships_cannot_be_inserted_with_the_publishable_key(back_door):
     with pytest.raises(APIError) as refused:
         back_door.table("memberships").insert(row).execute()
     if refused.value.code == NO_SUCH_TABLE:
-        pytest.skip("memberships is not migrated in this project yet (backend/migrations/20261205140000_memberships.sql)")
+        pytest.skip(MEMBERSHIPS_NOT_MIGRATED)
 
     # Then RLS refuses it, so nobody can make themselves a Member without the Creator
     assert refused.value.code == RLS_REFUSED
