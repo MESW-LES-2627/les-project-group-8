@@ -398,44 +398,44 @@ so that a rejected answer can never overwrite a saved one.
 
 We applied **Strategy** ([Refactoring.Guru](https://refactoring.guru/design-patterns/strategy);
 Gamma et al., *Design Patterns*, 1994). What varies is one algorithm, "turn this
-request body into a valid answer for this Bet". It is chosen per request from
-data (`bet.answer_type`), and the steps around it are the same for every format.
-`PickService` runs the shared checks, asks the strategy for the answer type to
-validate the body, and passes the typed result to the repository. It does not
-know any format's rules.
+request body into a valid answer for this Bet", and which one applies depends
+on the Bet. So the Bet holds it: each Bet is built with the strategy for its
+answer type, and answers `parse_answer(payload)` by delegating to it.
+`Pool.answer` runs the shared checks and asks the Bet for the answer;
+`PickService` passes the typed result to the repository. Neither knows the
+formats' rules or that a strategy exists.
 
 | Strategy role | Our element | Where |
 | :- | :- | :- |
-| Strategy | `AnswerValidationStrategy`, an abstract base class (`abc.ABC`) with the abstract method `validate(payload, bet) -> Answer` | [answers.py:23](../backend/picks/answers.py) |
-| Concrete strategy | `ChoiceAnswerValidator(AnswerValidationStrategy)`: the `outcome_id` must be one of `bet.options`; `answer_text` is refused | [answers.py:31](../backend/picks/answers.py) |
-| Concrete strategy | `TextAnswerValidator(AnswerValidationStrategy)`: trim, 1–500 code points; `outcome_id` is refused | [answers.py:44](../backend/picks/answers.py) |
-| Context | `PickService`, holding a `Mapping[AnswerType, AnswerValidationStrategy]` | [service.py:16–29](../backend/picks/service.py) |
-| Context → Strategy call | `save_pick` looks up `self._validators[bet.answer_type]` and calls `validate` after the shared checks and before `create_or_replace` | [service.py:69–73](../backend/picks/service.py) |
-| Client that configures the context | `create_app` passes `default_answer_validators()` into `PickService` | [answers.py:55](../backend/picks/answers.py), [app.py:43](../backend/app.py) |
-| Data passed to the strategy | The `Bet` (its `options` and `answer_type`) | [pools/models.py:15](../backend/pools/models.py) |
-| Strategy results | `ChoiceAnswer` and `TextAnswer`, stored as `Pick.answer` | [picks/models.py:10–23](../backend/picks/models.py) |
+| Strategy | `AnswerStrategy`, an abstract base class (`abc.ABC`) with the abstract method `parse(payload, bet) -> Answer` and the `answer_type` it handles | [answers.py:51](../backend/pools/answers.py) |
+| Concrete strategy | `ChoiceAnswerStrategy(AnswerStrategy)`: the `outcome_id` must be one of `bet.options`; `answer_text` is refused | [answers.py:61](../backend/pools/answers.py) |
+| Concrete strategy | `TextAnswerStrategy(AnswerStrategy)`: trim, 1–500 code points; `outcome_id` is refused | [answers.py:76](../backend/pools/answers.py) |
+| Context | `Bet`, holding one `answer_strategy`; `Bet.answer_type` is read from it | [models.py:92–109](../backend/pools/models.py) |
+| Context → Strategy call | `Bet.parse_answer(payload)` calls `self.answer_strategy.parse(payload, self)` | [models.py:107–109](../backend/pools/models.py) |
+| Client that configures the context | The pool repository's `_to_bet` builds each Bet with `answer_strategy_for(answer_type)`; the test fake does the same | [repository.py:138–150](../backend/pools/repository.py), [answers.py:103](../backend/pools/answers.py) |
+| Caller | `Pool.answer` calls `bet.parse_answer(payload)` after the shared checks; `PickService.save_pick` saves the result with `create_or_replace` | [models.py:169–176](../backend/pools/models.py), [service.py:52–65](../backend/picks/service.py) |
+| Strategy results | `ChoiceAnswer` and `TextAnswer`, stored as `Pick.answer` | [answers.py:35–48](../backend/pools/answers.py) |
 
 ```mermaid
 classDiagram
     direction LR
-    class PickService {
-        <<Context>>
-        -_validators: Mapping~AnswerType, AnswerValidationStrategy~
-        +save_pick(pool_id, bet_id, payload, user) Pick
-    }
-    class AnswerValidationStrategy {
-        <<abstract>>
-        +validate(payload, bet) Answer
-    }
-    class ChoiceAnswerValidator {
-        +validate(payload, bet) ChoiceAnswer
-    }
-    class TextAnswerValidator {
-        +validate(payload, bet) TextAnswer
-    }
     class Bet {
-        +answer_type: AnswerType
+        <<Context>>
         +options: tuple~Outcome~
+        +answer_strategy: AnswerStrategy
+        +answer_type() AnswerType
+        +parse_answer(payload) Answer
+    }
+    class AnswerStrategy {
+        <<abstract>>
+        +answer_type: AnswerType
+        +parse(payload, bet) Answer
+    }
+    class ChoiceAnswerStrategy {
+        +parse(payload, bet) ChoiceAnswer
+    }
+    class TextAnswerStrategy {
+        +parse(payload, bet) TextAnswer
     }
     class ChoiceAnswer {
         +outcome_id: str
@@ -443,32 +443,51 @@ classDiagram
     class TextAnswer {
         +text: str
     }
-    class SupabasePickRepository {
-        +create_or_replace(bet_id, user_id, answer) Pick
+    class SupabasePoolRepository {
+        +get_pool(pool_id) Pool
     }
-    PickService o--> "1..*" AnswerValidationStrategy : selects by bet.answer_type
-    AnswerValidationStrategy <|.. ChoiceAnswerValidator
-    AnswerValidationStrategy <|.. TextAnswerValidator
-    AnswerValidationStrategy ..> Bet : reads
-    ChoiceAnswerValidator ..> ChoiceAnswer : returns
-    TextAnswerValidator ..> TextAnswer : returns
-    PickService ..> SupabasePickRepository : saves the validated answer
+    class Pool {
+        +bets: tuple~Bet~
+        +answer(bet_id, payload) Answer
+    }
+    class PickService {
+        +save_pick(pool_id, bet_id, payload, user) Pick
+    }
+    Bet o--> "1" AnswerStrategy : answer_strategy
+    AnswerStrategy <|.. ChoiceAnswerStrategy
+    AnswerStrategy <|.. TextAnswerStrategy
+    ChoiceAnswerStrategy ..> ChoiceAnswer : returns
+    TextAnswerStrategy ..> TextAnswer : returns
+    SupabasePoolRepository ..> Bet : builds with answer_strategy_for(answer_type)
+    PickService ..> Pool : answer(bet_id, payload)
+    Pool ..> Bet : parse_answer(payload)
 ```
 
-*Figure: the Strategy pattern as it appears in the `picks` module.*
-[PlantUML source](diagrams/3/answer-validation-strategy.puml)
+*Figure: the Strategy pattern as it appears in the `pools` module.*
+[PlantUML source](diagrams/3/answer-strategy.puml)
 
 Two choices follow from Python, which has no `interface` keyword. The
-Strategy is an abstract base class: `AnswerValidationStrategy` subclasses
-`abc.ABC` and marks `validate` with `@abstractmethod`. Each concrete validator
-declares that it implements the interface by subclassing it, which is the
-realization arrow in the figure. Python refuses to instantiate the interface
-itself, or any subclass that leaves `validate` unimplemented, with a
-`TypeError`. The concrete strategies inherit no behavior,
-only the contract, and `PickService` uses them through composition: it holds
-them in a mapping injected through the constructor, not through subclassing.
-The mapping, not a factory method on the Bet, also keeps `pools` from
-importing anything from `picks`.
+Strategy is an abstract base class: `AnswerStrategy` subclasses `abc.ABC` and
+marks `parse` with `@abstractmethod`. Each concrete strategy declares that it
+implements the interface by subclassing it, which is the realization arrow in
+the figure. Python refuses to instantiate the interface itself, or any
+subclass that leaves `parse` unimplemented, with a `TypeError`. The concrete
+strategies inherit no behavior, only the contract, and the Bet uses its
+strategy through composition: it holds one, given when the Bet is built,
+instead of being subclassed per answer type.
+
+The strategies keep no state, so every Bet of a type shares one instance
+(`CHOICE_ANSWER`, `TEXT_ANSWER`). A Bet's answer type is read from its
+strategy, so the two cannot disagree. A check that runs when `answers.py` is
+imported stops the app at startup if an `AnswerType` has no strategy.
+
+The first version, shipped with US28, kept the strategies in `picks`:
+`PickService` held a mapping from answer type to strategy and chose one on
+every request
+([`picks/answers.py` at `28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/answers.py)).
+That made `PickService` the Context and left the Bet as plain data;
+[§6.2](#62-data-class--pool-bet-and-leaderboardentry) explains why the strategy
+moved into the Bet.
 
 Evidence: [US28 acceptance tests](../backend/tests/acceptance/test_us28_open_ended.py),
 which go through both strategies via the HTTP API, following the team's
@@ -481,7 +500,7 @@ which go through both strategies via the HTTP API, following the team's
 - *Changes stayed local.* Adding text answers replaced five lines at the end of
   `save_pick` with four; none of its shared checks changed, and the US10, US15
   and US16 tests passed after only the stored-answer assertions were updated.
-  On the server, changing the text limit touches only `TextAnswerValidator`
+  On the server, changing the text limit touches only `TextAnswerStrategy`
   and the AC 28.4/28.5 examples. The same 500 is repeated outside the pattern,
   in the SvelteKit action, the `BetCard` hint, the migration's check and the
   OpenAPI file.
@@ -489,44 +508,240 @@ which go through both strategies via the HTTP API, following the team's
   raises. `create_or_replace` only runs with a returned answer, so a rejected
   answer never reaches the database; the AC 28.5 tests check that the saved
   answer survives.
+- *Callers ask the Bet.* No service maps answer types to strategies or knows
+  that one exists; `save_pick` makes one call to the Pool, and `Pool.answer`
+  one call to the Bet.
 - *Typed results.* The repository ([`_answer_columns`](../backend/picks/repository.py))
   and `ScoreService` match on `ChoiceAnswer`/`TextAnswer` instead of checking
   which nullable field is set.
 
 **What it cost.**
 
-- *Indirection.* `save_pick` no longer shows what a valid choice answer is: a
-  reader has to follow the mapping into `answers.py`.
-- *Two lists must agree.* `AnswerType` is defined in `pools` and the mapping in
-  `picks`. `PickService` checks at construction that every `AnswerType` has a
-  strategy, so a new enum value without one stops the app at startup instead
-  of failing on the first Pick.
-- *It only covers validation.* Bet authoring (`parse_new_bet`), the
-  repository's column mapping, JSON serialization, scoring and the Svelte
-  components still branch on the answer type. A new format still touches about
-  six places. We kept those as simple conditionals, because one polymorphic
-  "answer format" class handling validation, storage, serialization and scoring
-  would tie `pools`, `picks` and `scores` to a single hierarchy.
+- *Indirection.* Neither `save_pick` nor `Pool.answer` shows what a valid
+  choice answer is: a reader has to follow `Bet.parse_answer` into `answers.py`.
+- *The answer types live in `pools`.* `ChoiceAnswer` and `TextAnswer` are what
+  a Pick stores, but `picks` imports them from `pools`, because the Bet that
+  builds them lives there.
+- *Whoever builds a Bet must choose its strategy.* The repository and the test
+  fake each call `answer_strategy_for`. A new place that builds Bets and
+  forgets it gets the choice strategy, the field's default.
+- *It only covers parsing.* Bet authoring (`parse_new_bet`), the repository's
+  column mapping, JSON serialization, scoring and the Svelte components still
+  branch on the answer type. A new format still touches about six places. We
+  kept those as simple conditionals, because one polymorphic "answer format"
+  class handling parsing, storage, serialization and scoring would tie
+  `pools`, `picks` and `scores` to a single hierarchy.
 - *Marginal with two formats.* A dict of two functions would behave the same.
   The class form pays off mainly by naming the contract and making each
   format's rules one place to read; it does not yet pay off in volume.
 
 **Alternatives we considered.**
 
-| | Strategy (chosen) | `if/elif` on `answer_type` in `save_pick` | Polymorphic `Bet` subclasses (`TextBet.validate_answer`) |
-| :- | :- | :- | :- |
-| Adding a format | New class and mapping entry; `save_pick` unchanged | Edit `save_pick`, next to the identity and deadline rules | New `Bet` subclass in `pools` |
-| Changing the server's text limit | `TextAnswerValidator` only | Inside `save_pick` | Inside `pools` |
-| Module dependencies | `picks` → `pools` (unchanged) | Unchanged | `pools` would need `picks`' answer types: a `pools` ↔ `picks` cycle |
-| Reading the flow | Two files | One method | Two modules |
-| Size today | 1 abstract class, 2 classes, 1 mapping | About 15 lines added to `save_pick` | Bet hierarchy and repository mapping per subclass |
+| | Strategy held by the Bet (chosen) | Strategy chosen by `PickService` (first version) | `if/elif` on `answer_type` in `save_pick` | `Bet` subclasses (`ChoiceBet`, `TextBet`) |
+| :- | :- | :- | :- | :- |
+| Adding a format | New class and `_STRATEGIES` entry; no caller changes | New class and mapping entry; `save_pick` unchanged | Edit `save_pick`, next to the identity and deadline rules | New subclass; every place that builds Bets picks the class |
+| Changing the server's text limit | `TextAnswerStrategy` only | The text strategy only | Inside `save_pick` | Inside `TextBet` |
+| Who knows which rule applies | The Bet | `PickService` | `PickService` | The Bet's class |
+| Answer types live in | `pools` | `picks` | `picks` | `pools` |
+| Size today | 1 abstract class, 2 classes, 1 lookup | The same, plus a mapping injected into `PickService` | About 15 lines added to `save_pick` | A Bet hierarchy |
 
-The `if/elif` version is the credible competitor. It is simpler to read and
-would have been enough for US28 alone. We rejected it because every future
-format or rule change would edit the method that enforces identity and the
-deadline, which are the rules with the most acceptance tests behind them, and
-because the field-exclusion rules for each format would sit side by side in one
-method. Polymorphic Bets were rejected because validating a Pick is the `picks`
-module's job, and moving it into `Bet` would reverse the dependency between the
-modules. Separate submission services per format were ruled out in Scenario 2:
-they would duplicate the shared rules.
+The first version is the one we shipped with US28. It kept `save_pick` free of
+format rules, but `PickService` had to know that Bets come with strategies and
+pick the right one on every request, while the Bet stayed plain data. Holding
+the strategy in the Bet keeps the same classes and moves only the choice, to
+the place that builds the Bet.
+
+The `if/elif` version is simpler to read and would have been enough for US28
+alone. We rejected it because every future format or rule change would edit
+the method that enforces identity and the deadline, which are the rules with
+the most acceptance tests behind them, and because the field-exclusion rules
+for each format would sit side by side in one method.
+
+`Bet` subclasses would also put the rule in the Bet. We kept composition
+because the answer format is one behavior among the Bet's: subclassing for it
+turns one frozen dataclass into a hierarchy, and a second behavior that varies
+independently would multiply the subclasses. A strategy is one field. Separate
+submission services per format were ruled out in Scenario 2: they would
+duplicate the shared rules.
+
+### 6. Code smells and refactorings
+
+Smells and refactorings use the names in Fowler's *Refactoring* (2nd ed., 2018),
+as listed in the [Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
+Evidence links point to commit
+[`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
+on `staging`, so they keep showing the smell after it is fixed.
+
+| | Smell | Where | Refactoring | Status |
+| :- | :- | :- | :- | :- |
+| 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
+| 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
+| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Not implemented |
+
+#### 6.1. Comments — the deadline rule on `list_all_picks`
+
+##### Location and evidence
+
+[`PickService.list_all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L41-L55)
+is public and returns every User's Picks in a Pool, whatever the deadline.
+Its first line is a comment
+([line 42](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L42)):
+it ignores the deadline, so no route may return it while the Pool is open
+(US16). Nothing in the method checks this. Three endpoints reach it, and each
+caller checks the deadline itself first:
+
+| Endpoint | Caller that checks | Then calls |
+| :- | :- | :- |
+| `GET /pools/{id}/picks` | [`PickService.list_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L32-L39) (`picks_are_public`) | `list_all_picks` |
+| `GET /pools/{id}/leaderboard` | [`ScoreService.get_leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/scores/service.py#L21-L22) (`picks_are_public`) | `_records_in` → `list_all_picks` |
+| `GET /users/{id}/record` | [`ScoreService._selected_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/scores/service.py#L58-L62) (409 if a Pool is open) | `_records_in` → `list_all_picks` |
+
+This is the [Comments](https://refactoring.guru/smells/comments) smell: the
+comment states a rule the code needs but does not enforce.
+
+##### Design consequences
+
+Three callers each check the deadline themselves before calling it, and the
+method trusts them. The only thing telling a fourth caller to do the same is the
+comment at `picks/service.py:42`. The rule it protects is US16, that nobody sees
+another User's Picks before the deadline, which is the most sensitive rule in
+the app. A new endpoint that lists Picks, such as an export, would leak them if
+its author missed the comment, and no existing test would fail: the US16 tests
+only go through the three endpoints above. The method is public on purpose,
+because `scores` needs every Pick to count wins and losses, so making it private
+is not an option.
+
+##### Possible refactoring
+
+[Rename Method](https://refactoring.guru/rename-method), for example to
+`picks_after_deadline`, so the name carries the rule at every call site instead
+of a comment that only someone reading the method sees.
+
+The Data Class refactoring in [§6.2](#62-data-class--pool-bet-and-leaderboardentry)
+then moves the rule into the Pool, with the other State checks. A method such
+as `Pool.reveal(picks)` returns the Picks once the deadline has passed and
+raises before it, so the Pool enforces the rule instead of trusting each caller,
+and the comment goes. The callers stop reading `pool.state()` and only decide
+what an open Pool means for them, by handling that error: own Picks, an empty
+list or 409.
+
+##### Implementation status
+
+Implemented. The method is now `picks_after_deadline`, and it returns
+`pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before the deadline
+and the comment is gone. The callers catch that error instead of reading
+`picks_are_public`, which the Pool's States no longer have.
+
+#### 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
+
+##### Location and evidence
+
+[`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L88-L101)
+and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L104-L123)
+are [Data Classes](https://refactoring.guru/smells/data-class): fields, a state
+lookup and `find_bet`. The [architecture](architecture.md#modules) describes
+models as "plain dataclasses" on purpose. Every decision about them is made by
+services that read their fields, which is Feature Envy on the other side:
+
+- [`PoolService.create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/service.py#L46-L55)
+  compares `pool.creator.id` and calls `pool.state().require_bet_creation()`.
+- [`PoolService.require_resolvable_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/service.py#L57-L67)
+  calls `pool.find_bet`, compares `pool.decider.id` and calls two state guards.
+- [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L63-L88)
+  calls `pool.find_bet`, two state guards and the strategy for `bet.answer_type`.
+- [`ScoreService.get_leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/scores/service.py#L19-L33)
+  ranks [`LeaderboardEntry`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/scores/models.py#L6-L12)
+  objects whose `rank` starts at 0 and is set from outside, after sorting.
+
+##### Design consequences
+
+A Pool's rules exist only as sequences of calls in services. "Only the decider
+resolves, only after the deadline, only once" is checked by
+`require_resolvable_bet`, but `publish_resolution` is a separate public method
+on the same service. `ResolutionService` must remember to call the first before
+the second, and nothing in `Pool` or `Bet` stops a new use case from skipping
+it. To learn what a Pool allows, a reader has to read four services.
+
+The patterns leak as well. Eight call sites in three services know that a Pool
+or a Bet has a State object (`pool.state().require_pick()` and similar), and `PickService`
+knows that a Bet has a Strategy. A caller should only have to ask the Pool to
+do something.
+
+##### Possible refactoring
+
+1. [Extract Method](https://refactoring.guru/extract-method) on each guard block
+   in the services, then [Move Method](https://refactoring.guru/move-method)
+   onto the aggregate: `Pool.add_bet(new_bet, by)`, `Pool.answer(bet_id, raw)`
+   and `Pool.resolve(bet_id, raw, by, pick_ids)`, plus `Pool.reveal(picks)`,
+   which takes over the deadline check of
+   [§6.1](#61-comments--the-deadline-rule-on-list_all_picks). Each checks the
+   State itself and delegates to the Bet. The Bet holds the answer strategy of
+   [§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type),
+   chosen once when the repository builds it, instead of `PickService`
+   choosing it on every call. The objects stay immutable: the methods return
+   what the repository saves.
+2. Move Method for the counting and ranking in `ScoreService` into the scores
+   models, so a Leaderboard is built already ranked.
+
+Expected result: services load, call one domain method and save; no caller
+mentions a State or a Strategy. Risks: when a request breaks several rules,
+the order of the checks decides between 400, 403 and 409, so it must not
+change. Resolving a text Bet needs that Bet's Pick ids from `picks`, so the
+service fetches them before calling `Pool.resolve`; checking that the response
+was not truncated stays in `PickService`. For the Bet to build answers,
+`ChoiceAnswer` and `TextAnswer` move from `picks` to `pools`, which avoids a
+`pools` ↔ `picks` cycle but changes the module argument in §5.1. The acceptance
+tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
+`tests/fakes.py` builds Bets differently.
+
+##### Implementation status
+
+Implemented, as a series of pull requests. The Bet holds its answer
+strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
+`Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
+no service calls a State guard, and `Pool.reveal` guards every User's Picks
+([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). The scores models
+count a Pool's Scores and build its Leaderboard already ranked, so a
+`LeaderboardEntry` gets its rank when it is created.
+
+#### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
+
+##### Location and evidence
+
+Two helpers exist twice, byte for byte ([Duplicate Code](https://refactoring.guru/smells/duplicate-code)):
+
+- `_utc_iso`, which writes every timestamp in the API, in
+  [`pools/presentation.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/presentation.py#L50-L51)
+  and [`picks/routes.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/routes.py#L48-L49).
+- `_is_uuid`, which turns a malformed id into a 404, in
+  [`pools/service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/service.py#L162-L167)
+  and [`users/service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/users/service.py#L38-L43).
+
+##### Design consequences
+
+The timestamp format is part of the API: every timestamp is UTC and ends in `Z`.
+The tests pin it for Pools only
+([`test_us2_create_pool.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/tests/acceptance/test_us2_create_pool.py#L181));
+the Pick test accepts either form
+([`test_us10_pick.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/tests/acceptance/test_us10_pick.py#L58)).
+If one copy changed, Pools and Picks would disagree and no test would fail.
+
+Without `_is_uuid`, PostgREST rejects a malformed id and the generic handler
+answers 500 instead of 404. Every new lookup by id has to remember to copy it.
+
+Both functions are short and have not changed so far, so this is the least
+costly smell here. It is listed because the format is a contract the frontend
+relies on, and its owner today is whichever copy changes first.
+
+##### Possible refactoring
+
+[Extract Method](https://refactoring.guru/extract-method) into `shared/`:
+`is_uuid` next to the other input checks in `shared/validation.py`, and
+`utc_iso` in a new `shared/json.py`. Both modules import them. `shared/` still
+depends on no module, as [rule 3](architecture.md#dependency-rules) requires.
+The risk is close to none. The strings must stay the same, which the US2
+deadline assertion and the malformed-id cases in the US18 tests check.
+
+##### Implementation status
+
+Not implemented.

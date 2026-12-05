@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request
 from shared.auth import LoginGuard
 from users.models import User
 
-from .presentation import bet_to_json, pool_to_json
+from .serializers import bet_to_json, pool_to_json
 from .service import PoolService
 
 

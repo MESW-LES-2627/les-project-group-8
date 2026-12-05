@@ -26,7 +26,7 @@ backend/
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
-│   ├── presentation.py # Pool and Bet JSON, shared with resolutions/
+│   ├── serializers.py # Pool and Bet JSON, shared with resolutions/
 │   └── routes.py
 ├── picks/             # one participant's answer to one Bet
 │   ├── models.py
@@ -45,9 +45,9 @@ backend/
 | File | Responsibility | Knows about |
 | :--- | :--- | :--- |
 | `routes.py` | HTTP only: read the request, call the service, turn the result into JSON | Flask, its own service and models; `users.models.User` as the guard's `current_user` |
-| `service.py` | Business rules: validation, defaults (decider = creator), talking to other modules | its own repository, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
+| `service.py` | Use cases: load from the repository, call the models, save the result; checks that need another module's data | its own repository, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
 | `repository.py` | Database access with `supabase-py`. Rows are turned into dataclasses by hand | Supabase, its own models |
-| `models.py` | Plain dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...), plus rules that only need the data itself (`Pool.status()`) | Python standard library |
+| `models.py` | Dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...) and the rules that need only their data: in `pools`, parsing a new Pool or Bet, and `Pool.add_bet`, `Pool.answer` and `Pool.resolve` | Python standard library, `shared` errors and validation, `users.models.User` |
 
 ```mermaid
 flowchart LR
@@ -78,10 +78,10 @@ flowchart LR
   App -.builds.-> PKR
   App -.builds.-> RR
   App -.builds.-> SR
-  RS -->|"require_resolvable_bet(), publish_resolution()"| PS
-  RS -->|"validate_judgements()"| PKS
+  RS -->|"get_pool(), publish_resolution()"| PS
+  RS -->|"pick_ids_to_judge()"| PKS
   SS -->|"get_pool()"| PS
-  SS -->|"list_all_picks(pool)"| PKS
+  SS -->|"picks_after_deadline(pool)"| PKS
   SS -->|"get_user()"| US
   PKS -->|"get_pool()"| PS
   URepo --> Supabase[(Supabase Postgres)]
@@ -110,7 +110,7 @@ sequenceDiagram
   Client->>Routes: POST /api/pools {name, ...} (Authorization: Bearer token)
   Note over Routes: @login_required yields current_user (or 401/403, see "Who is calling")
   Routes->>Service: create_pool(payload, creator=current_user)
-  Service->>Service: refuse a creator_id (400); parse_new_pool() validates fields -> NewPool, creator = decider = current_user
+  Service->>Service: parse_new_pool() refuses other fields (400) and validates the rest -> NewPool, creator = decider = current_user
   Service->>Repo: create_pool(new_pool)
   Repo->>DB: insert empty pool, select pool
   DB-->>Repo: row
@@ -251,10 +251,13 @@ so a client cannot impersonate another User by changing an id.
 `picks/` and `scores/` are worked examples of these four steps. `scores/` has no
 table of its own, so it has no repository or fake: `ScoreService` reads the Pool
 through `PoolService`, the User through `UserService.get_user()` and every Pick
-through `PickService.list_all_picks()`. That internal operation ignores the
-deadline and has no route exposing raw Picks; the authenticated Pick route
-instead uses the visibility-aware `list_picks()` (US16). The public leaderboard
-is empty while the Pool is OPEN (AC 31.6). After the deadline, it includes Users
+through `PickService.picks_after_deadline()`, which returns them through
+`Pool.reveal()`: before the deadline the Pool raises `PicksNotRevealed`, so no
+caller can read another User's Picks early (US16). The authenticated Pick route
+uses `list_picks()`, which falls back to the caller's own Picks. The public leaderboard
+is empty while the Pool is OPEN (AC 31.6). `ScoreService` only loads; the
+counting and ranking live in `scores/models.py`. After the deadline, the
+leaderboard includes Users
 with Picks and counts wins and losses only on Bets with a Resolution. It
 orders by wins descending and losses ascending, sharing competition ranks for
 equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
@@ -265,17 +268,18 @@ response names each selected Pool (US32).
 `resolutions/` follows the same shape (US17, US33). It owns
 `POST /api/pools/{pool_id}/bets/{bet_id}/resolve` because resolving a free-text
 Bet needs both Bets and Picks, and `PoolService` cannot ask `PickService` about
-Picks without a cycle, since `PickService` already depends on it. `ResolutionService` asks
-`PoolService.require_resolvable_bet()` for the Decider, deadline and
-not-yet-resolved checks, validates the body by answer type, and for a free-text
-Bet asks `PickService.validate_judgements()` to confirm the map classifies
-exactly that Bet's Picks. `PoolService.publish_resolution()` then writes either
+Picks without a cycle, since `PickService` already depends on it. It holds no
+rules: `ResolutionService` loads the Pool and calls `Pool.resolve()`, which
+checks the Decider, the deadline and that the Bet is not resolved yet, then
+lets the Bet read the body by answer type. For a free-text Bet, the Bet asks for
+the ids of the Picks to judge through a function from `ResolutionService`, which
+calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
+Picks. `PoolService.publish_resolution()` then writes either
 `winning_outcome_id` or the whole `text_judgements` map in one conditional
 update on `bets` (`where resolved = false`, a generated column), so a Resolution
 is all-or-nothing without a transaction and a second confirmation gets 409.
-Its blueprint does not import `pools/routes.py`: `create_app()` passes it
-`pools.presentation.bet_to_json` as `serialize_bet`, so routes still depend only
-on their own module.
+Its route returns the resolved Bet with `pools.serializers.bet_to_json`, the
+same JSON as the pool routes.
 
 ## Not done yet (on purpose)
 

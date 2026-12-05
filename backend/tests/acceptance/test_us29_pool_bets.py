@@ -95,7 +95,7 @@ def test_pool_creation_refuses_embedded_bet_fields(
     )
 
     assert response.status_code == 400
-    assert response.get_json() == {"error": "Pools are created empty. Add bets separately."}
+    assert response.get_json() == {"error": f"Field '{field}' is not accepted."}
     assert pool_repo.pools == []
 
 
@@ -193,7 +193,7 @@ def test_bets_cannot_override_pool_metadata_or_set_a_winner(
 
     assert response.status_code == 400
     assert response.get_json() == {
-        "error": f"Field '{field}' is not accepted when adding a bet."
+        "error": f"Field '{field}' is not accepted."
     }
     assert pool_repo.get_pool(pool["id"]).bets == ()
 

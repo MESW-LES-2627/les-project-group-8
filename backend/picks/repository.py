@@ -2,9 +2,10 @@
 
 from datetime import datetime
 
+from pools.answers import Answer, ChoiceAnswer, TextAnswer
 from users.models import User
 
-from .models import Answer, ChoiceAnswer, Pick, TextAnswer
+from .models import Pick
 
 _PICK_COLUMNS = "id, bet_id, user_id, outcome_id, answer_text, created_at, user:users!user_id(id, name)"
 

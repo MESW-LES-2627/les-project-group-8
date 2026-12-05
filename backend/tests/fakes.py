@@ -4,7 +4,8 @@ import uuid
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from picks.models import Answer, Pick, TextAnswer
+from picks.models import Pick
+from pools.answers import Answer, TextAnswer, answer_strategy_for
 from pools.models import (
     Bet,
     ChoiceResolution,
@@ -94,7 +95,7 @@ class FakePoolRepository:
             ),
             created_at=datetime.now(timezone.utc),
             presentation=new_bet.presentation,
-            answer_type=new_bet.answer_type,
+            answer_strategy=answer_strategy_for(new_bet.answer_type),
         )
         for index, pool in enumerate(self.pools):
             if pool.id == pool_id:

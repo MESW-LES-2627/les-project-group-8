@@ -1,45 +1,37 @@
 """Business rules for picks."""
 
 from dataclasses import replace
-from typing import Mapping
 
-from pools.models import AnswerType, Pool, TextResolution
+from pools.models import Pool, TextResolution
 from pools.service import PoolService
+from pools.states import PicksNotRevealed
 from shared.errors import NotFoundError, ValidationError
-from shared.validation import require_json_object
+from shared.validation import accept_only, require_json_object
 from users.models import User
 
-from .answers import AnswerValidationStrategy
 from .models import Pick
 
 
 class PickService:
-    def __init__(
-        self,
-        repository,
-        pools: PoolService,
-        validators: Mapping[AnswerType, AnswerValidationStrategy],
-    ):
-        missing = set(AnswerType) - set(validators)
-        if missing:
-            # Fail at startup rather than on the first Pick for that answer type.
-            raise ValueError(f"No answer validator for {sorted(t.value for t in missing)}.")
+    def __init__(self, repository, pools: PoolService):
         self._repository = repository
         self._pools = pools
-        # One strategy per answer type; see picks/answers.py.
-        self._validators = validators
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
+        """Every User's Picks after the deadline; before it, only `user`'s own."""
         pool = self._pools.get_pool(pool_id)
-        if not pool.bets:
-            return []
-        bet_ids = tuple(bet.id for bet in pool.bets)
-        if pool.state().picks_are_public:
-            return self.list_all_picks(pool)
-        return self._repository.list_user_picks(bet_ids, user.id)
+        try:
+            return self.picks_after_deadline(pool)
+        except PicksNotRevealed:
+            if not pool.bets:
+                return []
+            return self._repository.list_user_picks(tuple(bet.id for bet in pool.bets), user.id)
 
-    def list_all_picks(self, pool: Pool) -> list[Pick]:
-        # Ignores the deadline, so no route may return it while the Pool is open (US16).
+    def picks_after_deadline(self, pool: Pool) -> list[Pick]:
+        """Every User's Picks in `pool`. Raises PicksNotRevealed before its deadline."""
+        return pool.reveal(lambda: self._all_picks(pool))
+
+    def _all_picks(self, pool: Pool) -> list[Pick]:
         if not pool.bets:
             return []
         picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
@@ -54,35 +46,25 @@ class PickService:
             for pick in picks
         ]
 
-    def validate_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
+    def pick_ids_to_judge(self, bet_id: str) -> set[str]:
+        """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
         pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
         # A capped PostgREST response must not make a partial judgement look complete.
-        if total != len(pick_ids) or judgements.keys() != pick_ids:
+        if total != len(pick_ids):
             raise ValidationError("Classify every answer to this bet.")
+        return pick_ids
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
+        # The participant is the logged-in User, so a `user_id` is refused too.
         payload = require_json_object(payload)
-
-        if "user_id" in payload:
-            # The participant is the logged-in User; refuse an id so impersonation is obvious.
-            raise ValidationError(
-                "Field 'user_id' is not accepted: the participant is the logged-in user."
-            )
+        accept_only(payload, "outcome_id", "answer_text")
 
         try:
             pool = self._pools.get_pool(pool_id)
         except NotFoundError:
             raise ValidationError("Field 'pool_id' must be the id of an existing pool.")
 
-        bet = pool.find_bet(str(bet_id))
-        if bet is None:
-            raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
-
-        pool.state().require_pick()
-        bet.state.require_pick()
-
-        validator = self._validators[bet.answer_type]
+        bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = validator.validate(payload, bet)
-
-        return self._repository.create_or_replace(bet.id, user.id, answer)
+        answer = pool.answer(bet_id, payload)
+        return self._repository.create_or_replace(bet_id, user.id, answer)

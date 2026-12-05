@@ -2,8 +2,8 @@
 
 from datetime import datetime
 
+from .answers import AnswerType, answer_strategy_for
 from .models import (
-    AnswerType,
     Bet,
     BetPresentation,
     ChoiceResolution,
@@ -145,7 +145,7 @@ def _to_bet(row: dict) -> Bet:
         options=tuple(Outcome(id=str(option["id"]), label=option["label"]) for option in options),
         created_at=datetime.fromisoformat(row["created_at"]),
         presentation=BetPresentation(row["presentation"]),
-        answer_type=answer_type,
+        answer_strategy=answer_strategy_for(answer_type),
         resolution=_to_resolution(row, answer_type),
     )
 

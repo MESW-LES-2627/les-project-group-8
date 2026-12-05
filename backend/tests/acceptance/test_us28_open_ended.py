@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from picks.models import ChoiceAnswer, TextAnswer
+from pools.answers import ChoiceAnswer, TextAnswer
 from tests.acceptance.steps import bearer, create_bet, create_pool, sign_in, token_for
 
 

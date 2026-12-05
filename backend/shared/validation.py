@@ -9,6 +9,13 @@ def require_json_object(payload) -> dict:
     return payload
 
 
+def accept_only(payload: dict, *fields: str) -> None:
+    """Refuse any field the endpoint does not read, so a client never thinks it was used."""
+    for field in payload:
+        if field not in fields:
+            raise ValidationError(f"Field '{field}' is not accepted.")
+
+
 def required_text(payload: dict, field: str, max_length: int) -> str:
     value = payload.get(field)
     if not isinstance(value, str) or not value.strip():

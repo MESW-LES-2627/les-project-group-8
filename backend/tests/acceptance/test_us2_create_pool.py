@@ -156,7 +156,7 @@ def test_pool_naming_its_creator_is_rejected(
     # Then I get a 400 error and no pool is created
     assert response.status_code == 400
     assert response.get_json() == {
-        "error": "Field 'creator_id' is not accepted: the creator is the logged-in user."
+        "error": "Field 'creator_id' is not accepted."
     }
     assert pool_repo.pools == []
 
