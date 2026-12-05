@@ -2,14 +2,17 @@
 	import { enhance } from '$app/forms';
 	import type { UserSummary } from '#lib/types.ts';
 
-	// The Creator's Members panel (US38): Remove anyone but the Creator, keeping their Picks by default.
+	// The Pool's Members for every reader (US38); the Creator can Remove anyone but themselves,
+	// keeping their Picks by default.
 	let {
 		members,
 		creatorId,
+		canManage = false,
 		form = null
 	}: {
 		members: UserSummary[];
 		creatorId: string;
+		canManage?: boolean;
 		form?: { action?: string; error?: string } | null;
 	} = $props();
 
@@ -29,7 +32,7 @@
 </script>
 
 <section aria-labelledby="members-heading">
-	<h2 id="members-heading" class="text-xl font-bold">Members</h2>
+	<h2 id="members-heading" class="text-xl font-bold">Current members</h2>
 	{#if error}
 		<p role="alert" class="mt-3 border border-black bg-black px-3 py-2 text-sm text-white">{error}</p>
 	{/if}
@@ -40,7 +43,7 @@
 					<span class="min-w-0 flex-1 basis-40 text-sm font-bold wrap-anywhere">
 						{member.name}{#if member.id === creatorId}{' '}<span class="font-normal text-neutral-500">(creator)</span>{/if}
 					</span>
-					{#if member.id !== creatorId && confirming !== member.id}
+					{#if canManage && member.id !== creatorId && confirming !== member.id}
 						<button
 							type="button"
 							class={buttonClass}

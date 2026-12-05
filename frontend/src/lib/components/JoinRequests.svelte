@@ -4,7 +4,7 @@
 	import { formatDeadline } from '#lib/format.ts';
 	import type { JoinRequest, PoolStatus } from '#lib/types.ts';
 
-	// The Join requests panel on the Creator's Manage members page (US35): Approve before the deadline, Reject at any time.
+	// The Join requests panel the Creator sees on the Members page (US35): Approve before the deadline, Reject at any time.
 	let {
 		requests,
 		poolStatus,

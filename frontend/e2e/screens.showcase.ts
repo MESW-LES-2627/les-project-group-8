@@ -97,8 +97,8 @@ test('every screen', async ({ page, browser }) => {
 	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
-	// Skipped against the base app, which has no Manage members page yet.
-	const manage = page.getByRole('link', { name: /^Manage members/ });
+	// Skipped against the base app, which has no Members page yet.
+	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
 	if (await manage.count()) {
 		await manage.click();
 		await page.waitForURL(`${open}/members`);

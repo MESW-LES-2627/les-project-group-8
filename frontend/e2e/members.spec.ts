@@ -14,10 +14,10 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-/** The Creator's Manage members page, through the user-plus icon. */
+/** The Members page, through the user-plus icon. */
 async function manage(page: Page, path: string): Promise<void> {
 	await open(page, path);
-	await page.getByRole('link', { name: /^Manage members/ }).click();
+	await page.getByRole('link', { name: /^Members/ }).click();
 	await page.waitForURL(`${path}/members`);
 	await waitForHydration(page);
 }
@@ -43,14 +43,13 @@ async function anaAndBen(browser: Browser) {
 	return { ana, ben, path };
 }
 
-test('38.1 anyone who reads the Pool sees its Members', async ({ browser }) => {
+test('38.1 anyone who reads the Pool sees its Members, without the Creator\'s controls', async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
-	await open(ben.page, path);
-	await ben.page.getByText('2 members').click();
-	await expect(ben.page.getByRole('list', { name: 'Members' }).getByRole('listitem')).toHaveText([
-		`${ana.name} (creator)`,
-		ben.name
-	]);
+	await manage(ben.page, path);
+	const members = ben.page.getByRole('region', { name: 'Current members' });
+	await expect(members.getByRole('listitem')).toHaveText([`${ana.name} (creator)`, ben.name]);
+	await expect(members.getByRole('button')).toHaveCount(0);
+	await expect(ben.page.getByRole('region', { name: 'Former Members with Picks' })).toHaveCount(0);
 });
 
 test('38.2, 38.6 removing keeps the Picks by default, and the former Member is tagged', async ({ browser }) => {

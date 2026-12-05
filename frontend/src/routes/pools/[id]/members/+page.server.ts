@@ -15,21 +15,16 @@ import { endSession } from '#lib/server/session.ts';
 import { readField } from '#lib/form.ts';
 import type { FormerMember, JoinRequest, Pool, PoolView } from '#lib/types.ts';
 
-/** The Creator's Manage members page (US35, US38): only the Creator gets past the 403. */
-export async function load({ params, locals, cookies, url }) {
-	if (!locals.session) {
-		redirect(303, loginPath(url));
-	}
-	const token = locals.session.access_token;
+/**
+ * The Members page (US38): every reader of the Pool sees its Members; its Creator also manages
+ * Join requests, removals and former Members' Picks (US35). A non-Member of an unlisted Pool is
+ * sent back to its join page.
+ */
+export async function load({ params, locals, cookies, url, parent }) {
+	const token = locals.session?.access_token;
 	let view: PoolView;
-	let joinRequests: JoinRequest[];
-	let formerMembers: FormerMember[];
 	try {
-		[view, joinRequests, formerMembers] = await Promise.all([
-			getPool(params.id, token),
-			listJoinRequests(params.id, token),
-			listFormerMembers(params.id, token)
-		]);
+		view = await getPool(params.id, token);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 401) {
 			await endSession(locals, cookies);
@@ -38,21 +33,35 @@ export async function load({ params, locals, cookies, url }) {
 		if (err instanceof ApiError && err.status === 404) {
 			error(404, 'Pool not found');
 		}
-		// Not the Creator (or no User): the Pool page explains what this viewer can do.
-		if (err instanceof ApiError && err.status === 403) {
-			redirect(303, `/pools/${params.id}`);
-		}
-		return {
-			pool: null,
-			joinRequests: [] as JoinRequest[],
-			formerMembers: [] as FormerMember[],
-			loadError: err instanceof Error ? err.message : 'Could not load the members.'
-		};
+		return { ...nothingToManage, pool: null, loadError: err instanceof Error ? err.message : 'Could not load the members.' };
 	}
-	// The Creator is always a Member, so they read the whole Pool.
-	const pool = view as Pool;
-	return { pool, joinRequests, formerMembers, loadError: null };
+	if (view.view === 'preview') {
+		redirect(303, `/pools/${params.id}`);
+	}
+	const pool: Pool = view;
+
+	const { user } = await parent();
+	if (!token || user?.id !== pool.creator.id) {
+		return { ...nothingToManage, pool, loadError: null };
+	}
+	try {
+		const [joinRequests, formerMembers] = await Promise.all([
+			listJoinRequests(params.id, token),
+			listFormerMembers(params.id, token)
+		]);
+		return { pool, isCreator: true, joinRequests, formerMembers, manageError: null, loadError: null };
+	} catch (err) {
+		const manageError = err instanceof Error ? err.message : 'Could not load join requests and former members.';
+		return { ...nothingToManage, pool, isCreator: true, manageError, loadError: null };
+	}
 }
+
+const nothingToManage = {
+	isCreator: false,
+	joinRequests: [] as JoinRequest[],
+	formerMembers: [] as FormerMember[],
+	manageError: null as string | null
+};
 
 /** The User a Creator acts on, from the form's hidden field. */
 async function requester(request: Request): Promise<string> {

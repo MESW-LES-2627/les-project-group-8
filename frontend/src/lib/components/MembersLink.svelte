@@ -1,15 +1,15 @@
 <script lang="ts">
-	// The Creator's way to the Manage members page (US35), with a badge for pending Join requests.
+	// Every reader's way to the Members page (US38); the Creator's badge counts pending Join requests (US35).
 	let { poolId, pending = 0 }: { poolId: string; pending?: number } = $props();
 	const label = $derived(
-		pending === 0 ? 'Manage members' : `Manage members, ${pending} pending join request${pending === 1 ? '' : 's'}`
+		pending === 0 ? 'Members' : `Members, ${pending} pending join request${pending === 1 ? '' : 's'}`
 	);
 </script>
 
 <a
 	href={`/pools/${poolId}/members`}
 	aria-label={label}
-	title="Manage members"
+	title="Members"
 	class="relative inline-flex h-8 w-8 items-center justify-center border border-black hover:bg-black hover:text-white"
 >
 	<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">

@@ -20,16 +20,14 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-/** The Creator's Manage members page, through the user-plus icon on the Pool page. */
+/** The Members page, through the user-plus icon on the Pool page; the Creator's shows pending requests. */
 async function manage(page: Page, path: string, pending: number): Promise<void> {
 	await open(page, path);
-	const name = pending
-		? `Manage members, ${pending} pending join request${pending === 1 ? '' : 's'}`
-		: 'Manage members';
+	const name = pending ? `Members, ${pending} pending join request${pending === 1 ? '' : 's'}` : 'Members';
 	await page.getByRole('link', { name, exact: true }).click();
 	await page.waitForURL(`${path}/members`);
 	await waitForHydration(page);
-	await expect(page.getByRole('heading', { name: 'Manage members', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Members', level: 1 })).toBeVisible();
 }
 
 async function ask(page: Page, path: string): Promise<void> {
@@ -47,12 +45,12 @@ async function anaAndBen(browser: Browser) {
 	return { ana, ben, path };
 }
 
-test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Manage members, and approving lets him pick', async ({ browser }) => {
+test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Members, and approving lets him pick', async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
-	await expect(ben.page.getByRole('link', { name: /^Manage members/ })).toHaveCount(0);
-	await ben.page.goto(`${path}/members`);
-	await ben.page.waitForURL(path);
+	await manage(ben.page, path, 0);
+	await expect(requestsPanel(ben.page)).toHaveCount(0);
+	await open(ben.page, path);
 	await expect(betCard(ben.page, WINNER.statement).getByRole('radio')).toHaveCount(0);
 
 	await manage(ana.page, path, 1);

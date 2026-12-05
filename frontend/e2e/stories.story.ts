@@ -467,7 +467,7 @@ test('US35 Request to join and leave a Pool', async ({ record, browser }) => {
 	await membership.getByRole('button', { name: 'Request to join' }).click();
 	await expect(membership.getByText('Your request to join is pending.')).toBeVisible();
 	await open(anaPage, path);
-	await anaPage.getByRole('link', { name: 'Manage members, 1 pending join request' }).click();
+	await anaPage.getByRole('link', { name: 'Members, 1 pending join request' }).click();
 	await anaPage.waitForURL(`${path}/members`);
 	await waitForHydration(anaPage);
 	await anaPage.getByRole('button', { name: `Approve ${ben.name}` }).click();
@@ -507,8 +507,7 @@ test('US38 Manage Members', async ({ record, browser }) => {
 		await pickOutcome(benPage, WINNER.statement, 'Away');
 	});
 	await open(page, path);
-	await page.getByText('2 members').click();
-	await page.getByRole('link', { name: /^Manage members/ }).click();
+	await page.getByRole('link', { name: /^Members/ }).click();
 	await page.waitForURL(`${path}/members`);
 	await waitForHydration(page);
 	await page.getByRole('button', { name: `Remove ${ben.name}` }).click();
