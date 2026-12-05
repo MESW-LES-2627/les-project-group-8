@@ -45,7 +45,10 @@ async function seedPool(creatorId: string, deadlineInMs = -86_400_000): Promise<
 }
 
 /** A radio Bet with the given Outcomes; returns each Outcome's id by label. */
-async function seedBet(poolId: string, labels: string[]): Promise<{ id: string; outcomes: Record<string, string> }> {
+async function seedBet(
+	poolId: string,
+	labels: string[]
+): Promise<{ id: string; poolId: string; outcomes: Record<string, string> }> {
 	const [bet] = await write(
 		db.from('bets').insert({ pool_id: poolId, statement: 'Who wins?', presentation: 'radio' }).select('id')
 	);
@@ -55,12 +58,18 @@ async function seedBet(poolId: string, labels: string[]): Promise<{ id: string; 
 			.insert(labels.map((label, position) => ({ bet_id: bet.id, label, position })))
 			.select('id, label')
 	);
-	return { id: bet.id, outcomes: Object.fromEntries(outcomes.map((o) => [o.label, o.id])) };
+	return { id: bet.id, poolId, outcomes: Object.fromEntries(outcomes.map((o) => [o.label, o.id])) };
 }
 
 type SeededBet = Awaited<ReturnType<typeof seedBet>>;
 
+/** Only Members pick (US35), so the picker becomes one first; otherwise they'd show as a former Member (US38). */
 async function seedPick(bet: SeededBet, userId: string, label: string): Promise<void> {
+	await write(
+		db
+			.from('memberships')
+			.upsert({ pool_id: bet.poolId, user_id: userId, status: 'member' }, { onConflict: 'pool_id,user_id', ignoreDuplicates: true })
+	);
 	await write(db.from('picks').insert({ bet_id: bet.id, user_id: userId, outcome_id: bet.outcomes[label] }));
 }
 
