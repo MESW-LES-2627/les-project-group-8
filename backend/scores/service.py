@@ -1,5 +1,7 @@
 """Score use cases: load the Pools and their revealed Picks, then build a Leaderboard or a Record."""
 
+from dataclasses import replace
+
 from picks.service import PickService
 from pools.models import Pool
 from pools.service import PoolService
@@ -22,7 +24,10 @@ class ScoreService:
             scores = self._scores_in(pool)
         except PicksNotRevealed:
             return []  # AC 31.6: empty while the Pool is open
-        return leaderboard(scores.values())
+        return [
+            replace(entry, former_member=pool.is_former_member(entry.score.user_id))
+            for entry in leaderboard(scores.values())
+        ]
 
     def get_record(self, user_id: str, pool_ids: list[str], viewer_id: str | None = None) -> UserRecord:
         """Aggregate one User's Record over the selected Pools, counting each Pool once.

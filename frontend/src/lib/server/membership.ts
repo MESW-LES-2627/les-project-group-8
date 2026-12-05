@@ -6,7 +6,7 @@ import { endSession } from '#lib/server/session.ts';
 /** Flask's 403 for a token whose Account has no User; other 403s are business rules. */
 export const NO_USER = 'No user exists for this account.';
 
-export type MembershipAction = 'join' | 'cancelRequest' | 'leave' | 'approve' | 'reject';
+export type MembershipAction = 'join' | 'cancelRequest' | 'leave' | 'approve' | 'reject' | 'remove' | 'deletePicks';
 type ActionEvent = { locals: App.Locals; cookies: Cookies; url: URL };
 
 /**

@@ -1,21 +1,35 @@
 import { error, redirect } from '@sveltejs/kit';
 import { loginPath } from '#lib/redirect.ts';
-import { ApiError, approveJoinRequest, getPool, listJoinRequests, rejectJoinRequest } from '#lib/server/api.ts';
+import {
+	ApiError,
+	approveJoinRequest,
+	deleteFormerMemberPicks,
+	getPool,
+	listFormerMembers,
+	listJoinRequests,
+	rejectJoinRequest,
+	removeMember
+} from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
 import { endSession } from '#lib/server/session.ts';
 import { readField } from '#lib/form.ts';
-import type { JoinRequest, PoolView } from '#lib/types.ts';
+import type { FormerMember, JoinRequest, Pool, PoolView } from '#lib/types.ts';
 
-/** The Creator's Manage members page (US35): only the Creator gets past the 403. */
+/** The Creator's Manage members page (US35, US38): only the Creator gets past the 403. */
 export async function load({ params, locals, cookies, url }) {
 	if (!locals.session) {
 		redirect(303, loginPath(url));
 	}
 	const token = locals.session.access_token;
-	let pool: PoolView;
+	let view: PoolView;
 	let joinRequests: JoinRequest[];
+	let formerMembers: FormerMember[];
 	try {
-		[pool, joinRequests] = await Promise.all([getPool(params.id, token), listJoinRequests(params.id, token)]);
+		[view, joinRequests, formerMembers] = await Promise.all([
+			getPool(params.id, token),
+			listJoinRequests(params.id, token),
+			listFormerMembers(params.id, token)
+		]);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 401) {
 			await endSession(locals, cookies);
@@ -31,13 +45,16 @@ export async function load({ params, locals, cookies, url }) {
 		return {
 			pool: null,
 			joinRequests: [] as JoinRequest[],
+			formerMembers: [] as FormerMember[],
 			loadError: err instanceof Error ? err.message : 'Could not load the members.'
 		};
 	}
-	return { pool, joinRequests, loadError: null };
+	// The Creator is always a Member, so they read the whole Pool.
+	const pool = view as Pool;
+	return { pool, joinRequests, formerMembers, loadError: null };
 }
 
-/** The User a Creator approves or rejects, from the form's hidden field. */
+/** The User a Creator acts on, from the form's hidden field. */
 async function requester(request: Request): Promise<string> {
 	return readField(await request.formData(), 'user_id').trim();
 }
@@ -56,6 +73,22 @@ export const actions = {
 		const userId = await requester(event.request);
 		return membershipAction('reject', event, membersPath(event), (token) =>
 			rejectJoinRequest(event.params.id, userId, token)
+		);
+	},
+
+	remove: async (event) => {
+		const form = await event.request.formData();
+		const userId = readField(form, 'user_id').trim();
+		const picks = readField(form, 'picks') === 'delete' ? 'delete' : 'keep';
+		return membershipAction('remove', event, membersPath(event), (token) =>
+			removeMember(event.params.id, userId, picks, token)
+		);
+	},
+
+	deletePicks: async (event) => {
+		const userId = await requester(event.request);
+		return membershipAction('deletePicks', event, membersPath(event), (token) =>
+			deleteFormerMemberPicks(event.params.id, userId, token)
 		);
 	}
 };

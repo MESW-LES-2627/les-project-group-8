@@ -497,6 +497,28 @@ test('US37 Unlisted Pools', async ({ record, browser }) => {
 	await expect(membership.getByText('Your request to join is pending.')).toBeVisible();
 });
 
+test('US38 Manage Members', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Weekend derby', [WINNER]);
+	await offCamera(browser, ben, async (benPage) => {
+		await join(benPage, path);
+		await pickOutcome(benPage, WINNER.statement, 'Away');
+	});
+	await open(page, path);
+	await page.getByText('2 members').click();
+	await page.getByRole('link', { name: /^Manage members/ }).click();
+	await page.waitForURL(`${path}/members`);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: `Remove ${ben.name}` }).click();
+	await page.getByRole('button', { name: 'Confirm remove' }).click();
+	await expect(page.getByRole('button', { name: `Remove ${ben.name}` })).toHaveCount(0);
+	await closePool(path);
+	await open(page, path);
+	await expect((await leaderboard(page)).getByText('former member')).toBeVisible();
+});
+
 test('US32 See a record over several pools', async ({ record }) => {
 	const page = await record();
 	await signUp(page, people().ana);

@@ -328,5 +328,5 @@ def test_unresolved_text_picks_count_as_neither_win_nor_loss(client, user_repo, 
     response = client.get(f"/api/pools/{pool['id']}/leaderboard")
 
     assert response.get_json() == [
-        {"user": {"id": ana.id, "name": ana.name}, "wins": 0, "losses": 0, "rank": 1}
+        {"user": {"id": ana.id, "name": ana.name}, "wins": 0, "losses": 0, "rank": 1, "former_member": False}
     ]

@@ -20,6 +20,7 @@ def pool_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
         "created_at": _utc_iso(pool.created_at),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
+        "members": [_user_to_json(user) for user in pool.members()],
     }
 
 

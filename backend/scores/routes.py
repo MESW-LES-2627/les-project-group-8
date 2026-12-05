@@ -21,6 +21,7 @@ def create_scores_blueprint(service: ScoreService, viewer_optional: ViewerGuard)
                 "wins": entry.score.wins,
                 "losses": entry.score.losses,
                 "rank": entry.rank,
+                "former_member": entry.former_member,
             }
             for entry in service.get_leaderboard(pool_id, viewer.id if viewer else None)
         ])

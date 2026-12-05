@@ -191,6 +191,12 @@ class FakePickRepository:
             if pick.bet_id in bet_ids
         ]
 
+    def delete_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> int:
+        doomed = [key for key, pick in self.picks.items() if pick.bet_id in bet_ids and pick.user_id == user_id]
+        for key in doomed:
+            del self.picks[key]
+        return len(doomed)
+
     def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
         picks = self.list_all_picks((bet_id,))
         return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)

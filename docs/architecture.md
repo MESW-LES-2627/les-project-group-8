@@ -255,7 +255,9 @@ through `PoolService`, the User through `UserService.get_user()` and every Pick
 through `PickService.picks_after_deadline()`, which returns them through
 `Pool.reveal()`: before the deadline the Pool raises `PicksNotRevealed`, so no
 caller can read another User's Picks early (US16). The authenticated Pick route
-uses `list_picks()`, which falls back to the caller's own Picks. The public leaderboard
+uses `list_picks()`, which falls back to the caller's own Picks. Removing a Member can delete
+their Picks, so `PickService` runs it (US38): `Pool.remove()` checks the rules, `PoolService`
+deletes the membership, then the Picks go if the Creator asked. The public leaderboard
 is empty while the Pool is OPEN (AC 31.6). `ScoreService` only loads; the
 counting and ranking live in `scores/models.py`. After the deadline, the
 leaderboard includes Users

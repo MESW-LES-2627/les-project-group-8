@@ -14,6 +14,8 @@ export interface LeaderboardEntry {
 	wins: number;
 	losses: number;
 	rank: number;
+	/** Has Picks here but is no longer a Member; not whether they left or were removed (US38). */
+	former_member: boolean;
 }
 
 export interface RecordPool {
@@ -51,6 +53,8 @@ export interface Pool {
 	/** Listed Pools are in Explore and anyone can read them; new Pools are unlisted. */
 	listed: boolean;
 	membership: MembershipStatus;
+	/** The Members, the Creator first, then by name (US38). */
+	members: UserSummary[];
 }
 
 /** What a non-Member sees of an unlisted Pool: enough to ask to join it (US37). */
@@ -81,6 +85,12 @@ export interface Membership {
 export interface JoinRequest {
 	user: UserSummary;
 	created_at: string;
+}
+
+/** A User with Picks in a Pool who is no longer its Member, as the Creator sees them (US38). */
+export interface FormerMember {
+	user: UserSummary;
+	picks: number;
 }
 
 export type Resolution = { type: 'choice'; winning_outcome_id: string } | { type: 'text' };
@@ -124,4 +134,6 @@ export interface Pick {
 	answer_text: string | null;
 	is_correct?: boolean;
 	created_at: string;
+	/** The Pick's User is no longer a Member of its Pool (US38). */
+	former_member: boolean;
 }

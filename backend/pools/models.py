@@ -207,6 +207,31 @@ class Pool:
         """
         return self.listed or self.membership_of(viewer_id) == MembershipStatus.MEMBER
 
+    def members(self) -> tuple[UserSummary, ...]:
+        """The Members, the Creator first, then by name (US38)."""
+        others = (
+            item.user for item in self.memberships
+            if item.status == MembershipStatus.MEMBER and item.user.id != self.creator.id
+        )
+        return (self.creator, *sorted(others, key=lambda user: (user.name.casefold(), user.id)))
+
+    def is_former_member(self, user_id: str) -> bool:
+        """For a User with Picks here: whether they are no longer a Member, having left or been removed."""
+        return self.membership_of(user_id) != MembershipStatus.MEMBER
+
+    def require_member_manager(self, by: User) -> None:
+        """Only the Creator removes Members and deletes former Members' Picks (US38)."""
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can manage members.")
+
+    def remove(self, user_id: str, by: User) -> None:
+        """Check the Creator may end this User's membership; allowed at any time (US38)."""
+        self.require_member_manager(by)
+        if user_id == self.creator.id:
+            raise ConflictError("The creator can't be removed from their pool.")
+        if self.membership_of(user_id) != MembershipStatus.MEMBER:
+            raise NotFoundError("Member not found.")
+
     def _membership(self, user_id: str | None) -> Membership | None:
         return next((item for item in self.memberships if item.user.id == user_id), None)
 

@@ -23,7 +23,7 @@ const bet: Bet = {
 	created_at: ''
 };
 const user = { id: 'u1', name: 'Ana' };
-const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '' };
+const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '', former_member: false };
 const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 const answer: Pick = { ...pick, outcome_id: null, answer_text: 'Ronaldo' };
 const base = { bet, poolStatus: 'OPEN' as const, loggedIn: true, user, loginHref: '/login?next=/pools/p1' };

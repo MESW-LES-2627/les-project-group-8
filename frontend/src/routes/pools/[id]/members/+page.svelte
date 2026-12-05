@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import FormerMembers from '#lib/components/FormerMembers.svelte';
 	import JoinRequests from '#lib/components/JoinRequests.svelte';
+	import MembersPanel from '#lib/components/MembersPanel.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import type { PageProps } from './$types';
 
@@ -26,8 +28,9 @@
 		</div>
 		<StatusBadge status={pool.status} />
 	</div>
-	<div class="mt-8">
+	<div class="mt-8 space-y-10">
 		<JoinRequests requests={data.joinRequests} poolStatus={pool.status} {form} />
+		<MembersPanel members={pool.members} creatorId={pool.creator.id} {form} />
+		<FormerMembers formerMembers={data.formerMembers} {form} />
 	</div>
-	<!-- US38: the Members panel goes here. -->
 {/if}

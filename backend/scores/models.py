@@ -48,6 +48,7 @@ def _is_correct(pick: Pick, resolution: Resolution | None) -> bool | None:
 class LeaderboardEntry:
     score: Score
     rank: int
+    former_member: bool = False
 
 
 def leaderboard(scores: Iterable[Score]) -> list[LeaderboardEntry]:

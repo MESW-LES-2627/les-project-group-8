@@ -3,6 +3,7 @@
 	import BetForm from '#lib/components/BetForm.svelte';
 	import ManageMembersLink from '#lib/components/ManageMembersLink.svelte';
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
+	import PoolMembers from '#lib/components/PoolMembers.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { formatDeadline } from '#lib/format.ts';
@@ -36,6 +37,9 @@
 	{/if}
 	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Deadline {formatDeadline(pool.deadline)}</p>
 	<p class="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">By {pool.creator.name}</p>
+	{#if pool.view === 'full'}
+		<PoolMembers members={pool.members} creatorId={pool.creator.id} />
+	{/if}
 	<MembershipPanel {pool} loggedIn={data.loggedIn} user={data.user} {loginHref} {form} />
 	{#if pool.view === 'preview'}
 		<!-- A non-Member of an unlisted Pool gets only enough to ask to join (US37). -->

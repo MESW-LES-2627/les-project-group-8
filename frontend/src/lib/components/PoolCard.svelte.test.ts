@@ -15,7 +15,8 @@ const pool: Pool = {
 	bets: [{ id: 'b1' } as Bet],
 	created_at: '',
 	listed: true,
-	membership: 'none'
+	membership: 'none',
+	members: [{ id: 'u1', name: 'Ana' }]
 };
 
 describe('PoolCard', () => {

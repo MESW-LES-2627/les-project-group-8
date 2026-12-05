@@ -15,8 +15,12 @@ The person as the app knows them, with a display name; the one who creates pools
 _Avoid_: Profile, application profile, player, friend
 
 **Member**:
-A User who belongs to a Pool and may make Picks in it. A User becomes a Member when the Creator approves their Join request. The Creator is a Member from the start. A Member can leave, and the Creator can remove a Member; either way, the User's Picks stay.
+A User who belongs to a Pool and may make Picks in it. A User becomes a Member when the Creator approves their Join request. The Creator is a Member from the start. A Member can leave, and the Creator can remove a Member; either way, the User's Picks stay unless the Creator deletes them.
 _Avoid_: Participant, joiner, player
+
+**Former Member**:
+A User with Picks in a Pool who is no longer its Member, because they left or were removed. Their Picks still count, but they can't change them. The Creator can delete a Former Member's Picks at any time. The app tags them "former member" without saying which way they went.
+_Avoid_: Ex-member, removed user
 
 **Join request**:
 A User's request to become a Member of a Pool. The Pool's Creator approves or rejects it, and the User can cancel it while it is pending. Every Pool takes Members only through Join requests.

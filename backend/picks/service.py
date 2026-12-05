@@ -9,7 +9,7 @@ from shared.errors import NotFoundError, ValidationError
 from shared.validation import accept_only, require_json_object
 from users.models import User
 
-from .models import Pick
+from .models import FormerMember, Pick
 
 
 class PickService:
@@ -21,11 +21,45 @@ class PickService:
         """Every User's Picks after the deadline; before it, only `user`'s own. Members only if unlisted."""
         pool = self._pools.read_pool(pool_id, user.id)
         try:
-            return self.picks_after_deadline(pool)
+            picks = self.picks_after_deadline(pool)
         except PicksNotRevealed:
             if not pool.bets:
                 return []
-            return self._repository.list_user_picks(tuple(bet.id for bet in pool.bets), user.id)
+            picks = self._repository.list_user_picks(tuple(bet.id for bet in pool.bets), user.id)
+        return [replace(pick, former_member=pool.is_former_member(pick.user_id)) for pick in picks]
+
+    def remove_member(self, pool_id, user_id, picks: str, creator: User) -> None:
+        """The Creator ends a membership, keeping the User's Picks (ADR 0008) or deleting them (US38)."""
+        if picks not in ("keep", "delete"):
+            raise ValidationError("Query parameter 'picks' must be 'keep' or 'delete'.")
+        pool = self._pools.get_pool(pool_id)
+        self._pools.remove_member(pool, str(user_id), creator)
+        if picks == "delete" and pool.bets:
+            self._repository.delete_user_picks(_bet_ids(pool), str(user_id))
+
+    def former_members(self, pool_id, creator: User) -> list[FormerMember]:
+        """The Users with Picks here who are no longer Members, by name, for the Creator (US38)."""
+        pool = self._pools.get_pool(pool_id)
+        pool.require_member_manager(creator)
+        if not pool.bets:
+            return []
+        counts: dict[str, FormerMember] = {}
+        for pick in self._repository.list_all_picks(_bet_ids(pool)):
+            if pool.is_former_member(pick.user_id):
+                known = counts.get(pick.user_id)
+                counts[pick.user_id] = FormerMember(pick.user, known.picks + 1 if known else 1)
+        return sorted(counts.values(), key=lambda item: (item.user.name.casefold(), item.user.id))
+
+    def delete_former_member_picks(self, pool_id, user_id, creator: User) -> None:
+        """The Creator deletes a former Member's Picks, at any time, even after Resolutions (US38)."""
+        pool = self._pools.get_pool(pool_id)
+        pool.require_member_manager(creator)
+        user_id = str(user_id)
+        deleted = 0
+        if pool.bets and pool.is_former_member(user_id):
+            deleted = self._repository.delete_user_picks(_bet_ids(pool), user_id)
+        if not deleted:
+            raise NotFoundError("Former member not found.")
 
     def picks_after_deadline(self, pool: Pool) -> list[Pick]:
         """Every User's Picks in `pool`. Raises PicksNotRevealed before its deadline."""
@@ -68,3 +102,7 @@ class PickService:
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
         answer = pool.answer(bet_id, payload, by=user)
         return self._repository.create_or_replace(bet_id, user.id, answer)
+
+
+def _bet_ids(pool: Pool) -> tuple[str, ...]:
+    return tuple(bet.id for bet in pool.bets)

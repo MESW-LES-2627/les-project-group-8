@@ -80,6 +80,11 @@ class PoolService:
         pool.leave(by=user)
         self._delete(pool.id, user.id, MembershipStatus.MEMBER, "You are not a member of this pool.")
 
+    def remove_member(self, pool: Pool, user_id: str, creator: User) -> None:
+        """End a Member's membership as the Creator; their Picks are the caller's to keep or delete."""
+        pool.remove(user_id, by=creator)
+        self._delete(pool.id, user_id, MembershipStatus.MEMBER, "Member not found.")
+
     def _delete(self, pool_id: str, user_id: str, status: MembershipStatus, missing: str) -> None:
         # Another request may have changed the row since the Pool was read.
         if not self._repository.delete_membership(pool_id, user_id, status):

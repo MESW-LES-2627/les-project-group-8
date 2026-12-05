@@ -656,6 +656,119 @@ paths:
               example:
                 error: "The creator can't leave their pool."
 
+  /pools/{pool_id}/members/{user_id}:
+    delete:
+      summary: Remove a Member
+      description: >
+        The Creator ends another User's membership, at any time. By default
+        their Picks stay, still count and can no longer change (ADR 0008); with
+        `picks=delete` they are deleted too. The Creator can't be removed. The
+        removed User can ask to join again (US38).
+      operationId: removeMember
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/UserId'
+        - name: picks
+          in: query
+          required: false
+          description: Keep the Member's Picks (the default) or delete them.
+          schema:
+            type: string
+            enum:
+              - keep
+              - delete
+            default: keep
+      responses:
+        '204':
+          description: The User is no longer a Member.
+        '400':
+          description: "`picks` is neither `keep` nor `delete`."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Query parameter 'picks' must be 'keep' or 'delete'."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown pool id, or the User is not a Member of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Member not found."
+        '409':
+          description: The User is the Pool's Creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "The creator can't be removed from their pool."
+
+  /pools/{pool_id}/former-members:
+    get:
+      summary: List the former Members with Picks
+      description: >
+        The Users with at least one Pick in the Pool who are no longer Members,
+        because they left or were removed, ordered by name, with how many Picks
+        each has. Only the Creator may list them (US38).
+      operationId: listFormerMembers
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The former Members with Picks; empty when there are none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FormerMember'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+
+  /pools/{pool_id}/former-members/{user_id}/picks:
+    delete:
+      summary: Delete a former Member's Picks
+      description: >
+        The Creator deletes every Pick a former Member has in the Pool, at any
+        time, even after Resolutions; Leaderboards and Records count without
+        them from then on (US38).
+      operationId: deleteFormerMemberPicks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: The Picks are deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown pool id, or the User is a Member or has no Picks in it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Former member not found."
+
   /users/{user_id}/record:
     get:
       summary: Get a User's combined Record over selected Pools
@@ -788,6 +901,9 @@ components:
             notCreator:
               value:
                 error: "Only the pool's creator can manage join requests."
+            notCreatorMembers:
+              value:
+                error: "Only the pool's creator can manage members."
     PoolNotFound:
       description: Unknown pool id.
       content:
@@ -910,6 +1026,7 @@ components:
         - created_at
         - listed
         - membership
+        - members
       properties:
         view:
           type: string
@@ -955,6 +1072,11 @@ components:
           description: Whether anyone can find and read the Pool (US37).
         membership:
           $ref: '#/components/schemas/MembershipStatus'
+        members:
+          type: array
+          description: The Pool's Members, its Creator first, then by name (US38).
+          items:
+            $ref: '#/components/schemas/UserSummary'
 
     PoolPreview:
       type: object
@@ -1187,9 +1309,15 @@ components:
         - wins
         - losses
         - rank
+        - former_member
       properties:
         user:
           $ref: '#/components/schemas/UserSummary'
+        former_member:
+          type: boolean
+          description: >
+            The User has Picks here but is no longer a Member; it doesn't say
+            whether they left or were removed (US38).
         wins:
           type: integer
           minimum: 0
@@ -1254,6 +1382,7 @@ components:
         - outcome_id
         - answer_text
         - created_at
+        - former_member
       properties:
         id:
           type: string
@@ -1287,6 +1416,23 @@ components:
           type: string
           format: date-time
           example: "2026-11-03T20:00:00Z"
+        former_member:
+          type: boolean
+          description: The Pick's User is no longer a Member of its Pool (US38).
+
+    FormerMember:
+      type: object
+      description: A User with Picks in a Pool who is no longer its Member (US38).
+      required:
+        - user
+        - picks
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        picks:
+          type: integer
+          minimum: 1
+          description: How many Picks the User has in the Pool.
 
     UserSummary:
       type: object

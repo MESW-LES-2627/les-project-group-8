@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -119,6 +119,31 @@ export function approveJoinRequest(poolId: string, userId: string, accessToken: 
 
 export async function rejectJoinRequest(poolId: string, userId: string, accessToken: string): Promise<void> {
 	await request(poolPath(poolId, `/requests/${encodeURIComponent(userId)}`), { method: 'DELETE', accessToken });
+}
+
+/** The Creator removes a Member, keeping their Picks (ADR 0008) or deleting them (US38). */
+export async function removeMember(
+	poolId: string,
+	userId: string,
+	picks: 'keep' | 'delete',
+	accessToken: string
+): Promise<void> {
+	await request(poolPath(poolId, `/members/${encodeURIComponent(userId)}?picks=${picks}`), {
+		method: 'DELETE',
+		accessToken
+	});
+}
+
+/** The Users with Picks here who are no longer Members; only the Creator may list them (US38). */
+export function listFormerMembers(poolId: string, accessToken: string): Promise<FormerMember[]> {
+	return request<FormerMember[]>(poolPath(poolId, '/former-members'), { accessToken });
+}
+
+export async function deleteFormerMemberPicks(poolId: string, userId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, `/former-members/${encodeURIComponent(userId)}/picks`), {
+		method: 'DELETE',
+		accessToken
+	});
 }
 
 /** Ends the token's User's membership; their Picks stay (ADR 0008). */

@@ -21,7 +21,8 @@ const poolWith = (membership: MembershipStatus, status: PoolStatus = 'OPEN'): Po
 	bets: [],
 	created_at: '',
 	listed: false,
-	membership
+	membership,
+	members: [ana]
 });
 const loginHref = '/login?redirectTo=%2Fpools%2Fp1';
 

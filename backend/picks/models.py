@@ -18,3 +18,12 @@ class Pick:
     created_at: datetime
     user: User
     is_correct: bool | None = None
+    former_member: bool = False
+
+
+@dataclass(frozen=True)
+class FormerMember:
+    """A User with Picks in a Pool who is no longer its Member (US38)."""
+
+    user: User
+    picks: int
