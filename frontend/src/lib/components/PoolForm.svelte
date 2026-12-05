@@ -11,6 +11,7 @@
 			name?: string;
 			description?: string;
 			deadline?: string;
+			listed?: boolean;
 		};
 	};
 
@@ -125,6 +126,25 @@
 			{#if form?.fields?.deadline}
 				<p class={errorClass}>{form.fields.deadline}</p>
 			{/if}
+		</div>
+
+		<!-- Unticked by default: a new Pool is unlisted (US37, ADR 0011). -->
+		<div class="flex items-start gap-3">
+			<input
+				id="listed"
+				name="listed"
+				type="checkbox"
+				checked={form?.values?.listed ?? false}
+				aria-describedby="listed-hint"
+				class="mt-0.5 h-4 w-4 accent-black"
+			/>
+			<div>
+				<label for="listed" class="text-sm font-bold">Listed</label>
+				<p id="listed-hint" class="text-xs text-neutral-600">
+					Anyone can find and read a listed pool. An unlisted one is read only by its members; others with
+					the link can ask to join.
+				</p>
+			</div>
 		</div>
 
 		<div class="flex items-center gap-4 border-t border-black pt-5">

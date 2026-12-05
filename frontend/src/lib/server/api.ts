@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolQuery, PoolSummary, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -25,7 +25,7 @@ function apiBase(): string {
 }
 
 type RequestOptions = {
-	method?: 'GET' | 'POST' | 'PATCH';
+	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	/** Sent as JSON. */
 	body?: unknown;
 	/** The logged-in Account's Supabase access token; Flask verifies it (ADR 0001). */
@@ -82,25 +82,96 @@ async function request<T>(
 	return data as T;
 }
 
-export function listPools(): Promise<Pool[]> {
-	return request<Pool[]>('/pools');
+/** Home's list (US39); `mine` needs the User's token. Explore, the listed Pools, is the default. */
+export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string): Promise<PoolSummary[]> {
+	const params = new URLSearchParams();
+	if (query.scope) params.set('scope', query.scope);
+	if (query.status) params.set('status', query.status);
+	if (query.scope === 'mine' && query.role) params.set('role', query.role);
+	const search = params.size ? `?${params}` : '';
+	return request<PoolSummary[]>(`/pools${search}`, { accessToken });
 }
 
-export function getPool(poolId: string): Promise<Pool> {
-	return request<Pool>(`/pools/${encodeURIComponent(poolId)}`);
+/**
+ * With a token, the Pool says whether its User is a Member or has a pending Join request. A viewer
+ * who can't read an unlisted Pool gets its preview (US37).
+ */
+export function getPool(poolId: string, accessToken?: string): Promise<PoolView> {
+	return request<PoolView>(`/pools/${encodeURIComponent(poolId)}`, { accessToken });
 }
 
-export function getLeaderboard(poolId: string): Promise<LeaderboardEntry[]> {
-	return request<LeaderboardEntry[]>(`/pools/${encodeURIComponent(poolId)}/leaderboard`);
+const poolPath = (poolId: string, rest: string) => `/pools/${encodeURIComponent(poolId)}${rest}`;
+
+/** Asks to join as the token's User; asking again while pending changes nothing (US35). */
+export function requestToJoin(poolId: string, accessToken: string): Promise<Membership> {
+	return request<Membership>(poolPath(poolId, '/requests'), { method: 'POST', accessToken });
 }
 
-/** One User's wins and losses over the resolved Bets in the selected Pools; each Pool counts once. */
-export function getUserRecord(userId: string, poolIds: string[]): Promise<UserRecord> {
+export async function cancelJoinRequest(poolId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, '/requests/me'), { method: 'DELETE', accessToken });
+}
+
+/** The pending Join requests, oldest first; only the Pool's Creator may list them. */
+export function listJoinRequests(poolId: string, accessToken: string): Promise<JoinRequest[]> {
+	return request<JoinRequest[]>(poolPath(poolId, '/requests'), { accessToken });
+}
+
+export function approveJoinRequest(poolId: string, userId: string, accessToken: string): Promise<Membership> {
+	return request<Membership>(poolPath(poolId, `/requests/${encodeURIComponent(userId)}/approve`), {
+		method: 'POST',
+		accessToken
+	});
+}
+
+export async function rejectJoinRequest(poolId: string, userId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, `/requests/${encodeURIComponent(userId)}`), { method: 'DELETE', accessToken });
+}
+
+/** The Creator removes a Member, keeping their Picks (ADR 0008) or deleting them (US38). */
+export async function removeMember(
+	poolId: string,
+	userId: string,
+	picks: 'keep' | 'delete',
+	accessToken: string
+): Promise<void> {
+	await request(poolPath(poolId, `/members/${encodeURIComponent(userId)}?picks=${picks}`), {
+		method: 'DELETE',
+		accessToken
+	});
+}
+
+/** The Users with Picks here who are no longer Members; only the Creator may list them (US38). */
+export function listFormerMembers(poolId: string, accessToken: string): Promise<FormerMember[]> {
+	return request<FormerMember[]>(poolPath(poolId, '/former-members'), { accessToken });
+}
+
+export async function deleteFormerMemberPicks(poolId: string, userId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, `/former-members/${encodeURIComponent(userId)}/picks`), {
+		method: 'DELETE',
+		accessToken
+	});
+}
+
+/** Ends the token's User's membership; their Picks stay (ADR 0008). */
+export async function leavePool(poolId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, '/members/me'), { method: 'DELETE', accessToken });
+}
+
+/** An unlisted Pool's Leaderboard needs a Member's token (US37). */
+export function getLeaderboard(poolId: string, accessToken?: string): Promise<LeaderboardEntry[]> {
+	return request<LeaderboardEntry[]>(`/pools/${encodeURIComponent(poolId)}/leaderboard`, { accessToken });
+}
+
+/**
+ * One User's wins and losses over the resolved Bets in the selected Pools; each Pool counts once.
+ * An unlisted Pool counts only for a viewer who is its Member (US37).
+ */
+export function getUserRecord(userId: string, poolIds: string[], accessToken?: string): Promise<UserRecord> {
 	const query = new URLSearchParams();
 	for (const poolId of poolIds) {
 		query.append('pool', poolId);
 	}
-	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`);
+	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`, { accessToken });
 }
 
 /** The User the access token belongs to. */

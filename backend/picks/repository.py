@@ -27,6 +27,11 @@ class SupabasePickRepository:
         result = self._db.table("picks").select("id, answer_text", count="exact").eq("bet_id", bet_id).execute()
         return {str(row["id"]) for row in result.data if row["answer_text"] is not None}, result.count
 
+    def delete_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> int:
+        """Deletes the User's Picks on these Bets; returns how many there were."""
+        rows = self._db.table("picks").delete().in_("bet_id", list(bet_ids)).eq("user_id", user_id).execute().data
+        return len(rows)
+
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
         row = (
             self._db.table("picks")

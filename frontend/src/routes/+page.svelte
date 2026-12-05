@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PoolCard from '#lib/components/PoolCard.svelte';
+	import PoolFilters from '#lib/components/PoolFilters.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,19 +25,17 @@
 	</a>
 </div>
 
-{#if data.created}
-	<p class="mt-6 border border-black bg-neutral-100 px-3 py-2 text-sm font-bold">Pool created.</p>
-{/if}
+<PoolFilters query={data.query} loggedIn={data.hasUser} />
 
 {#if data.loadError}
 	<p role="alert" class="mt-6 border border-black px-3 py-2 text-sm">
 		Could not load pools: {data.loadError}
 	</p>
-{/if}
-
-{#if data.pools.length === 0}
+{:else if data.pools.length === 0}
 	<p class="mt-10 border border-dashed border-neutral-400 p-8 text-center text-sm text-neutral-600">
-		No pools yet. Create the first one.
+		{data.query.scope === 'mine'
+			? 'No pools here yet. Create one, or ask to join one from Explore.'
+			: 'No listed pools here yet.'}
 	</p>
 {:else}
 	<div class="mt-8 grid gap-4">

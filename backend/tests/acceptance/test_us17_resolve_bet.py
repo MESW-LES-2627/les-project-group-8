@@ -37,17 +37,16 @@ def test_resolve_stores_the_winner(client, pool_repo, unresolved_bet):
     assert pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).resolution == ChoiceResolution(winner)
 
 
-@pytest.mark.parametrize("listing", [False, True], ids=["open-pool", "list-pools"])
-def test_reading_pools_includes_the_result(client, unresolved_bet, listing):
+def test_reading_a_pool_includes_the_result(client, unresolved_bet):
     pool, bet, headers = unresolved_bet
     winner = bet["options"][0]["id"]
     assert client.post(
         f"/api/pools/{pool['id']}/bets/{bet['id']}/resolve",
         json={"winning_outcome_id": winner}, headers=headers,
     ).status_code == 200
-    response = client.get("/api/pools" if listing else f"/api/pools/{pool['id']}")
+    response = client.get(f"/api/pools/{pool['id']}")
     assert response.status_code == 200
-    result = response.get_json()[0] if listing else response.get_json()
+    result = response.get_json()
     assert result["bets"][0]["resolution"] == {"type": "choice", "winning_outcome_id": winner}
     assert result["status"] == "LOCKED"
 

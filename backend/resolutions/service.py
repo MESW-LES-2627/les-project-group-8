@@ -12,7 +12,7 @@ class ResolutionService:
         self._picks = picks
 
     def resolve_bet(self, pool_id: str, bet_id: str, payload, user: User) -> Bet:
-        pool = self._pools.get_pool(pool_id)
+        pool = self._pools.read_pool(pool_id, user.id)
         bet_id = str(bet_id)
         resolved = pool.resolve(
             bet_id, payload, by=user, pick_ids=lambda: self._picks.pick_ids_to_judge(bet_id)

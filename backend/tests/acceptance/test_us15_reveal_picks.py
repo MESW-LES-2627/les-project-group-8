@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import create_bet, create_pool, pick_payload, sign_in
+from tests.acceptance.steps import create_bet, create_pool, join, pick_payload, sign_in
 
 
 @pytest.mark.parametrize("offset", [-1, 0, 1], ids=["before", "at", "after"])
@@ -15,6 +15,7 @@ def test_visibility_changes_exactly_at_deadline(
     ana, headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = create_pool(client, headers)
+    join(client, pool, headers, bruno, bruno_headers)
     bet = create_bet(client, pool["id"], headers, options=["A", "B"])
     for actor_headers, option in zip((headers, bruno_headers), bet["options"]):
         response = client.post(

@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
 
-from shared.errors import ForbiddenError, NotFoundError, ValidationError
+from shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from shared.validation import accept_only, require_json_object, required_text
 from users.models import User
 
@@ -47,6 +47,23 @@ class UserSummary:
         return cls(id=user.id, name=user.name)
 
 
+class MembershipStatus(str, Enum):
+    """A viewer's place in a Pool (ADR 0011)."""
+
+    NONE = "none"
+    REQUESTED = "requested"
+    MEMBER = "member"
+
+
+@dataclass(frozen=True)
+class Membership:
+    """A User's pending Join request in a Pool, or their membership of it."""
+
+    user: UserSummary
+    status: MembershipStatus
+    created_at: datetime
+
+
 @dataclass(frozen=True)
 class Outcome:
     id: str
@@ -62,6 +79,7 @@ class NewPool:
     deadline: datetime
     creator: UserSummary
     decider: UserSummary
+    listed: bool = False
 
 
 @dataclass(frozen=True)
@@ -148,10 +166,14 @@ class Pool:
     decider: UserSummary
     created_at: datetime
     bets: tuple[Bet, ...] = ()
+    listed: bool = False
+    memberships: tuple[Membership, ...] = ()
+
+    def is_past_deadline(self, now: datetime | None = None) -> bool:
+        return (now or datetime.now(timezone.utc)) >= self.deadline
 
     def state(self, now: datetime | None = None) -> PoolState:
-        now = now or datetime.now(timezone.utc)
-        return OPEN_POOL if now < self.deadline else LOCKED_POOL
+        return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
 
     def status(self, now: datetime | None = None) -> PoolStatus:
         return self.state(now).status
@@ -173,8 +195,104 @@ class Pool:
         self.state().require_bet_creation()
         return parse_new_bet(payload)
 
-    def answer(self, bet_id: str, payload: dict) -> Answer:
-        """Return the answer in `payload` to one of this Pool's Bets, for the repository to save."""
+    def membership_of(self, user_id: str | None) -> MembershipStatus:
+        """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""
+        if user_id is not None and user_id == self.creator.id:
+            return MembershipStatus.MEMBER
+        membership = self._membership(user_id)
+        return membership.status if membership is not None else MembershipStatus.NONE
+
+    def readable_by(self, viewer_id: str | None) -> bool:
+        """Anyone reads a listed Pool; only its Members read an unlisted one (US37).
+
+        A non-Member includes a logged-out viewer and a former Member, whose Picks still count (ADR 0008).
+        """
+        return self.listed or self.membership_of(viewer_id) == MembershipStatus.MEMBER
+
+    def members(self) -> tuple[UserSummary, ...]:
+        """The Members, the Creator first, then by name (US38)."""
+        others = (
+            item.user for item in self.memberships
+            if item.status == MembershipStatus.MEMBER and item.user.id != self.creator.id
+        )
+        return (self.creator, *sorted(others, key=lambda user: (user.name.casefold(), user.id)))
+
+    def is_former_member(self, user_id: str) -> bool:
+        """For a User with Picks here: whether they are no longer a Member, having left or been removed."""
+        return self.membership_of(user_id) != MembershipStatus.MEMBER
+
+    def require_member_manager(self, by: User) -> None:
+        """Only the Creator removes Members and deletes former Members' Picks (US38)."""
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can manage members.")
+
+    def remove(self, user_id: str, by: User) -> None:
+        """Check the Creator may end this User's membership; allowed at any time (US38)."""
+        self.require_member_manager(by)
+        if user_id == self.creator.id:
+            raise ConflictError("The creator can't be removed from their pool.")
+        if self.membership_of(user_id) != MembershipStatus.MEMBER:
+            raise NotFoundError("Member not found.")
+
+    def _membership(self, user_id: str | None) -> Membership | None:
+        return next((item for item in self.memberships if item.user.id == user_id), None)
+
+    def _require_creator(self, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can manage join requests.")
+
+    def _pending_request(self, user_id: str) -> Membership:
+        membership = self._membership(user_id)
+        if membership is None or membership.status != MembershipStatus.REQUESTED:
+            raise NotFoundError("Join request not found.")
+        return membership
+
+    def request_join(self, by: User, now: datetime | None = None) -> Membership | None:
+        """Return the Join request `by` makes, for the repository to save.
+
+        None when one is already pending, so asking twice changes nothing.
+        """
+        status = self.membership_of(by.id)
+        if status == MembershipStatus.MEMBER:
+            raise ConflictError("You are already a member of this pool.")
+        self.state(now).require_join()
+        if status == MembershipStatus.REQUESTED:
+            return None
+        return Membership(UserSummary.of(by), MembershipStatus.REQUESTED, now or datetime.now(timezone.utc))
+
+    def cancel_request(self, by: User) -> None:
+        """Check `by` has a pending Join request to delete; allowed at any time."""
+        self._pending_request(by.id)
+
+    def pending_requests(self, by: User) -> tuple[Membership, ...]:
+        """The pending Join requests, oldest first; only the Creator sees them."""
+        self._require_creator(by)
+        requests = (item for item in self.memberships if item.status == MembershipStatus.REQUESTED)
+        return tuple(sorted(requests, key=lambda item: (item.created_at, item.user.id)))
+
+    def approve(self, user_id: str, by: User) -> Membership:
+        """Return the membership the Creator grants, for the repository to save."""
+        self._require_creator(by)
+        request = self._pending_request(user_id)
+        self.state().require_join()
+        return replace(request, status=MembershipStatus.MEMBER)
+
+    def reject(self, user_id: str, by: User) -> None:
+        """Check the Creator may delete this pending Join request; allowed at any time."""
+        self._require_creator(by)
+        self._pending_request(user_id)
+
+    def leave(self, by: User) -> None:
+        """Check `by` may stop being a Member; their Picks stay (ADR 0008)."""
+        if by.id == self.creator.id:
+            raise ConflictError("The creator can't leave their pool.")
+        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+            raise NotFoundError("You are not a member of this pool.")
+
+    def answer(self, bet_id: str, payload: dict, by: User) -> Answer:
+        """Return `by`'s answer in `payload` to one of this Pool's Bets, for the repository to save."""
+        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+            raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
         if bet is None:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
@@ -201,14 +319,22 @@ class Pool:
 def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
     payload = require_json_object(payload)
     # The creator and decider come from the token, and Bets are added separately.
-    accept_only(payload, "name", "description", "deadline")
+    accept_only(payload, "name", "description", "deadline", "listed")
     return NewPool(
         name=required_text(payload, "name", MAX_NAME_LENGTH),
         description=_description(payload.get("description", "")),
         deadline=_future_deadline(payload.get("deadline"), now or datetime.now(timezone.utc)),
         creator=creator,
         decider=creator,
+        listed=_listed(payload.get("listed", False)),
     )
+
+
+def _listed(raw) -> bool:
+    """New Pools are unlisted unless the Creator says otherwise (ADR 0011)."""
+    if not isinstance(raw, bool):
+        raise ValidationError("Field 'listed' must be true or false.")
+    return raw
 
 
 def _description(raw) -> str:

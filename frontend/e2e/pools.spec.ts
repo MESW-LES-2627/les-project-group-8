@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
-import { addTextBet, answerText, closePool, resolveText } from './pool.ts';
+import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
 
 // Every spec here runs in Asia/Kolkata, so the deadline check can expect an exact UTC time.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -17,6 +17,8 @@ async function createPool(page: Page, description = ''): Promise<{ path: string;
 	await waitForHydration(page);
 	await page.getByLabel('Name').fill(name);
 	await page.getByLabel('Description (optional)').fill(description);
+	// Listed: these ACs were written when anyone could read every Pool (US37).
+	await page.getByLabel('Listed').check();
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
 	await page.getByRole('button', { name: 'Create pool' }).click();
 	await page.waitForURL(/\/pools\/[^/?]+\?created/);
@@ -97,7 +99,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	const context = await browser.newContext();
 	const other = await context.newPage();
 	const { name: otherName } = await signUp(other);
-	await other.goto(path);
+	await join(other, path);
 	await expect(betCard(other, RADIO.statement)).toBeVisible();
 	await expect(radio(other, 'Home')).not.toBeChecked();
 	await expect(other.getByText('Saved:')).toBeHidden();
@@ -168,8 +170,7 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 
 	const participant = await browser.newPage();
 	const bruno = await signUp(participant);
-	await participant.goto(path);
-	await waitForHydration(participant);
+	await join(participant, path);
 	await answerText(participant, statement, 'Benfica');
 
 	await closePool(path);

@@ -15,12 +15,22 @@ export const WINNER: NewBet = { statement: 'Who wins the final?', options: ['Hom
 export const GOALS: NewBet = { statement: 'How many goals?', options: ['0–1', '2–3', '4 or more'], presentation: 'Dropdown' };
 export const SCORER = 'Who scores first?';
 
-/** Creates a Pool through the form and returns its detail page's path. */
-export async function createPool(page: Page, name: string, description: string): Promise<string> {
+/**
+ * Creates a Pool through the form and returns its detail page's path. Listed unless asked, as every
+ * Pool was before US37; against an app without the box (the screenshot base) it is skipped.
+ */
+export async function createPool(
+	page: Page,
+	name: string,
+	description: string,
+	{ listed = true }: { listed?: boolean } = {}
+): Promise<string> {
 	await page.goto('/pools/new');
 	await waitForHydration(page);
 	await page.getByLabel('Name').fill(name);
 	await page.getByLabel('Description (optional)').fill(description);
+	const listedBox = page.getByLabel('Listed');
+	if (await listedBox.count()) await listedBox.setChecked(listed);
 	// shortcut: the server judges deadlines by its real clock, so the open Pool closes in 2030; move it on before then.
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
 	await page.getByRole('button', { name: 'Create pool' }).click();
@@ -91,6 +101,28 @@ export async function resolveText(
 	}
 	await card.getByRole('button', { name: 'Confirm resolution' }).click();
 	await expect(card.getByRole('status')).toHaveText('Resolved');
+}
+
+/**
+ * Makes the User logged in on `page` a Member of the Pool at `path` (US35): they ask to join, and a
+ * shortcut approves the request as its Creator would. Against an app without Join requests (the
+ * screenshot base), it only opens the Pool.
+ */
+export async function join(page: Page, path: string): Promise<void> {
+	await page.goto(path);
+	await waitForHydration(page);
+	const ask = page.getByRole('button', { name: 'Request to join' });
+	if (!(await ask.count())) return;
+	await ask.click();
+	await expect(page.getByText('Your request to join is pending.')).toBeVisible();
+	const { error } = await db
+		.from('memberships')
+		.update({ status: 'member' })
+		.eq('pool_id', path.split('/').pop()!)
+		.eq('status', 'requested');
+	if (error) throw error;
+	await page.reload();
+	await waitForHydration(page);
 }
 
 /** Moves the deadline of the Pool at `path` into the past: the UI only accepts future ones. */

@@ -15,6 +15,9 @@ export function enhance(form: HTMLFormElement, submit: () => typeof pendingSubmi
 	return { destroy: () => form.removeEventListener('submit', onSubmit) };
 }
 
-export async function finishSubmit(type: 'success' | 'failure') {
-	await pendingSubmit?.({ update: async () => {}, result: { type } });
+export async function finishSubmit(
+	type: 'success' | 'failure',
+	update: () => Promise<void> = async () => {}
+) {
+	await pendingSubmit?.({ update, result: { type } });
 }

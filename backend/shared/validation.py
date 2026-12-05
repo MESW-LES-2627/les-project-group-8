@@ -1,6 +1,16 @@
 """Small input checks reused by every module's service."""
 
+import uuid
+
 from .errors import ValidationError
+
+
+def is_uuid(value) -> bool:
+    try:
+        uuid.UUID(str(value))
+        return True
+    except ValueError:
+        return False
 
 
 def require_json_object(payload) -> dict:

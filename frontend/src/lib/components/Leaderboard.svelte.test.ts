@@ -3,8 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import Leaderboard from './Leaderboard.svelte';
 
 const entries = [
-	{ user: { id: 'u1', name: 'Ana' }, wins: 2, losses: 0, rank: 1 },
-	{ user: { id: 'u2', name: 'Bruno' }, wins: 1, losses: 1, rank: 2 }
+	{ user: { id: 'u1', name: 'Ana' }, wins: 2, losses: 0, rank: 1, former_member: false },
+	{ user: { id: 'u2', name: 'Bruno' }, wins: 1, losses: 1, rank: 2, former_member: false }
 ];
 
 describe('Leaderboard', () => {
@@ -30,5 +30,12 @@ describe('Leaderboard', () => {
 		});
 		await expect.element(screen.getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/record/u1');
 		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/u2');
+	});
+
+	it('tags former Members only (38.6)', async () => {
+		const flagged = [{ ...entries[0], former_member: true }, entries[1]];
+		const screen = await render(Leaderboard, { entries: flagged, currentUserId: null });
+		await expect.element(screen.getByRole('rowheader', { name: 'Ana former member' })).toBeVisible();
+		await expect.element(screen.getByRole('rowheader', { name: 'Bruno', exact: true })).toBeVisible();
 	});
 });

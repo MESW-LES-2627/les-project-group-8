@@ -24,6 +24,7 @@ describe('PoolForm', () => {
 		const screen = await render(PoolForm);
 		await expect.element(screen.getByLabelText('Name')).toHaveValue('');
 		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(inLocalInput(24 * HOUR));
+		await expect.element(screen.getByLabelText('Listed')).not.toBeChecked(); // 37.1
 		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: 'Create pool' })).toBeEnabled();
 	});

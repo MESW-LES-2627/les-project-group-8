@@ -1,19 +1,20 @@
 import { listPools } from '#lib/server/api.ts';
-import type { Pool } from '#lib/types.ts';
+import { homeQuery } from '#lib/poolQuery.ts';
+import type { PoolSummary } from '#lib/types.ts';
 
-export async function load({ url }) {
-	let pools: Pool[] = [];
+export async function load({ url, locals, parent }) {
+	const { user } = await parent();
+	// My Pools needs a User; a session without one sees Explore, like a logged-out visitor.
+	const hasUser = user !== null;
+	const query = homeQuery(url.searchParams, hasUser);
+	let pools: PoolSummary[] = [];
 	let loadError: string | null = null;
 
 	try {
-		pools = await listPools();
+		pools = await listPools(query, hasUser ? locals.session?.access_token : undefined);
 	} catch (error) {
 		loadError = error instanceof Error ? error.message : 'Could not load pools.';
 	}
 
-	return {
-		pools,
-		loadError,
-		created: url.searchParams.has('created')
-	};
+	return { pools, query, hasUser, loadError };
 }

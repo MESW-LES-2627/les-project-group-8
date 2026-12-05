@@ -54,22 +54,14 @@ def test_each_user_owns_only_the_pool_they_created(
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
 
     # When each creates a pool
-    client.post(
-        "/api/pools",
-        json=pool_payload(name="Ana's pool"),
-        headers=ana_headers,
-    )
-    client.post(
-        "/api/pools",
-        json=pool_payload(name="Bruno's pool"),
-        headers=bruno_headers,
-    )
+    created = [
+        client.post("/api/pools", json=pool_payload(name="Ana's pool"), headers=ana_headers),
+        client.post("/api/pools", json=pool_payload(name="Bruno's pool"), headers=bruno_headers),
+    ]
 
     # Then each pool has its own creator as creator and decider
-    owners = {
-        pool["name"]: (pool["creator"]["id"], pool["decider"]["id"])
-        for pool in client.get("/api/pools").get_json()
-    }
+    pools = [client.get(f"/api/pools/{response.get_json()['id']}").get_json() for response in created]
+    owners = {pool["name"]: (pool["creator"]["id"], pool["decider"]["id"]) for pool in pools}
     assert owners == {"Ana's pool": (ana.id, ana.id), "Bruno's pool": (bruno.id, bruno.id)}
 
 

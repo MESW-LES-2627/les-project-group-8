@@ -1,9 +1,22 @@
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
 import { loginPath } from '#lib/redirect.ts';
-import { ApiError, createBet, getLeaderboard, listPicks, getPool, resolveBet, savePick } from '#lib/server/api.ts';
+import {
+	ApiError,
+	cancelJoinRequest,
+	createBet,
+	getLeaderboard,
+	getPool,
+	leavePool,
+	listJoinRequests,
+	listPicks,
+	requestToJoin,
+	resolveBet,
+	savePick
+} from '#lib/server/api.ts';
+import { membershipAction, NO_USER } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, Pool } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -88,15 +101,30 @@ function readAnswer(form: FormData): { answer?: PickAnswer; outcomeId: string; a
 	return { answer: { outcome_id: outcomeId }, outcomeId, answerText: '' };
 }
 
+/** The Pool with the viewer's membership; a token Flask refuses reads it logged out. */
+async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): Promise<PoolView> {
+	if (locals.session) {
+		try {
+			return await getPool(poolId, locals.session.access_token);
+		} catch (err) {
+			if (!(err instanceof ApiError && err.status === 401)) throw err;
+			clearSessionCookies(cookies);
+			locals.session = null;
+		}
+	}
+	return getPool(poolId);
+}
+
 export async function load({
 	params,
 	locals,
 	cookies,
-	url
+	url,
+	parent
 }) {
-	let pool: Pool;
+	let pool: PoolView;
 	try {
-		pool = await getPool(params.id);
+		pool = await readPool(params.id, locals, cookies);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 404) {
 			throw error(404, 'Pool not found');
@@ -107,19 +135,44 @@ export async function load({
 			pickLoadError: null,
 			leaderboard: [] as LeaderboardEntry[],
 			leaderboardLoadError: null,
+			pendingRequests: 0,
 			created: false,
 			loadError: err instanceof Error ? err.message : 'Could not load the pool.'
 		};
 	}
 
-	// Not awaited yet, so it loads in parallel with the Picks below.
-	const leaderboardRequest = getLeaderboard(pool.id).then(
+	// A non-Member of an unlisted Pool sees only its preview: no Bets, Picks or Leaderboard (US37).
+	if (pool.view === 'preview') {
+		return {
+			pool,
+			picks: [] as Pick[],
+			pickLoadError: null,
+			leaderboard: [] as LeaderboardEntry[],
+			leaderboardLoadError: null,
+			pendingRequests: 0,
+			loadError: null,
+			created: false
+		};
+	}
+
+	// Not awaited yet, so it loads in parallel with the Picks and pending requests below.
+	const leaderboardRequest = getLeaderboard(pool.id, locals.session?.access_token).then(
 		(leaderboard) => ({ leaderboard, leaderboardLoadError: null as string | null }),
 		(err) => ({
 			leaderboard: [] as LeaderboardEntry[],
 			leaderboardLoadError: err instanceof Error ? err.message : 'Could not load leaderboard.'
 		})
 	);
+
+	const { user } = await parent();
+	// Only the Creator can list pending Join requests (US35); a failed count only hides the badge.
+	const pendingRequestsRequest =
+		locals.session && user?.id === pool.creator.id
+			? listJoinRequests(pool.id, locals.session.access_token).then(
+					(requests) => requests.length,
+					() => 0
+				)
+			: Promise.resolve(0);
 
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
@@ -140,13 +193,24 @@ export async function load({
 		pool,
 		picks,
 		pickLoadError,
+		pendingRequests: await pendingRequestsRequest,
 		...(await leaderboardRequest),
 		loadError: null,
 		created: url.searchParams.has('created')
 	};
 }
 
+/** After logging in, come back to the Pool itself, not to the action's URL. */
+const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
+
 export const actions = {
+	join: (event) => membershipAction('join', event, poolPath(event), (token) => requestToJoin(event.params.id, token)),
+
+	cancelRequest: (event) =>
+		membershipAction('cancelRequest', event, poolPath(event), (token) => cancelJoinRequest(event.params.id, token)),
+
+	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
+
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
 			redirect(303, loginPath(url));
@@ -291,10 +355,11 @@ export const actions = {
 				await endSession(locals, cookies);
 				redirect(303, loginPath(url));
 			}
-			if (err instanceof ApiError && err.status === 403) {
+			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
 				redirect(303, '/no-user');
 			}
-			if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
+			// Another 403 means the User is not a Member (US35): explain it on the Bet.
+			if (err instanceof ApiError && [400, 403, 404].includes(err.status)) {
 				return fail(400, {
 					action: 'pick' as const,
 					betId,

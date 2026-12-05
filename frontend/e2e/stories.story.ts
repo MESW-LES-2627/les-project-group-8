@@ -1,6 +1,6 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
 
 // One test per Done user story with a UI, titled `USn …`: stories.yml turns each recording
 // into stories/USn.gif. Obsolete and Later stories get none. Only the page from `record()`
@@ -198,7 +198,7 @@ test('US15 See everyone’s picks after the deadline', async ({ record, browser 
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await offCamera(browser, ben, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await pickOutcome(other, WINNER.statement, 'Away');
 	});
 	await closePool(path);
@@ -218,7 +218,7 @@ test('US16 Not see others’ picks before the deadline', async ({ record, browse
 	});
 	const page = await record();
 	await signUp(page, ben);
-	await open(page, path);
+	await join(page, path);
 	await pickOutcome(page, WINNER.statement, 'Away');
 	await expect(page.getByRole('heading', { name: "Everyone's picks" })).toHaveCount(0);
 });
@@ -289,11 +289,11 @@ test('US23 See the correct pickers on a resolved Bet', async ({ record, browser 
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
 	await pickOutcome(page, WINNER.statement, 'Home');
 	await offCamera(browser, ben, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await pickOutcome(other, WINNER.statement, 'Home');
 	});
 	await offCamera(browser, cleo, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await pickOutcome(other, WINNER.statement, 'Away');
 	});
 	await closePool(path);
@@ -315,7 +315,7 @@ test('US24 See another user’s record in a pool', async ({ record, browser }) =
 	await pick(anaPage, 'Home', '2–3');
 	const page = await record();
 	await signUp(page, ben);
-	await open(page, path);
+	await join(page, path);
 	await pick(page, 'Away', '2–3');
 	await closePool(path);
 	await open(anaPage, path);
@@ -377,7 +377,7 @@ test('US28 Create and answer an open-ended Bet', async ({ record, browser }) => 
 	await page.getByRole('button', { name: 'Add bet' }).click();
 	await answerAs(page, 'The number 9');
 	await offCamera(browser, ben, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await answerAs(other, 'Nobody before half-time');
 	});
 	await closePool(path);
@@ -410,11 +410,11 @@ test('US31 See a pool’s leaderboard', async ({ record, browser }) => {
 	await pick(page, 'Home', '2–3');
 	// After resolving: Ana 2–0, Ben 1–1, Cleo 0–2, so no tie leaves the order to chance.
 	await offCamera(browser, ben, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await pick(other, 'Home', '0–1');
 	});
 	await offCamera(browser, cleo, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await pick(other, 'Away', '4 or more');
 	});
 	await closePool(path);
@@ -436,7 +436,7 @@ test('US33 Resolve an open-ended Bet', async ({ record, browser }) => {
 	await addTextBet(page, SCORER);
 	await answerText(page, SCORER, 'The number 9');
 	await offCamera(browser, ben, async (other) => {
-		await open(other, path);
+		await join(other, path);
 		await answerText(other, SCORER, 'Nobody before half-time');
 	});
 	await closePool(path);
@@ -451,6 +451,91 @@ test('US33 Resolve an open-ended Bet', async ({ record, browser }) => {
 		/Ana Silva\s+The number 9\s+Correct/,
 		/Ben Costa\s+Nobody before half-time\s+Incorrect/
 	]);
+});
+
+test('US35 Request to join and leave a Pool', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	// Ana, the Creator, stays logged in off camera to approve Ben's request.
+	const anaContext = await browser.newContext();
+	const anaPage = await anaContext.newPage();
+	await signUp(anaPage, ana);
+	const path = await poolWith(anaPage, 'Weekend derby', [WINNER]);
+	const page = await record();
+	await signUp(page, ben);
+	await open(page, path);
+	const membership = page.getByRole('region', { name: 'Membership' });
+	await membership.getByRole('button', { name: 'Request to join' }).click();
+	await expect(membership.getByText('Your request to join is pending.')).toBeVisible();
+	await open(anaPage, path);
+	await anaPage.getByRole('link', { name: 'Members, 1 pending join request' }).click();
+	await anaPage.waitForURL(`${path}/members`);
+	await waitForHydration(anaPage);
+	await anaPage.getByRole('button', { name: `Approve ${ben.name}` }).click();
+	await expect(anaPage.getByText('No pending requests.')).toBeVisible();
+	await anaContext.close();
+	await open(page, path);
+	await pickOutcome(page, WINNER.statement, 'Away');
+	await membership.getByRole('button', { name: 'Leave pool' }).click();
+	await expect(membership.getByRole('button', { name: 'Request to join' })).toBeVisible();
+	await expect(betCard(page, WINNER.statement).getByText('Your pick: Away')).toBeVisible();
+});
+
+test('US37 Unlisted Pools', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	let path = '';
+	await offCamera(browser, ana, async (anaPage) => {
+		path = await createPool(anaPage, 'Friends-only derby', 'Saturday’s derby, before kick-off.', { listed: false });
+		await addBet(anaPage, WINNER);
+	});
+	const page = await record();
+	await signUp(page, ben);
+	await expect(page.getByRole('link', { name: 'Friends-only derby', exact: true })).toHaveCount(0);
+	await open(page, path);
+	await expect(page.getByText('This pool is unlisted. Only its members can see its bets and leaderboard.')).toBeVisible();
+	const membership = page.getByRole('region', { name: 'Membership' });
+	await membership.getByRole('button', { name: 'Request to join' }).click();
+	await expect(membership.getByText('Your request to join is pending.')).toBeVisible();
+});
+
+test('US38 Manage Members', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Weekend derby', [WINNER]);
+	await offCamera(browser, ben, async (benPage) => {
+		await join(benPage, path);
+		await pickOutcome(benPage, WINNER.statement, 'Away');
+	});
+	await open(page, path);
+	await page.getByRole('link', { name: /^Members/ }).click();
+	await page.waitForURL(`${path}/members`);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: `Remove ${ben.name}` }).click();
+	await page.getByRole('button', { name: 'Confirm remove' }).click();
+	await expect(page.getByRole('button', { name: `Remove ${ben.name}` })).toHaveCount(0);
+	await closePool(path);
+	await open(page, path);
+	await expect((await leaderboard(page)).getByText('former member')).toBeVisible();
+});
+
+test('US39 See My Pools and Explore on home', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	await offCamera(browser, ben, async (benPage) => {
+		await createPool(benPage, 'Open league', 'Anyone can ask to join.', { listed: true });
+	});
+	const page = await record();
+	await signUp(page, ana);
+	await closePool(await createPool(page, 'Last season', 'Our closed one.', { listed: false }));
+	await createPool(page, 'This season', 'Our open one.', { listed: false });
+	await open(page, '/');
+	const heading = (name: string) => page.getByRole('heading', { name, exact: true, level: 2 });
+	await expect(heading('This season')).toBeVisible();
+	await expect(heading('Last season')).toBeVisible();
+	await page.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Open', exact: true }).click();
+	await expect(heading('Last season')).toHaveCount(0);
+	await page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' }).click();
+	await expect(heading('Open league')).toBeVisible();
+	await expect(heading('This season')).toHaveCount(0);
 });
 
 test('US32 See a record over several pools', async ({ record }) => {

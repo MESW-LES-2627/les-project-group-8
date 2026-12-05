@@ -13,6 +13,7 @@ from tests.acceptance.steps import (
     create_pool,
     expired_token,
     forged_token,
+    join,
     pick_payload,
     sign_in,
     token_for,
@@ -295,6 +296,7 @@ def test_two_participants_keep_their_own_picks(
         options=["A", "B"],
     )
     first, second = bet["options"]
+    join(client, pool, ana_headers, bruno, bruno_headers)
 
     # When each picks a different outcome
     client.post(

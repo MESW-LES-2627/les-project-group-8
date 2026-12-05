@@ -22,13 +22,13 @@ const bet: Bet = {
 };
 
 function pick(id: string, name: string, outcome_id: string, bet_id = 'b1'): Pick {
-	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '' };
+	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '', former_member: false };
 }
 
 const textBet: Bet = { ...bet, answer_type: 'text', options: [], resolution: null };
 
 function answer(id: string, name: string, answer_text: string): Pick {
-	return { id, bet_id: 'b1', user_id: id, user: { id, name }, outcome_id: null, answer_text, created_at: '' };
+	return { id, bet_id: 'b1', user_id: id, user: { id, name }, outcome_id: null, answer_text, created_at: '', former_member: false };
 }
 
 const heading = { name: "Everyone's picks" };
@@ -48,6 +48,14 @@ describe('BetPicks', () => {
 		await expect.element(items.nth(0)).toHaveTextContent('Ana Porto Winner');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Benfica'); // exact text: no Winner tag
 		await expect.element(items.nth(2)).not.toBeInTheDocument();
+	});
+
+	it('tags the Picks of former Members only (38.6)', async () => {
+		page.data.picks = [{ ...pick('a', 'Ana', 'o1'), former_member: true }, pick('b', 'Bruno', 'o2')];
+		const screen = await render(BetPicks, { bet });
+		const items = screen.getByRole('listitem');
+		await expect.element(items.nth(0)).toHaveTextContent('Ana former member Porto Winner');
+		await expect.element(items.nth(1)).toHaveTextContent('Bruno Benfica');
 	});
 
 	it('says so when nobody picked', async () => {
