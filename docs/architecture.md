@@ -289,7 +289,9 @@ same JSON as the pool routes.
 
 ## Database access: Flask is the only door
 
-Row-level security is **on** for `users`, `pools`, `bets`, `outcomes` and `picks`, with **zero policies** (migrations 003 and #29, [ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)). With no policy allowing anything, Supabase's REST API refuses every direct read and write made with the publishable key or an Account's token: a `select` returns an empty list (RLS filters out every row), and an `insert`, `update` or `delete` fails with a row-level security error. The publishable key is public by design, so without this anyone could write rows, for example a pool with someone else's `creator_id`, and skip Flask's checks.
+Row-level security is **on** for `users`, `pools`, `bets`, `outcomes`, `picks` and `memberships`, with **zero policies** (migrations 003, #29 and #353, [ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)). With no policy allowing anything, Supabase's REST API refuses every direct read and write made with the publishable key or an Account's token: a `select` returns an empty list (RLS filters out every row), and an `insert`, `update` or `delete` fails with a row-level security error. The publishable key is public by design, so without this anyone could write rows, for example a pool with someone else's `creator_id`, and skip Flask's checks.
+
+**The database keeps the Members** ([ADR 0009](adr/0009-every-join-needs-the-creators-approval.md)): `memberships` holds one row per Pool and User, a pending Join request (`requested`) or a Member (`member`). An `AFTER INSERT` trigger on `pools` makes the Creator a Member, so Flask's Pool insert needs no second write, and a `BEFORE UPDATE OR DELETE` trigger on `memberships` refuses to remove or demote the Creator while the Pool exists (deleting the Pool still cascades). `pools.listed` defaults to false: a new Pool is unlisted.
 
 Flask connects with the **secret** key (`SUPABASE_KEY`), which bypasses RLS, and enforces who may do what in its services. So:
 

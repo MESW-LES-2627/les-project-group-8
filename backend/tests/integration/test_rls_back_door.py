@@ -22,6 +22,8 @@ pytestmark = pytest.mark.skipif(
 # Postgres "insufficient privilege": what PostgREST returns when RLS refuses a write.
 RLS_REFUSED = "42501"
 NO_SUCH_USER = "00000000-0000-0000-0000-000000000000"
+# PostgREST "table not in the schema cache": the hosted project lacks a newer migration.
+NO_SUCH_TABLE = "PGRST205"
 
 
 @pytest.fixture
@@ -57,4 +59,18 @@ def test_pools_cannot_be_inserted_with_the_publishable_key(back_door):
         back_door.table("pools").insert(row).execute()
 
     # Then RLS refuses it (a foreign-key error, 23503, would mean RLS let it through)
+    assert refused.value.code == RLS_REFUSED
+
+
+def test_memberships_cannot_be_inserted_with_the_publishable_key(back_door):
+    # Given a membership naming a Pool and a User that do not exist (ADR 0009)
+    row = {"pool_id": NO_SUCH_USER, "user_id": NO_SUCH_USER, "status": "member"}
+
+    # When I insert it straight into Supabase with the publishable key
+    with pytest.raises(APIError) as refused:
+        back_door.table("memberships").insert(row).execute()
+    if refused.value.code == NO_SUCH_TABLE:
+        pytest.skip("memberships is not migrated in this project yet (backend/migrations/20261205140000_memberships.sql)")
+
+    # Then RLS refuses it, so nobody can make themselves a Member without the Creator
     assert refused.value.code == RLS_REFUSED

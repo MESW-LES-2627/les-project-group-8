@@ -33,7 +33,12 @@ export interface Outcome {
 	label: string;
 }
 
+/** The viewer's place in a Pool; the Creator is a `member` (ADR 0009). */
+export type MembershipStatus = 'none' | 'requested' | 'member';
+
+/** A Pool the viewer can read. */
 export interface Pool {
+	view: 'full';
 	id: string;
 	name: string;
 	description: string;
@@ -42,6 +47,39 @@ export interface Pool {
 	creator: UserSummary;
 	decider: UserSummary;
 	bets: Bet[];
+	created_at: string;
+	/** Listed Pools are in Explore and anyone can read them; new Pools are unlisted. */
+	listed: boolean;
+	membership: MembershipStatus;
+}
+
+/** What a non-Member sees of an unlisted Pool: enough to ask to join it (US37). */
+export interface PoolPreview {
+	view: 'preview';
+	id: string;
+	name: string;
+	description: string;
+	deadline: string;
+	status: PoolStatus;
+	creator: UserSummary;
+	listed: false;
+	membership: 'none' | 'requested';
+}
+
+/** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */
+export type PoolView = Pool | PoolPreview;
+
+/** A pending Join request or a membership, as the join endpoints return it. */
+export interface Membership {
+	pool_id: string;
+	user: UserSummary;
+	status: 'requested' | 'member';
+	created_at: string;
+}
+
+/** A pending Join request, as the Pool's Creator sees it. */
+export interface JoinRequest {
+	user: UserSummary;
 	created_at: string;
 }
 
@@ -62,6 +100,8 @@ export interface CreatePoolInput {
 	name: string;
 	description: string;
 	deadline: string;
+	/** Defaults to false: a new Pool is unlisted. */
+	listed?: boolean;
 }
 
 export type CreateBetInput =

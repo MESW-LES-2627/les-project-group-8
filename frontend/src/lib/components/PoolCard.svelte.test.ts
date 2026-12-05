@@ -4,6 +4,7 @@ import type { Bet, Pool } from '#lib/types.ts';
 import PoolCard from './PoolCard.svelte';
 
 const pool: Pool = {
+	view: 'full',
 	id: 'p1',
 	name: 'Derby',
 	description: 'Weekend games',
@@ -12,7 +13,9 @@ const pool: Pool = {
 	creator: { id: 'u1', name: 'Ana' },
 	decider: { id: 'u1', name: 'Ana' },
 	bets: [{ id: 'b1' } as Bet],
-	created_at: ''
+	created_at: '',
+	listed: true,
+	membership: 'none'
 };
 
 describe('PoolCard', () => {
