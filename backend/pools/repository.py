@@ -71,15 +71,20 @@ class SupabasePoolRepository:
         )
         return _to_pool(row)
 
-    def add_join_request(self, pool_id: str, request: Membership) -> Membership:
-        row = (
+    def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
+        """Saves a pending request; None if the User already has a row for this Pool."""
+        rows = (
             self._db.table("memberships")
-            .insert({"pool_id": pool_id, "user_id": request.user.id, "status": MembershipStatus.REQUESTED.value})
+            .upsert(
+                {"pool_id": pool_id, "user_id": request.user.id, "status": MembershipStatus.REQUESTED.value},
+                on_conflict="pool_id,user_id",
+                ignore_duplicates=True,
+            )
             .select(_MEMBERSHIP_COLUMNS)
             .execute()
-            .data[0]
+            .data
         )
-        return _to_membership(row)
+        return _to_membership(rows[0]) if rows else None
 
     def approve_join_request(self, pool_id: str, user_id: str) -> Membership | None:
         """Turns a pending request into a membership; None if it was no longer pending."""

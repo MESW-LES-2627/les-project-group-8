@@ -268,3 +268,55 @@ def test_the_pool_list_shows_each_pools_membership_for_the_viewer(client, pool_o
     assert listed(ana_headers) == [(pool["id"], "member")]
     assert listed(bruno_headers) == [(pool["id"], "requested")]
     assert listed({}) == [(pool["id"], "none")]
+
+
+def test_simultaneous_requests_return_the_one_the_database_kept(client, pool_of_ana, pool_repo, monkeypatch):
+    # Bruno submits twice at once: both pass the Pool's check before either row is saved.
+    pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
+    save = pool_repo.add_join_request
+    kept = []
+
+    def other_submission_first(pool_id, request):
+        if not kept:
+            kept.append(save(pool_id, request))
+        return save(pool_id, request)
+
+    monkeypatch.setattr(pool_repo, "add_join_request", other_submission_first)
+
+    response = ask(client, pool, bruno_headers)
+
+    # The first submission's row stands, and this one returns it instead of failing
+    pending = requests_seen_by(client, pool, ana_headers).get_json()
+    assert response.status_code == 200
+    assert [item["user"]["id"] for item in pending] == [bruno.id]
+    assert response.get_json()["created_at"] == pending[0]["created_at"]
+    assert kept[0] is not None
+
+
+def test_a_request_cancelled_while_sending_is_made_again(client, pool_of_ana, pool_repo, monkeypatch):
+    pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
+    save = pool_repo.add_join_request
+    calls = []
+
+    def taken_then_free(pool_id, request):
+        calls.append(request)
+        return None if len(calls) == 1 else save(pool_id, request)
+
+    monkeypatch.setattr(pool_repo, "add_join_request", taken_then_free)
+
+    response = ask(client, pool, bruno_headers)
+
+    assert response.status_code == 201
+    assert len(calls) == 2
+    assert [item["user"]["id"] for item in requests_seen_by(client, pool, ana_headers).get_json()] == [bruno.id]
+
+
+def test_a_request_that_keeps_changing_is_a_conflict(client, pool_of_ana, pool_repo, monkeypatch):
+    pool, _, (_, bruno_headers) = pool_of_ana
+    monkeypatch.setattr(pool_repo, "add_join_request", lambda pool_id, request: None)
+
+    response = ask(client, pool, bruno_headers)
+
+    assert (response.status_code, response.get_json()) == (
+        409, {"error": "Your join request changed while it was being sent. Try again."},
+    )

@@ -87,7 +87,10 @@ class FakePoolRepository:
         self.pools.append(pool)
         return pool
 
-    def add_join_request(self, pool_id: str, request: Membership) -> Membership:
+    def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
+        # Like ON CONFLICT DO NOTHING on the (pool_id, user_id) key.
+        if any(self._find(pool_id, request.user.id, status) for status in MembershipStatus):
+            return None
         saved = replace(request, created_at=datetime.now(timezone.utc))
         self._update(pool_id, lambda items: items + (saved,))
         return saved

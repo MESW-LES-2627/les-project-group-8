@@ -31,12 +31,21 @@ class PoolService:
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator))
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
-        """The User's pending Join request, and whether this call created it."""
-        pool = self.get_pool(pool_id)
-        request = pool.request_join(by=user)
-        if request is None:
-            return next(item for item in pool.memberships if item.user.id == user.id), False
-        return self._repository.add_join_request(pool.id, request), True
+        """The User's pending Join request, and whether this call created it.
+
+        Simultaneous submissions can all pass the Pool's check; the database keeps the first, and
+        the others read the Pool again and return that row. A request cancelled in between is made
+        again, once.
+        """
+        for _ in range(2):
+            pool = self.get_pool(pool_id)
+            request = pool.request_join(by=user)
+            if request is None:
+                return next(item for item in pool.memberships if item.user.id == user.id), False
+            saved = self._repository.add_join_request(pool.id, request)
+            if saved is not None:
+                return saved, True
+        raise ConflictError("Your join request changed while it was being sent. Try again.")
 
     def cancel_request(self, pool_id, user: User) -> None:
         pool = self.get_pool(pool_id)

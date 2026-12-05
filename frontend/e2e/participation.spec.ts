@@ -64,6 +64,23 @@ test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Manage me
 	await pickOutcome(ben.page, WINNER.statement, 'Away');
 });
 
+test('35.1 simultaneous Request to join submissions make one pending request', async ({ browser }) => {
+	const { ana, ben, path } = await anaAndBen(browser);
+	await open(ben.page, path);
+	// Three submissions of the form action at once, as a double-click or two tabs would send them.
+	const outcomes = await ben.page.evaluate(() => {
+		const submit = () =>
+			fetch('?/join', { method: 'POST', body: new FormData(), headers: { 'x-sveltekit-action': 'true' } })
+				.then((response) => response.json())
+				.then((result: { type: string }) => result.type);
+		return Promise.all([submit(), submit(), submit()]);
+	});
+	expect(outcomes).toEqual(['success', 'success', 'success']);
+
+	await manage(ana.page, path, 1);
+	await expect(requestsPanel(ana.page).getByRole('listitem')).toHaveCount(1);
+});
+
 test('35.3 Ana rejects Ben, who can ask again', async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
