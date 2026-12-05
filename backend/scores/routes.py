@@ -13,9 +13,9 @@ def create_scores_blueprint(service: ScoreService) -> Blueprint:
     def get_leaderboard(pool_id):
         return jsonify([
             {
-                "user": {"id": entry.user_id, "name": entry.user_name},
-                "wins": entry.wins,
-                "losses": entry.losses,
+                "user": {"id": entry.score.user_id, "name": entry.score.user_name},
+                "wins": entry.score.wins,
+                "losses": entry.score.losses,
                 "rank": entry.rank,
             }
             for entry in service.get_leaderboard(pool_id)

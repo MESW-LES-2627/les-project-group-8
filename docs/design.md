@@ -575,7 +575,7 @@ on `staging`, so they keep showing the smell after it is fixed.
 | | Smell | Where | Refactoring | Status |
 | :- | :- | :- | :- | :- |
 | 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
-| 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | In progress |
+| 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Not implemented |
 
 #### 6.1. Comments — the deadline rule on `list_all_picks`
@@ -696,12 +696,13 @@ tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 
 ##### Implementation status
 
-In progress, as a series of pull requests. Done: the Bet holds its answer
+Implemented, as a series of pull requests. The Bet holds its answer
 strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
 `Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
 no service calls a State guard, and `Pool.reveal` guards every User's Picks
-([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). Planned: the
-Leaderboard.
+([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). The scores models
+count a Pool's Scores and build its Leaderboard already ranked, so a
+`LeaderboardEntry` gets its rank when it is created.
 
 #### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
 

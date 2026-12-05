@@ -78,8 +78,8 @@ flowchart LR
   App -.builds.-> PKR
   App -.builds.-> RR
   App -.builds.-> SR
-  RS -->|"require_resolvable_bet(), publish_resolution()"| PS
-  RS -->|"validate_judgements()"| PKS
+  RS -->|"get_pool(), publish_resolution()"| PS
+  RS -->|"pick_ids_to_judge()"| PKS
   SS -->|"get_pool()"| PS
   SS -->|"picks_after_deadline(pool)"| PKS
   SS -->|"get_user()"| US
@@ -255,7 +255,9 @@ through `PickService.picks_after_deadline()`, which returns them through
 `Pool.reveal()`: before the deadline the Pool raises `PicksNotRevealed`, so no
 caller can read another User's Picks early (US16). The authenticated Pick route
 uses `list_picks()`, which falls back to the caller's own Picks. The public leaderboard
-is empty while the Pool is OPEN (AC 31.6). After the deadline, it includes Users
+is empty while the Pool is OPEN (AC 31.6). `ScoreService` only loads; the
+counting and ranking live in `scores/models.py`. After the deadline, the
+leaderboard includes Users
 with Picks and counts wins and losses only on Bets with a Resolution. It
 orders by wins descending and losses ascending, sharing competition ranks for
 equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
