@@ -20,6 +20,18 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
+/** The Creator's Manage members page, through the user-plus icon on the Pool page. */
+async function manage(page: Page, path: string, pending: number): Promise<void> {
+	await open(page, path);
+	const name = pending
+		? `Manage members, ${pending} pending join request${pending === 1 ? '' : 's'}`
+		: 'Manage members';
+	await page.getByRole('link', { name, exact: true }).click();
+	await page.waitForURL(`${path}/members`);
+	await waitForHydration(page);
+	await expect(page.getByRole('heading', { name: 'Manage members', level: 1 })).toBeVisible();
+}
+
 async function ask(page: Page, path: string): Promise<void> {
 	await open(page, path);
 	await membership(page).getByRole('button', { name: 'Request to join' }).click();
@@ -35,14 +47,15 @@ async function anaAndBen(browser: Browser) {
 	return { ana, ben, path };
 }
 
-test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request, and approving lets him pick', async ({ browser }) => {
+test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Manage members, and approving lets him pick', async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
-	await expect(requestsPanel(ben.page)).toHaveCount(0);
+	await expect(ben.page.getByRole('link', { name: /^Manage members/ })).toHaveCount(0);
+	await ben.page.goto(`${path}/members`);
+	await ben.page.waitForURL(path);
 	await expect(betCard(ben.page, WINNER.statement).getByRole('radio')).toHaveCount(0);
 
-	await open(ana.page, path);
-	await expect(ana.page.getByRole('heading', { name: 'Manage pool' })).toBeVisible();
+	await manage(ana.page, path, 1);
 	await requestsPanel(ana.page).getByRole('button', { name: `Approve ${ben.name}` }).click();
 	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
 
@@ -54,7 +67,7 @@ test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request, and approvi
 test('35.3 Ana rejects Ben, who can ask again', async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
-	await open(ana.page, path);
+	await manage(ana.page, path, 1);
 	await requestsPanel(ana.page).getByRole('button', { name: `Reject ${ben.name}` }).click();
 	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
 
@@ -84,13 +97,16 @@ test('35.6 the Creator is a Member with no Leave button', async ({ browser }) =>
 	await open(ana.page, path);
 	await expect(membership(ana.page)).toHaveCount(0);
 	await expect(ana.page.getByRole('button', { name: 'Leave pool' })).toHaveCount(0);
+	await manage(ana.page, path, 0);
+	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
+	await open(ana.page, path);
 	await pickOutcome(ana.page, WINNER.statement, 'Home');
 });
 
 test('35.7 a Member leaves and keeps their pick', async ({ browser }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
 	await ask(ben.page, path);
-	await open(ana.page, path);
+	await manage(ana.page, path, 1);
 	await requestsPanel(ana.page).getByRole('button', { name: `Approve ${ben.name}` }).click();
 	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
 	await open(ben.page, path);
@@ -126,7 +142,7 @@ test('35.9 after the deadline there is no Request to join and Approve is disable
 	await open(cleo.page, path);
 	await expect(cleo.page.getByRole('button', { name: 'Request to join' })).toHaveCount(0);
 
-	await open(ana.page, path);
+	await manage(ana.page, path, 1);
 	await expect(requestsPanel(ana.page).getByRole('button', { name: `Approve ${ben.name}` })).toBeDisabled();
 	await expect(requestsPanel(ana.page).getByRole('button', { name: `Reject ${ben.name}` })).toBeEnabled();
 });

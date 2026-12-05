@@ -1,7 +1,7 @@
 <script lang="ts">
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
-	import JoinRequests from '#lib/components/JoinRequests.svelte';
+	import ManageMembersLink from '#lib/components/ManageMembersLink.svelte';
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
@@ -24,7 +24,12 @@
 	{@const pool = data.pool}
 	<div class="mt-4 flex items-start justify-between gap-4">
 		<h1 class="text-3xl font-bold tracking-tight">{pool.name}</h1>
-		<StatusBadge status={pool.status} />
+		<div class="flex shrink-0 items-center gap-3">
+			{#if data.user?.id === pool.creator.id}
+				<ManageMembersLink poolId={pool.id} pending={data.pendingRequests} />
+			{/if}
+			<StatusBadge status={pool.status} />
+		</div>
 	</div>
 	{#if pool.description}
 		<p class="mt-2 text-sm text-neutral-700">{pool.description}</p>
@@ -81,18 +86,6 @@
 	</section>
 
 	{#if data.user?.id === pool.creator.id}
-		<!-- The Creator's section: one panel per line, so US38's Members panel merges cleanly. -->
-		<section class="mt-10 space-y-8 border-t border-black pt-6" aria-labelledby="creator-heading">
-			<h2 id="creator-heading" class="text-xl font-bold">Manage pool</h2>
-			<JoinRequests
-				requests={data.joinRequests}
-				poolStatus={pool.status}
-				loadError={data.joinRequestsLoadError}
-				{form}
-			/>
-			<!-- US38: Members panel goes here. -->
-		</section>
-
 		<section class="mt-10 border-t border-black pt-6" aria-labelledby="add-bet-heading">
 			<h2 id="add-bet-heading" class="mb-5 text-xl font-bold">Add a bet</h2>
 			{#if pool.status === 'OPEN'}

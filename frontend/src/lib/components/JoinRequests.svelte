@@ -3,16 +3,14 @@
 	import { formatDeadline } from '#lib/format.ts';
 	import type { JoinRequest, PoolStatus } from '#lib/types.ts';
 
-	// The Creator's Join requests panel (US35): Approve before the deadline, Reject at any time.
+	// The Join requests panel on the Creator's Manage members page (US35): Approve before the deadline, Reject at any time.
 	let {
 		requests,
 		poolStatus,
-		loadError = null,
 		form = null
 	}: {
 		requests: JoinRequest[];
 		poolStatus: PoolStatus;
-		loadError?: string | null;
 		form?: { action?: string; error?: string } | null;
 	} = $props();
 
@@ -31,13 +29,11 @@
 </script>
 
 <section aria-labelledby="join-requests-heading">
-	<h3 id="join-requests-heading" class="text-lg font-bold">Join requests</h3>
+	<h2 id="join-requests-heading" class="text-xl font-bold">Join requests</h2>
 	{#if error}
 		<p role="alert" class="mt-3 border border-black bg-black px-3 py-2 text-sm text-white">{error}</p>
 	{/if}
-	{#if loadError}
-		<p role="alert" class="mt-3 border border-black px-3 py-2 text-sm">Could not load join requests: {loadError}</p>
-	{:else if requests.length === 0}
+	{#if requests.length === 0}
 		<p class="mt-3 text-sm text-neutral-600">No pending requests.</p>
 	{:else}
 		{#if locked}

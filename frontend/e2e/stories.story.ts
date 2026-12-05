@@ -467,6 +467,9 @@ test('US35 Request to join and leave a Pool', async ({ record, browser }) => {
 	await membership.getByRole('button', { name: 'Request to join' }).click();
 	await expect(membership.getByText('Your request to join is pending.')).toBeVisible();
 	await open(anaPage, path);
+	await anaPage.getByRole('link', { name: 'Manage members, 1 pending join request' }).click();
+	await anaPage.waitForURL(`${path}/members`);
+	await waitForHydration(anaPage);
 	await anaPage.getByRole('button', { name: `Approve ${ben.name}` }).click();
 	await expect(anaPage.getByText('No pending requests.')).toBeVisible();
 	await anaContext.close();

@@ -33,12 +33,6 @@ describe('JoinRequests', () => {
 			.toBeVisible();
 	});
 
-	it('reports a load error instead of an empty list', async () => {
-		const screen = await render(JoinRequests, { requests: [], poolStatus: 'OPEN', loadError: 'down' });
-		await expect.element(screen.getByRole('alert')).toHaveTextContent('Could not load join requests: down');
-		await expect.element(screen.getByText('No pending requests.')).not.toBeInTheDocument();
-	});
-
 	it('shows the error of a failed approval', async () => {
 		const form = { action: 'approve', error: 'Join request not found.' };
 		const screen = await render(JoinRequests, { requests, poolStatus: 'OPEN', form });
