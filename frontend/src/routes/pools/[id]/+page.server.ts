@@ -119,7 +119,8 @@ export async function load({
 	params,
 	locals,
 	cookies,
-	url
+	url,
+	parent
 }) {
 	let pool: Pool;
 	try {
@@ -140,7 +141,7 @@ export async function load({
 		};
 	}
 
-	// Not awaited yet, so it loads in parallel with the Picks below.
+	// Not awaited yet, so it loads in parallel with the Picks and pending requests below.
 	const leaderboardRequest = getLeaderboard(pool.id).then(
 		(leaderboard) => ({ leaderboard, leaderboardLoadError: null as string | null }),
 		(err) => ({
@@ -148,6 +149,16 @@ export async function load({
 			leaderboardLoadError: err instanceof Error ? err.message : 'Could not load leaderboard.'
 		})
 	);
+
+	const { user } = await parent();
+	// Only the Creator can list pending Join requests (US35); a failed count only hides the badge.
+	const pendingRequestsRequest =
+		locals.session && user?.id === pool.creator.id
+			? listJoinRequests(pool.id, locals.session.access_token).then(
+					(requests) => requests.length,
+					() => 0
+				)
+			: Promise.resolve(0);
 
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
@@ -164,21 +175,11 @@ export async function load({
 		}
 	}
 
-	// The Creator's Manage members link counts the pending Join requests (US35).
-	let pendingRequests = 0;
-	if (locals.session && pool.membership === 'member') {
-		// A Member who isn't the Creator gets a 403, and a failed count only hides the badge.
-		pendingRequests = await listJoinRequests(pool.id, locals.session.access_token).then(
-			(requests) => requests.length,
-			() => 0
-		);
-	}
-
 	return {
 		pool,
 		picks,
 		pickLoadError,
-		pendingRequests,
+		pendingRequests: await pendingRequestsRequest,
 		...(await leaderboardRequest),
 		loadError: null,
 		created: url.searchParams.has('created')

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { formatDeadline } from '#lib/format.ts';
 	import type { JoinRequest, PoolStatus } from '#lib/types.ts';
 
@@ -19,13 +20,9 @@
 	const error = $derived(form && ['approve', 'reject'].includes(form.action ?? '') ? form.error : undefined);
 	const buttonClass =
 		'border border-black px-3 py-1 text-xs font-bold uppercase tracking-wide hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-black';
-	const submit = () => {
-		submitting = true;
-		return async ({ update }: { update: () => Promise<void> }) => {
-			await update();
-			submitting = false;
-		};
-	};
+	const submit = enhanceReloadOnFailure((value) => {
+		submitting = value;
+	});
 </script>
 
 <section aria-labelledby="join-requests-heading">

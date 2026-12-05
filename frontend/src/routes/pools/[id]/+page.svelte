@@ -36,7 +36,7 @@
 	{/if}
 	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Deadline {formatDeadline(pool.deadline)}</p>
 	<p class="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">By {pool.creator.name}</p>
-	<MembershipPanel {pool} user={data.user} {loginHref} {form} />
+	<MembershipPanel {pool} loggedIn={data.loggedIn} user={data.user} {loginHref} {form} />
 	{#if data.created}
 		<p role="status" class="mt-6 border border-black bg-neutral-100 px-3 py-2 text-sm font-bold">
 			Pool created. Add your first bet below.

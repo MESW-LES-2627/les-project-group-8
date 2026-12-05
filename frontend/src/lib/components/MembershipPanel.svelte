@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import type { Pool, UserSummary } from '#lib/types.ts';
 
 	// The viewer's place in the Pool and what they can do about it (US35, ADR 0011).
 	let {
 		pool,
+		loggedIn = false,
 		user,
 		loginHref,
 		form = null
 	}: {
 		pool: Pool;
+		loggedIn?: boolean;
 		user: UserSummary | null;
 		loginHref: string;
 		form?: { action?: string; error?: string } | null;
@@ -22,13 +25,9 @@
 	);
 	const buttonClass =
 		'border border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wide hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
-	const submit = () => {
-		submitting = true;
-		return async ({ update }: { update: () => Promise<void> }) => {
-			await update();
-			submitting = false;
-		};
-	};
+	const submit = enhanceReloadOnFailure((value) => {
+		submitting = value;
+	});
 </script>
 
 {#if !isCreator}
@@ -59,12 +58,20 @@
 					<form method="POST" action="?/join" use:enhance={submit}>
 						<button type="submit" disabled={submitting} class={buttonClass}>Request to join</button>
 					</form>
+				{:else if loggedIn}
+					<a href="/no-user" class={buttonClass}>What now?</a>
 				{:else}
 					<a href={loginHref} class={buttonClass}>Request to join</a>
 				{/if}
 			</div>
 			<p class="mt-2 text-xs text-neutral-600">
-				{user ? `${pool.creator.name} approves or rejects each request.` : 'Log in first, then ask to join.'}
+				{#if user}
+					{pool.creator.name} approves or rejects each request.
+				{:else if loggedIn}
+					This account has no User profile yet.
+				{:else}
+					Log in first, then ask to join.
+				{/if}
 			</p>
 		{:else}
 			<p class="text-sm">The deadline has passed, so this pool takes no new members.</p>

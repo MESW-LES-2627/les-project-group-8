@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import JoinRequests from '#lib/components/JoinRequests.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	const poolHref = $derived(`/pools/${data.pool?.id ?? ''}`);
+	const poolId = $derived(data.pool?.id ?? page.params.id);
+	const poolHref = $derived(poolId ? `/pools/${poolId}` : '/');
 </script>
 
 <svelte:head>
