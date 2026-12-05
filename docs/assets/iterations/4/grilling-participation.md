@@ -11,6 +11,15 @@
 - **Summary:** see the session entry
   [2026-12-04-1530Z-participation-grilling.md](../../../iterations/4/ai-log/2026-12-04-1530Z-participation-grilling.md).
 
+> **Revised 2026-12-05,** after this session, in the issues
+> ([#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342),
+> [#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343)): every
+> Pool needs the Creator's approval to join, so there is no approval-only
+> setting and story 2 is merged into story 1 (Q1 and Q19 are superseded); new
+> Pools are unlisted by default; home's tabs are "My Pools" and "Explore". The
+> glossary follows the revision since
+> [session B](grilling-creator-pool-management.md).
+
 This is a structured record of the session. Alef's messages are quoted word for
 word. The AI's questions are shortened to their decision and its answer.
 
