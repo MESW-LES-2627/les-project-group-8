@@ -518,6 +518,26 @@ test('US38 Manage Members', async ({ record, browser }) => {
 	await expect((await leaderboard(page)).getByText('former member')).toBeVisible();
 });
 
+test('US39 See My Pools and Explore on home', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	await offCamera(browser, ben, async (benPage) => {
+		await createPool(benPage, 'Open league', 'Anyone can ask to join.', { listed: true });
+	});
+	const page = await record();
+	await signUp(page, ana);
+	await closePool(await createPool(page, 'Last season', 'Our closed one.', { listed: false }));
+	await createPool(page, 'This season', 'Our open one.', { listed: false });
+	await open(page, '/');
+	const heading = (name: string) => page.getByRole('heading', { name, exact: true, level: 2 });
+	await expect(heading('This season')).toBeVisible();
+	await expect(heading('Last season')).toBeVisible();
+	await page.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Open', exact: true }).click();
+	await expect(heading('Last season')).toHaveCount(0);
+	await page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' }).click();
+	await expect(heading('Open league')).toBeVisible();
+	await expect(heading('This season')).toHaveCount(0);
+});
+
 test('US32 See a record over several pools', async ({ record }) => {
 	const page = await record();
 	await signUp(page, people().ana);

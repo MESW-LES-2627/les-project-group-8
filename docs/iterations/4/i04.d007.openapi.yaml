@@ -104,20 +104,80 @@ paths:
 
   /pools:
     get:
-      summary: List the listed pools
-      description: Fetches every listed Pool, ordered by newest first. Unlisted Pools are left out (US37).
+      summary: List the Pools on home
+      description: >
+        Home's list (US39), newest first. Explore, the default, holds the listed
+        Pools (US37). Mine holds the Pools the logged-in User created or is a
+        Member of, listed or not, and needs a login. Items carry no Bets, only
+        how many there are.
       operationId: listPools
       security:
         - {}
+        - bearerAuth: []
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - explore
+              - mine
+            default: explore
+        - name: status
+          in: query
+          required: false
+          description: Closed means past the deadline (a LOCKED Pool).
+          schema:
+            type: string
+            enum:
+              - all
+              - open
+              - closed
+            default: all
+        - name: role
+          in: query
+          required: false
+          description: >
+            Only with scope mine. Created holds the Pools the User created;
+            joined, the ones they are a Member of but did not create.
+          schema:
+            type: string
+            enum:
+              - all
+              - created
+              - joined
+            default: all
       responses:
         '200':
-          description: A list of pools.
+          description: The matching Pools.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Pool'
+                  $ref: '#/components/schemas/PoolSummary'
+        '400':
+          description: A query parameter has a value it doesn't take, or role comes without scope mine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                badScope:
+                  value:
+                    error: "Query parameter 'scope' must be 'mine' or 'explore'."
+                badStatus:
+                  value:
+                    error: "Query parameter 'status' must be 'open', 'closed' or 'all'."
+                badRole:
+                  value:
+                    error: "Query parameter 'role' must be 'all', 'created' or 'joined'."
+                roleWithoutMine:
+                  value:
+                    error: "Query parameter 'role' needs scope 'mine'."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
         '500':
           description: Server or database error.
           content:
@@ -1077,6 +1137,46 @@ components:
           description: The Pool's Members, its Creator first, then by name (US38).
           items:
             $ref: '#/components/schemas/UserSummary'
+
+    PoolSummary:
+      type: object
+      description: A Pool on home's list (US39), with no Bets.
+      required:
+        - id
+        - name
+        - description
+        - deadline
+        - status
+        - creator
+        - listed
+        - membership
+        - bet_count
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - OPEN
+            - LOCKED
+        creator:
+          $ref: '#/components/schemas/UserSummary'
+        listed:
+          type: boolean
+        membership:
+          $ref: '#/components/schemas/MembershipStatus'
+        bet_count:
+          type: integer
+          minimum: 0
+          example: 3
 
     PoolPreview:
       type: object

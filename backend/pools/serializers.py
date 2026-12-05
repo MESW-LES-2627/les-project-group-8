@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from .listing import PoolListItem
 from .models import Bet, ChoiceResolution, Membership, Pool, Resolution, TextResolution, UserSummary
 
 
@@ -21,6 +22,22 @@ def pool_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
         "members": [_user_to_json(user) for user in pool.members()],
+    }
+
+
+def pool_list_item_to_json(item: PoolListItem, viewer_id: str | None = None) -> dict:
+    """A Pool on home's list: what its card shows, with no Bets (US39)."""
+    pool = item.pool
+    return {
+        "id": pool.id,
+        "name": pool.name,
+        "description": pool.description,
+        "deadline": _utc_iso(pool.deadline),
+        "status": pool.status().value,
+        "creator": _user_to_json(pool.creator),
+        "listed": pool.listed,
+        "membership": pool.membership_of(viewer_id).value,
+        "bet_count": item.bet_count,
     }
 
 

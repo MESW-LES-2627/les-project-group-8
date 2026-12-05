@@ -39,7 +39,7 @@ test('37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are
 	const shown = uniqueName('Open pool');
 	await createPool(page, shown, '', { listed: true });
 
-	await open(page, '/');
+	await open(page, '/?tab=explore');
 	await expect(page.getByRole('link', { name: shown, exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: hidden, exact: true })).toHaveCount(0);
 });

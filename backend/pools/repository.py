@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from .answers import AnswerType, answer_strategy_for
+from .listing import PoolListItem
 from .models import (
     Bet,
     BetPresentation,
@@ -25,6 +26,14 @@ _BET_COLUMNS = (
 
 _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
 
+_POOL_LIST_COLUMNS = (
+    "id, name, description, deadline, created_at, listed,"
+    " creator:users!creator_id(id, name),"
+    " decider:users!decider_id(id, name),"
+    " bets(count),"
+    f" memberships({_MEMBERSHIP_COLUMNS})"
+)
+
 _POOL_COLUMNS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
@@ -38,16 +47,26 @@ class SupabasePoolRepository:
     def __init__(self, client):
         self._db = client
 
-    def list_pools(self) -> list[Pool]:
-        rows = (
-            self._db.table("pools")
-            .select(_POOL_COLUMNS)
-            .eq("listed", True)
-            .order("created_at", desc=True)
-            .execute()
-            .data
-        )
-        return [_to_pool(row) for row in rows]
+    def list_pools(self, member_id: str | None = None) -> list[PoolListItem]:
+        """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools."""
+        query = self._db.table("pools").select(_POOL_LIST_COLUMNS)
+        if member_id is None:
+            query = query.eq("listed", True)
+        else:
+            pool_ids = [
+                row["pool_id"]
+                for row in self._db.table("memberships")
+                .select("pool_id")
+                .eq("user_id", member_id)
+                .eq("status", MembershipStatus.MEMBER.value)
+                .execute()
+                .data
+            ]
+            if not pool_ids:
+                return []
+            query = query.in_("id", pool_ids)
+        rows = query.order("created_at", desc=True).execute().data
+        return [_to_list_item(row) for row in rows]
 
     def get_pool(self, pool_id: str) -> Pool | None:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
@@ -184,6 +203,12 @@ def _to_pool(row: dict) -> Pool:
         listed=row["listed"],
         memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
     )
+
+
+def _to_list_item(row: dict) -> PoolListItem:
+    # `bets(count)` comes back as [{"count": n}].
+    counts = row.get("bets") or [{"count": 0}]
+    return PoolListItem(pool=_to_pool({**row, "bets": []}), bet_count=counts[0]["count"])
 
 
 def _to_membership(row: dict) -> Membership:

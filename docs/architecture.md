@@ -296,6 +296,8 @@ Row-level security is **on** for `users`, `pools`, `bets`, `outcomes`, `picks` a
 
 **The database keeps the Members** ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)): `memberships` holds one row per Pool and User, a pending Join request (`requested`) or a Member (`member`). An `AFTER INSERT` trigger on `pools` makes the Creator a Member, so Flask's Pool insert needs no second write, and a `BEFORE UPDATE OR DELETE` trigger on `memberships` refuses to remove or demote the Creator while the Pool exists (deleting the Pool still cascades). `pools.listed` defaults to false: a new Pool is unlisted.
 
+**Home's list reads the Members too** (US39): `GET /api/pools?scope=mine` first reads the viewer's `member` rows in `memberships`, then those Pools; `scope=explore` (the default) reads `listed` Pools. The list selects `bets(count)` instead of the Bets themselves. `pools/listing.py` parses `scope`, `status` and `role` and filters status and role on the domain `Pool`, so "closed" stays the Pool's own rule (past the deadline). Search and the Creator and Member filters (US40–US42) will move this query to Psycopg (grilling Q53, Q55).
+
 Flask connects with the **secret** key (`SUPABASE_KEY`), which bypasses RLS, and enforces who may do what in its services. So:
 
 - RLS with no policies is deliberate, not an unfinished setup. Don't add permissive policies and don't point Flask at the publishable key: either reopens the back door.

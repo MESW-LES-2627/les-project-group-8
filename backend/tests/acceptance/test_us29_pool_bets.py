@@ -50,7 +50,6 @@ def test_creator_adds_multiple_bets_without_changing_the_pool(
     saved = detail.get_json()
     # Read without logging in, so the viewer is not the Creator's Member.
     assert saved == {**pool, "membership": "none", "bets": [first, second]}
-    assert client.get("/api/pools").get_json() == [saved]
     assert first["id"] != second["id"]
     for bet in saved["bets"]:
         assert bet["pool_id"] == pool["id"]

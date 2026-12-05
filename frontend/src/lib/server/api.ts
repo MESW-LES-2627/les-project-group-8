@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolQuery, PoolSummary, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -82,8 +82,14 @@ async function request<T>(
 	return data as T;
 }
 
-export function listPools(): Promise<Pool[]> {
-	return request<Pool[]>('/pools');
+/** Home's list (US39); `mine` needs the User's token. Explore, the listed Pools, is the default. */
+export function listPools(query: Partial<PoolQuery> = {}, accessToken?: string): Promise<PoolSummary[]> {
+	const params = new URLSearchParams();
+	if (query.scope) params.set('scope', query.scope);
+	if (query.status) params.set('status', query.status);
+	if (query.scope === 'mine' && query.role) params.set('role', query.role);
+	const search = params.size ? `?${params}` : '';
+	return request<PoolSummary[]>(`/pools${search}`, { accessToken });
 }
 
 /**

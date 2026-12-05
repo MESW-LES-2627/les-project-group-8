@@ -1,7 +1,7 @@
 import type { Cookies } from '@sveltejs/kit';
 import { ApiError, getUserRecord, listPools } from '#lib/server/api.ts';
 import { clearSessionCookies } from '#lib/server/session.ts';
-import type { Pool, UserRecord } from '#lib/types.ts';
+import type { PoolSummary, UserRecord } from '#lib/types.ts';
 
 /** A token Flask refuses reads the Record logged out, so public listed Pools still load. */
 async function readUserRecord(
@@ -23,7 +23,7 @@ async function readUserRecord(
 }
 
 export async function load({ params, url, locals, cookies }) {
-	let pools: Pool[] = [];
+	let pools: PoolSummary[] = [];
 	let loadError: string | null = null;
 
 	try {

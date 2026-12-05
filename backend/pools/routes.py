@@ -6,7 +6,15 @@ from shared.auth import LoginGuard, ViewerGuard
 from shared.validation import accept_only, require_json_object
 from users.models import User
 
-from .serializers import bet_to_json, join_request_to_json, membership_to_json, pool_to_json, pool_view_to_json
+from .listing import parse_pool_query
+from .serializers import (
+    bet_to_json,
+    join_request_to_json,
+    membership_to_json,
+    pool_list_item_to_json,
+    pool_to_json,
+    pool_view_to_json,
+)
 from .service import PoolService
 
 
@@ -19,7 +27,8 @@ def create_pools_blueprint(
     @viewer_optional
     def list_pools(viewer: User | None):
         viewer_id = viewer.id if viewer else None
-        return jsonify([pool_to_json(pool, viewer_id) for pool in service.list_pools()])
+        items = service.list_pools(parse_pool_query(request.args), viewer_id)
+        return jsonify([pool_list_item_to_json(item, viewer_id) for item in items])
 
     @blueprint.get("/pools/<pool_id>")
     @viewer_optional

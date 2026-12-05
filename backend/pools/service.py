@@ -1,9 +1,10 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
-from shared.errors import ConflictError, NotFoundError
+from shared.errors import AuthenticationError, ConflictError, NotFoundError
 from shared.validation import is_uuid
 from users.models import User
 
+from .listing import PoolListItem, PoolQuery, Scope
 from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, UserSummary, parse_new_pool
 
 
@@ -11,8 +12,12 @@ class PoolService:
     def __init__(self, repository):
         self._repository = repository
 
-    def list_pools(self) -> list[Pool]:
-        return self._repository.list_pools()
+    def list_pools(self, query: PoolQuery, viewer_id: str | None) -> list[PoolListItem]:
+        """Home's list (US39); it never holds a Pool the viewer may not read."""
+        if query.scope is Scope.MINE and viewer_id is None:
+            raise AuthenticationError()
+        items = self._repository.list_pools(member_id=viewer_id if query.scope is Scope.MINE else None)
+        return [item for item in items if query.matches(item.pool, viewer_id)]
 
     def get_pool(self, pool_id) -> Pool:
         pool = self._repository.get_pool(str(pool_id)) if is_uuid(pool_id) else None

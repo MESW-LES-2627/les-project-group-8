@@ -70,6 +70,32 @@ export interface PoolPreview {
 	membership: 'none' | 'requested';
 }
 
+/** A Pool on home's list, with no Bets (US39). */
+export interface PoolSummary {
+	id: string;
+	name: string;
+	description: string;
+	deadline: string;
+	status: PoolStatus;
+	creator: UserSummary;
+	listed: boolean;
+	membership: MembershipStatus;
+	bet_count: number;
+}
+
+/** Home's list (US39): `mine` is what the User created or joined, `explore` the listed Pools. */
+export type PoolScope = 'mine' | 'explore';
+/** `closed` means past the deadline. */
+export type PoolStatusFilter = 'all' | 'open' | 'closed';
+/** Only with `mine`: `joined` is a Member's Pools they did not create. */
+export type PoolRoleFilter = 'all' | 'created' | 'joined';
+
+export interface PoolQuery {
+	scope: PoolScope;
+	status: PoolStatusFilter;
+	role: PoolRoleFilter;
+}
+
 /** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */
 export type PoolView = Pool | PoolPreview;
 
