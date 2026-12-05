@@ -21,6 +21,7 @@ Route = Callable[..., Any]
 # Takes a User id; returns the User or raises NotFoundError. Typed loosely: shared imports no module.
 LoadUser = Callable[[str], Any]
 LoginGuard = Callable[[Route], Route]
+ViewerGuard = Callable[[Route], Route]
 
 
 class TokenVerifier:
@@ -81,6 +82,26 @@ def create_login_guard(verifier: TokenVerifier, load_user: LoadUser) -> LoginGua
         return guarded
 
     return login_required
+
+
+def create_viewer_guard(verifier: TokenVerifier, load_user: LoadUser) -> ViewerGuard:
+    """Builds `@viewer_optional`: the route runs for anyone, with the logged-in User as `viewer`,
+    or None when no token is sent or its Account has no User. A bad token is still a 401."""
+
+    def viewer_optional(route: Route) -> Route:
+        @wraps(route)
+        def guarded(*args, **kwargs):
+            viewer = None
+            if request.headers.get("Authorization"):
+                try:
+                    viewer = load_user(verifier.user_id(_bearer_token()))
+                except NotFoundError:
+                    viewer = None
+            return route(*args, viewer=viewer, **kwargs)
+
+        return guarded
+
+    return viewer_optional
 
 
 def _bearer_token() -> str:

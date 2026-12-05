@@ -66,5 +66,5 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = pool.answer(bet_id, payload)
+        answer = pool.answer(bet_id, payload, by=user)
         return self._repository.create_or_replace(bet_id, user.id, answer)

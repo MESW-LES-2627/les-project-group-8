@@ -128,10 +128,11 @@ deadline. Bets and Outcomes stay in `pools/`; each Bet owns its statement,
 
 ## Who is calling: token verifier and login guard
 
-A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has two parts:
+A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:
 
 - **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`; PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
 - **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET` and `PATCH /api/me`, Pool/Bet creation, Bet resolution and both Pick endpoints.
+- **`create_viewer_guard(verifier, load_user)`** builds `@viewer_optional` for reads anyone may make, `GET /api/pools` and `GET /api/pools/{id}`: the route runs with `viewer=<User>`, or `viewer=None` when no token is sent or its Account has no User, so the Pool can say whether the viewer is a Member ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)). A token that is sent but fails verification is still a 401.
 
 | Request | Response |
 | :--- | :--- |

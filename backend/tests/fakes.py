@@ -9,6 +9,8 @@ from pools.answers import Answer, TextAnswer, answer_strategy_for
 from pools.models import (
     Bet,
     ChoiceResolution,
+    Membership,
+    MembershipStatus,
     NewBet,
     NewPool,
     Outcome,
@@ -58,6 +60,9 @@ class FakePoolRepository:
             pool,
             creator=self._current_user(pool.creator),
             decider=self._current_user(pool.decider),
+            memberships=tuple(
+                replace(item, user=self._current_user(item.user)) for item in pool.memberships
+            ),
         )
 
     def _current_user(self, summary: UserSummary) -> UserSummary:
@@ -76,9 +81,41 @@ class FakePoolRepository:
             creator=new_pool.creator,
             decider=new_pool.decider,
             created_at=datetime.now(timezone.utc),
+            # The database trigger makes the Creator a Member (ADR 0011).
+            memberships=(Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(timezone.utc)),),
         )
         self.pools.append(pool)
         return pool
+
+    def add_join_request(self, pool_id: str, request: Membership) -> Membership:
+        saved = replace(request, created_at=datetime.now(timezone.utc))
+        self._update(pool_id, lambda items: items + (saved,))
+        return saved
+
+    def approve_join_request(self, pool_id: str, user_id: str) -> Membership | None:
+        found = self._find(pool_id, user_id, MembershipStatus.REQUESTED)
+        if found is None:
+            return None
+        approved = replace(found, status=MembershipStatus.MEMBER)
+        self._update(pool_id, lambda items: tuple(approved if item is found else item for item in items))
+        return approved
+
+    def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
+        found = self._find(pool_id, user_id, status)
+        if found is not None:
+            self._update(pool_id, lambda items: tuple(item for item in items if item is not found))
+        return found is not None
+
+    def _find(self, pool_id: str, user_id: str, status: MembershipStatus) -> Membership | None:
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        memberships = pool.memberships if pool is not None else ()
+        return next((m for m in memberships if m.user.id == user_id and m.status == status), None)
+
+    def _update(self, pool_id: str, change) -> None:
+        self.pools = [
+            replace(pool, memberships=change(pool.memberships)) if pool.id == pool_id else pool
+            for pool in self.pools
+        ]
 
     def create_bet(
         self,

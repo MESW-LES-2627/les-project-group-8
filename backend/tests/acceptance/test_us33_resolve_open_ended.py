@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.acceptance.steps import create_pool, sign_in
+from tests.acceptance.steps import create_pool, join, sign_in
 from tests.acceptance.test_us28_open_ended import answer, freeze_clock, text_bet
 
 
@@ -14,6 +14,7 @@ def scenario(client, user_repo):
     participants = []
     for name, text in [("Ana", "Porto"), ("Bruno", "FC Porto"), ("Carla", "Benfica"), ("Diogo", None)]:
         user, headers = sign_in(user_repo, name)
+        join(client, pool, decider, user, headers)
         saved = None
         if text is not None:
             response = answer(client, pool, bet, headers, text)

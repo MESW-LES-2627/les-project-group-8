@@ -19,7 +19,7 @@ from resolutions.routes import create_resolutions_blueprint
 from resolutions.service import ResolutionService
 from scores.routes import create_scores_blueprint
 from scores.service import ScoreService
-from shared.auth import TokenVerifier, create_login_guard
+from shared.auth import TokenVerifier, create_login_guard, create_viewer_guard
 from shared.db import get_supabase_client
 from shared.errors import register_error_handlers
 from users.repository import SupabaseUserRepository
@@ -45,13 +45,14 @@ def create_app(user_repo=None, pool_repo=None, pick_repo=None, token_verifier=No
     resolution_service = ResolutionService(pools=pool_service, picks=pick_service)
     score_service = ScoreService(pools=pool_service, picks=pick_service, users=user_service)
     login_required = create_login_guard(token_verifier, user_service.get_user)
+    viewer_optional = create_viewer_guard(token_verifier, user_service.get_user)
 
     @app.get("/api/health")
     def health():
         return jsonify(status="ok")
 
     app.register_blueprint(create_users_blueprint(user_service, login_required), url_prefix="/api")
-    app.register_blueprint(create_pools_blueprint(pool_service, login_required), url_prefix="/api")
+    app.register_blueprint(create_pools_blueprint(pool_service, login_required, viewer_optional), url_prefix="/api")
     app.register_blueprint(create_picks_blueprint(pick_service, login_required), url_prefix="/api")
     app.register_blueprint(create_resolutions_blueprint(resolution_service, login_required), url_prefix="/api")
     app.register_blueprint(create_scores_blueprint(score_service), url_prefix="/api")

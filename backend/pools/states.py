@@ -36,6 +36,10 @@ class PoolState(ABC):
     @abstractmethod
     def require_resolution(self) -> None: ...
 
+    @abstractmethod
+    def require_join(self) -> None:
+        """Join requests and their approval happen only before the deadline (US35)."""
+
 
 class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
@@ -52,6 +56,9 @@ class OpenPoolState(PoolState):
     def require_resolution(self) -> None:
         raise ValidationError("This bet cannot be resolved before the pool deadline.")
 
+    def require_join(self) -> None:
+        pass
+
 
 class LockedPoolState(PoolState):
     status = PoolStatus.LOCKED
@@ -67,6 +74,9 @@ class LockedPoolState(PoolState):
 
     def require_resolution(self) -> None:
         pass
+
+    def require_join(self) -> None:
+        raise ConflictError("Join requests are closed for this pool.")
 
 
 class BetState(ABC):

@@ -1,0 +1,132 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { logIn, newAccount, signUp, waitForHydration } from './account.ts';
+import { addBet, betCard, closePool, createPool, pickOutcome, WINNER } from './pool.ts';
+
+// US35: Request to join and leave a Pool (ADR 0011). 35.11, the backfill, is checked on the
+// migration itself: run.sh starts from an empty database.
+
+const membership = (page: Page) => page.getByRole('region', { name: 'Membership' });
+const requestsPanel = (page: Page) => page.getByRole('region', { name: 'Join requests' });
+
+/** A User in a browser of their own. */
+async function person(browser: Browser): Promise<{ page: Page; name: string; email: string }> {
+	const page = await (await browser.newContext()).newPage();
+	const account = await signUp(page);
+	return { page, ...account };
+}
+
+async function open(page: Page, path: string): Promise<void> {
+	await page.goto(path);
+	await waitForHydration(page);
+}
+
+async function ask(page: Page, path: string): Promise<void> {
+	await open(page, path);
+	await membership(page).getByRole('button', { name: 'Request to join' }).click();
+	await expect(membership(page).getByText('Your request to join is pending.')).toBeVisible();
+}
+
+/** Ana's open Pool with one radio Bet, and Ben, who is not a Member yet. */
+async function anaAndBen(browser: Browser) {
+	const ana = await person(browser);
+	const path = await createPool(ana.page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '');
+	await addBet(ana.page, WINNER);
+	const ben = await person(browser);
+	return { ana, ben, path };
+}
+
+test('35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request, and approving lets him pick', async ({ browser }) => {
+	const { ana, ben, path } = await anaAndBen(browser);
+	await ask(ben.page, path);
+	await expect(requestsPanel(ben.page)).toHaveCount(0);
+	await expect(betCard(ben.page, WINNER.statement).getByRole('radio')).toHaveCount(0);
+
+	await open(ana.page, path);
+	await expect(ana.page.getByRole('heading', { name: 'Manage pool' })).toBeVisible();
+	await requestsPanel(ana.page).getByRole('button', { name: `Approve ${ben.name}` }).click();
+	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
+
+	await open(ben.page, path);
+	await expect(membership(ben.page).getByText('You are a member of this pool.')).toBeVisible();
+	await pickOutcome(ben.page, WINNER.statement, 'Away');
+});
+
+test('35.3 Ana rejects Ben, who can ask again', async ({ browser }) => {
+	const { ana, ben, path } = await anaAndBen(browser);
+	await ask(ben.page, path);
+	await open(ana.page, path);
+	await requestsPanel(ana.page).getByRole('button', { name: `Reject ${ben.name}` }).click();
+	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
+
+	await open(ben.page, path);
+	await expect(membership(ben.page).getByRole('button', { name: 'Request to join' })).toBeVisible();
+	await ask(ben.page, path);
+});
+
+test('35.4 Ben cancels his pending request', async ({ browser }) => {
+	const { ben, path } = await anaAndBen(browser);
+	await ask(ben.page, path);
+	await membership(ben.page).getByRole('button', { name: 'Cancel request' }).click();
+	await expect(membership(ben.page).getByRole('button', { name: 'Request to join' })).toBeVisible();
+});
+
+test('35.5 a non-Member is offered Request to join instead of the pick form', async ({ browser }) => {
+	const { ben, path } = await anaAndBen(browser);
+	await open(ben.page, path);
+	const card = betCard(ben.page, WINNER.statement);
+	await expect(card.getByRole('radio')).toHaveCount(0);
+	await expect(card.getByText('Join this pool to save your pick.')).toBeVisible();
+	await expect(membership(ben.page).getByRole('button', { name: 'Request to join' })).toBeVisible();
+});
+
+test('35.6 the Creator is a Member with no Leave button', async ({ browser }) => {
+	const { ana, path } = await anaAndBen(browser);
+	await open(ana.page, path);
+	await expect(membership(ana.page)).toHaveCount(0);
+	await expect(ana.page.getByRole('button', { name: 'Leave pool' })).toHaveCount(0);
+	await pickOutcome(ana.page, WINNER.statement, 'Home');
+});
+
+test('35.7 a Member leaves and keeps their pick', async ({ browser }) => {
+	const { ana, ben, path } = await anaAndBen(browser);
+	await ask(ben.page, path);
+	await open(ana.page, path);
+	await requestsPanel(ana.page).getByRole('button', { name: `Approve ${ben.name}` }).click();
+	await expect(requestsPanel(ana.page).getByText('No pending requests.')).toBeVisible();
+	await open(ben.page, path);
+	await pickOutcome(ben.page, WINNER.statement, 'Away');
+
+	await membership(ben.page).getByRole('button', { name: 'Leave pool' }).click();
+	await expect(membership(ben.page).getByRole('button', { name: 'Request to join' })).toBeVisible();
+	await expect(betCard(ben.page, WINNER.statement).getByText('Your pick: Away')).toBeVisible();
+});
+
+test('35.8 a logged-out visitor logs in and comes back to ask to join', async ({ browser, page }) => {
+	const { path } = await anaAndBen(browser);
+	const ben = newAccount();
+	await signUp(page, ben);
+	await page.getByRole('button', { name: 'Log out' }).click();
+	await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
+
+	await open(page, path);
+	await membership(page).getByRole('link', { name: 'Request to join' }).click();
+	await logIn(page, ben.email);
+	await page.waitForURL(path);
+	await waitForHydration(page);
+	await membership(page).getByRole('button', { name: 'Request to join' }).click();
+	await expect(membership(page).getByText('Your request to join is pending.')).toBeVisible();
+});
+
+test('35.9 after the deadline there is no Request to join and Approve is disabled', async ({ browser }) => {
+	const { ana, ben, path } = await anaAndBen(browser);
+	await ask(ben.page, path);
+	await closePool(path);
+
+	const cleo = await person(browser);
+	await open(cleo.page, path);
+	await expect(cleo.page.getByRole('button', { name: 'Request to join' })).toHaveCount(0);
+
+	await open(ana.page, path);
+	await expect(requestsPanel(ana.page).getByRole('button', { name: `Approve ${ben.name}` })).toBeDisabled();
+	await expect(requestsPanel(ana.page).getByRole('button', { name: `Reject ${ben.name}` })).toBeEnabled();
+});

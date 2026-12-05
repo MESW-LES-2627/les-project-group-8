@@ -142,3 +142,11 @@ def leaderboard(client, pool_repo, pool) -> list:
 
 def record(user, wins, losses, rank=1) -> dict:
     return {"user": {"id": user.id, "name": user.name}, "wins": wins, "losses": losses, "rank": rank}
+
+
+def join(client, pool: dict, creator_headers: dict, member, member_headers: dict) -> None:
+    """Make `member` a Member of the Pool: they ask to join and its Creator approves (US35)."""
+    asked = client.post(f"/api/pools/{pool['id']}/requests", headers=member_headers)
+    assert asked.status_code == 201, asked.get_json()
+    approved = client.post(f"/api/pools/{pool['id']}/requests/{member.id}/approve", headers=creator_headers)
+    assert approved.status_code == 200, approved.get_json()

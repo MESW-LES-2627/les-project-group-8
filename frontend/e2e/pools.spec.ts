@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
-import { addTextBet, answerText, closePool, resolveText } from './pool.ts';
+import { addTextBet, answerText, closePool, join, resolveText } from './pool.ts';
 
 // Every spec here runs in Asia/Kolkata, so the deadline check can expect an exact UTC time.
 test.use({ timezoneId: 'Asia/Kolkata' });
@@ -97,7 +97,7 @@ test('before the deadline, another User sees neither the creator\'s Picks nor th
 	const context = await browser.newContext();
 	const other = await context.newPage();
 	const { name: otherName } = await signUp(other);
-	await other.goto(path);
+	await join(other, path);
 	await expect(betCard(other, RADIO.statement)).toBeVisible();
 	await expect(radio(other, 'Home')).not.toBeChecked();
 	await expect(other.getByText('Saved:')).toBeHidden();
@@ -168,8 +168,7 @@ test('the Decider resolves answered and empty text Bets and signed-in Users see 
 
 	const participant = await browser.newPage();
 	const bruno = await signUp(participant);
-	await participant.goto(path);
-	await waitForHydration(participant);
+	await join(participant, path);
 	await answerText(participant, statement, 'Benfica');
 
 	await closePool(path);

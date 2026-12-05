@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, LeaderboardEntry, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -25,7 +25,7 @@ function apiBase(): string {
 }
 
 type RequestOptions = {
-	method?: 'GET' | 'POST' | 'PATCH';
+	method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
 	/** Sent as JSON. */
 	body?: unknown;
 	/** The logged-in Account's Supabase access token; Flask verifies it (ADR 0001). */
@@ -86,8 +86,41 @@ export function listPools(): Promise<Pool[]> {
 	return request<Pool[]>('/pools');
 }
 
-export function getPool(poolId: string): Promise<Pool> {
-	return request<Pool>(`/pools/${encodeURIComponent(poolId)}`);
+/** With a token, the Pool says whether its User is a Member or has a pending Join request. */
+export function getPool(poolId: string, accessToken?: string): Promise<Pool> {
+	return request<Pool>(`/pools/${encodeURIComponent(poolId)}`, { accessToken });
+}
+
+const poolPath = (poolId: string, rest: string) => `/pools/${encodeURIComponent(poolId)}${rest}`;
+
+/** Asks to join as the token's User; asking again while pending changes nothing (US35). */
+export function requestToJoin(poolId: string, accessToken: string): Promise<Membership> {
+	return request<Membership>(poolPath(poolId, '/requests'), { method: 'POST', accessToken });
+}
+
+export async function cancelJoinRequest(poolId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, '/requests/me'), { method: 'DELETE', accessToken });
+}
+
+/** The pending Join requests, oldest first; only the Pool's Creator may list them. */
+export function listJoinRequests(poolId: string, accessToken: string): Promise<JoinRequest[]> {
+	return request<JoinRequest[]>(poolPath(poolId, '/requests'), { accessToken });
+}
+
+export function approveJoinRequest(poolId: string, userId: string, accessToken: string): Promise<Membership> {
+	return request<Membership>(poolPath(poolId, `/requests/${encodeURIComponent(userId)}/approve`), {
+		method: 'POST',
+		accessToken
+	});
+}
+
+export async function rejectJoinRequest(poolId: string, userId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, `/requests/${encodeURIComponent(userId)}`), { method: 'DELETE', accessToken });
+}
+
+/** Ends the token's User's membership; their Picks stay (ADR 0008). */
+export async function leavePool(poolId: string, accessToken: string): Promise<void> {
+	await request(poolPath(poolId, '/members/me'), { method: 'DELETE', accessToken });
 }
 
 export function getLeaderboard(poolId: string): Promise<LeaderboardEntry[]> {

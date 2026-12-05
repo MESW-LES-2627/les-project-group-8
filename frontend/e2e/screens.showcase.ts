@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
 
 // Fixed names, fixed deadlines, a frozen clock and one zone: two runs of the same code give
 // identical images. run.sh gives each run an empty database, so the fixed emails are free.
@@ -25,7 +25,7 @@ async function pickAs(
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	await signUp(page, account);
-	await page.goto(path);
+	await join(page, path);
 	await pick(page, winner, goals);
 	await answerText(page, SCORER, scorer);
 	await context.close();

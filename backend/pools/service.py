@@ -5,7 +5,7 @@ import uuid
 from shared.errors import ConflictError, NotFoundError
 from users.models import User
 
-from .models import Bet, Pool, TextResolution, UserSummary, parse_new_pool
+from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, UserSummary, parse_new_pool
 
 
 class PoolService:
@@ -29,6 +29,45 @@ class PoolService:
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator))
+
+    def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
+        """The User's pending Join request, and whether this call created it."""
+        pool = self.get_pool(pool_id)
+        request = pool.request_join(by=user)
+        if request is None:
+            return next(item for item in pool.memberships if item.user.id == user.id), False
+        return self._repository.add_join_request(pool.id, request), True
+
+    def cancel_request(self, pool_id, user: User) -> None:
+        pool = self.get_pool(pool_id)
+        pool.cancel_request(by=user)
+        self._delete(pool.id, user.id, MembershipStatus.REQUESTED, "Join request not found.")
+
+    def list_requests(self, pool_id, user: User) -> tuple[Membership, ...]:
+        return self.get_pool(pool_id).pending_requests(by=user)
+
+    def approve_request(self, pool_id, user_id, creator: User) -> Membership:
+        pool = self.get_pool(pool_id)
+        approved = pool.approve(str(user_id), by=creator)
+        saved = self._repository.approve_join_request(pool.id, approved.user.id)
+        if saved is None:
+            raise NotFoundError("Join request not found.")
+        return saved
+
+    def reject_request(self, pool_id, user_id, creator: User) -> None:
+        pool = self.get_pool(pool_id)
+        pool.reject(str(user_id), by=creator)
+        self._delete(pool.id, str(user_id), MembershipStatus.REQUESTED, "Join request not found.")
+
+    def leave(self, pool_id, user: User) -> None:
+        pool = self.get_pool(pool_id)
+        pool.leave(by=user)
+        self._delete(pool.id, user.id, MembershipStatus.MEMBER, "You are not a member of this pool.")
+
+    def _delete(self, pool_id: str, user_id: str, status: MembershipStatus, missing: str) -> None:
+        # Another request may have changed the row since the Pool was read.
+        if not self._repository.delete_membership(pool_id, user_id, status):
+            raise NotFoundError(missing)
 
     def publish_resolution(self, resolved: Bet) -> Bet:
         """Save a Bet returned by `Pool.resolve`."""

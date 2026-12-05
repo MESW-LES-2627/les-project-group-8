@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from pools.answers import ChoiceAnswer, TextAnswer
-from tests.acceptance.steps import bearer, create_bet, create_pool, sign_in, token_for
+from tests.acceptance.steps import bearer, create_bet, create_pool, join, sign_in, token_for
 
 
 def text_bet(client, pool_id, headers, statement="Who scores first?"):
@@ -193,6 +193,7 @@ def test_replacing_an_answer_changes_only_mine(client, user_repo, pick_repo):
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = create_pool(client, ana_headers)
+    join(client, pool, ana_headers, bruno, bruno_headers)
     bet = text_bet(client, pool["id"], ana_headers)
     answer(client, pool, bet, ana_headers, "Ronaldo")
     answer(client, pool, bet, bruno_headers, "Messi")
@@ -215,6 +216,7 @@ def test_nothing_changes_at_or_after_the_deadline(
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = create_pool(client, ana_headers)
+    join(client, pool, ana_headers, bruno, bruno_headers)
     bet = text_bet(client, pool["id"], ana_headers)
     answer(client, pool, bet, ana_headers, "Ronaldo")
     freeze_clock(monkeypatch, pool_repo, offset)
@@ -238,11 +240,12 @@ def test_nothing_changes_at_or_after_the_deadline(
 def test_other_answers_stay_hidden_before_the_deadline(client, user_repo):
     # 28.8 Given Ana and Bruno have answers before the deadline
     ana, ana_headers = sign_in(user_repo, name="Ana")
-    _, bruno_headers = sign_in(user_repo, name="Bruno")
+    bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = create_pool(client, ana_headers)
+    join(client, pool, ana_headers, bruno, bruno_headers)
     bet = text_bet(client, pool["id"], ana_headers)
     answer(client, pool, bet, ana_headers, "Ronaldo")
-    answer(client, pool, bet, bruno_headers, "Messi")
+    assert answer(client, pool, bet, bruno_headers, "Messi").status_code == 201
 
     # When Ana requests the Bet's answers
     visible = picks(client, pool, ana_headers)
@@ -257,6 +260,7 @@ def test_answers_are_revealed_from_the_deadline(client, user_repo, pool_repo, mo
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     _, carla_headers = sign_in(user_repo, name="Carla")
     pool = create_pool(client, ana_headers)
+    join(client, pool, ana_headers, bruno, bruno_headers)
     bet = text_bet(client, pool["id"], ana_headers)
     empty = text_bet(client, pool["id"], ana_headers, statement="Who gets a red card?")
     answer(client, pool, bet, ana_headers, "Ronaldo")

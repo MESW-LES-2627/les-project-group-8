@@ -34,6 +34,13 @@ describe('BetCard', () => {
 	});
 
 	describe('while picks are open', () => {
+		it('asks a non-Member to join instead of offering the pick form (35.5)', async () => {
+			const screen = await render(BetCard, { ...base, member: false });
+			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
+			await expect.element(screen.getByRole('button', { name: 'Save pick' })).not.toBeInTheDocument();
+			await expect.element(screen.getByText('Join this pool to save your pick.')).toBeVisible();
+		});
+
 		it('offers radio buttons with nothing picked yet', async () => {
 			const screen = await render(BetCard, base);
 			await expect.element(screen.getByRole('radio', { name: 'Porto' })).not.toBeChecked();

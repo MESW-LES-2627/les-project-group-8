@@ -1,9 +1,26 @@
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
 import { loginPath } from '#lib/redirect.ts';
-import { ApiError, createBet, getLeaderboard, listPicks, getPool, resolveBet, savePick } from '#lib/server/api.ts';
+import {
+	ApiError,
+	approveJoinRequest,
+	cancelJoinRequest,
+	createBet,
+	getLeaderboard,
+	getPool,
+	leavePool,
+	listJoinRequests,
+	listPicks,
+	rejectJoinRequest,
+	requestToJoin,
+	resolveBet,
+	savePick
+} from '#lib/server/api.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, Pool } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, JoinRequest, LeaderboardEntry, Judgements, Pick, PickAnswer, Pool } from '#lib/types.ts';
+
+/** Flask's 403 for a token whose Account has no User; other 403s are business rules. */
+const NO_USER = 'No user exists for this account.';
 
 type BetValues = {
 	statement: string;
@@ -88,6 +105,20 @@ function readAnswer(form: FormData): { answer?: PickAnswer; outcomeId: string; a
 	return { answer: { outcome_id: outcomeId }, outcomeId, answerText: '' };
 }
 
+/** The Pool with the viewer's membership; a token Flask refuses reads it logged out. */
+async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): Promise<Pool> {
+	if (locals.session) {
+		try {
+			return await getPool(poolId, locals.session.access_token);
+		} catch (err) {
+			if (!(err instanceof ApiError && err.status === 401)) throw err;
+			clearSessionCookies(cookies);
+			locals.session = null;
+		}
+	}
+	return getPool(poolId);
+}
+
 export async function load({
 	params,
 	locals,
@@ -96,7 +127,7 @@ export async function load({
 }) {
 	let pool: Pool;
 	try {
-		pool = await getPool(params.id);
+		pool = await readPool(params.id, locals, cookies);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 404) {
 			throw error(404, 'Pool not found');
@@ -107,6 +138,8 @@ export async function load({
 			pickLoadError: null,
 			leaderboard: [] as LeaderboardEntry[],
 			leaderboardLoadError: null,
+			joinRequests: [] as JoinRequest[],
+			joinRequestsLoadError: null as string | null,
 			created: false,
 			loadError: err instanceof Error ? err.message : 'Could not load the pool.'
 		};
@@ -136,17 +169,85 @@ export async function load({
 		}
 	}
 
+	// Only the Creator manages Join requests (US35).
+	let joinRequests: JoinRequest[] = [];
+	let joinRequestsLoadError: string | null = null;
+	if (locals.session && pool.membership === 'member') {
+		try {
+			joinRequests = await listJoinRequests(pool.id, locals.session.access_token);
+		} catch (err) {
+			// 403: the viewer is a Member but not the Creator, so there is nothing to show.
+			if (!(err instanceof ApiError && err.status === 403)) {
+				joinRequestsLoadError = err instanceof Error ? err.message : 'Could not load join requests.';
+			}
+		}
+	}
+
 	return {
 		pool,
 		picks,
 		pickLoadError,
+		joinRequests,
+		joinRequestsLoadError,
 		...(await leaderboardRequest),
 		loadError: null,
 		created: url.searchParams.has('created')
 	};
 }
 
+type ActionEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
+type MembershipAction = 'join' | 'cancelRequest' | 'leave' | 'approve' | 'reject';
+
+/** Runs one membership call as the logged-in User and reports its outcome to the page (US35). */
+async function membershipAction(
+	action: MembershipAction,
+	{ params, locals, cookies, url }: ActionEvent,
+	call: (accessToken: string) => Promise<unknown>
+) {
+	// After logging in, come back to the Pool itself, not to the action's URL.
+	const poolUrl = new URL(`/pools/${params.id}`, url);
+	if (!locals.session) {
+		redirect(303, loginPath(poolUrl));
+	}
+	try {
+		await call(locals.session.access_token);
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 401) {
+			await endSession(locals, cookies);
+			redirect(303, loginPath(poolUrl));
+		}
+		if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+			redirect(303, '/no-user');
+		}
+		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
+		return fail(status, { action, error: err instanceof Error ? err.message : 'Something went wrong.' });
+	}
+	return { action, done: true };
+}
+
+/** The User a Creator approves or rejects, from the form's hidden field. */
+async function requester(request: Request): Promise<string> {
+	return readField(await request.formData(), 'user_id').trim();
+}
+
 export const actions = {
+	join: (event) => membershipAction('join', event, (token) => requestToJoin(event.params.id, token)),
+
+	cancelRequest: (event) =>
+		membershipAction('cancelRequest', event, (token) => cancelJoinRequest(event.params.id, token)),
+
+	leave: (event) => membershipAction('leave', event, (token) => leavePool(event.params.id, token)),
+
+	approve: async (event) => {
+		const userId = await requester(event.request);
+		return membershipAction('approve', event, (token) => approveJoinRequest(event.params.id, userId, token));
+	},
+
+	reject: async (event) => {
+		const userId = await requester(event.request);
+		return membershipAction('reject', event, (token) => rejectJoinRequest(event.params.id, userId, token));
+	},
+
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
 			redirect(303, loginPath(url));
@@ -291,10 +392,11 @@ export const actions = {
 				await endSession(locals, cookies);
 				redirect(303, loginPath(url));
 			}
-			if (err instanceof ApiError && err.status === 403) {
+			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
 				redirect(303, '/no-user');
 			}
-			if (err instanceof ApiError && (err.status === 400 || err.status === 404)) {
+			// Another 403 means the User is not a Member (US35): explain it on the Bet.
+			if (err instanceof ApiError && [400, 403, 404].includes(err.status)) {
 				return fail(400, {
 					action: 'pick' as const,
 					betId,

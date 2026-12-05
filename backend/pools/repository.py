@@ -7,6 +7,8 @@ from .models import (
     Bet,
     BetPresentation,
     ChoiceResolution,
+    Membership,
+    MembershipStatus,
     NewBet,
     NewPool,
     Outcome,
@@ -21,11 +23,14 @@ _BET_COLUMNS = (
     " outcomes!outcomes_bet_id_fkey(id, label, position)"
 )
 
+_MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
+
 _POOL_COLUMNS = (
-    "id, name, description, deadline, created_at,"
+    "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
     " decider:users!decider_id(id, name),"
-    f" bets({_BET_COLUMNS})"
+    f" bets({_BET_COLUMNS}),"
+    f" memberships({_MEMBERSHIP_COLUMNS})"
 )
 
 
@@ -65,6 +70,43 @@ class SupabasePoolRepository:
             .data
         )
         return _to_pool(row)
+
+    def add_join_request(self, pool_id: str, request: Membership) -> Membership:
+        row = (
+            self._db.table("memberships")
+            .insert({"pool_id": pool_id, "user_id": request.user.id, "status": MembershipStatus.REQUESTED.value})
+            .select(_MEMBERSHIP_COLUMNS)
+            .execute()
+            .data[0]
+        )
+        return _to_membership(row)
+
+    def approve_join_request(self, pool_id: str, user_id: str) -> Membership | None:
+        """Turns a pending request into a membership; None if it was no longer pending."""
+        rows = (
+            self._db.table("memberships")
+            .update({"status": MembershipStatus.MEMBER.value})
+            .eq("pool_id", pool_id)
+            .eq("user_id", user_id)
+            .eq("status", MembershipStatus.REQUESTED.value)
+            .select(_MEMBERSHIP_COLUMNS)
+            .execute()
+            .data
+        )
+        return _to_membership(rows[0]) if rows else None
+
+    def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
+        """Deletes the row only while it still has `status`; False if there was none."""
+        rows = (
+            self._db.table("memberships")
+            .delete()
+            .eq("pool_id", pool_id)
+            .eq("user_id", user_id)
+            .eq("status", status.value)
+            .execute()
+            .data
+        )
+        return bool(rows)
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, {"winning_outcome_id": winning_outcome_id})
@@ -132,6 +174,16 @@ def _to_pool(row: dict) -> Pool:
         decider=UserSummary(id=str(row["decider"]["id"]), name=row["decider"]["name"]),
         created_at=datetime.fromisoformat(row["created_at"]),
         bets=tuple(bets),
+        listed=row["listed"],
+        memberships=tuple(_to_membership(item) for item in row.get("memberships") or []),
+    )
+
+
+def _to_membership(row: dict) -> Membership:
+    return Membership(
+        user=UserSummary(id=str(row["user"]["id"]), name=row["user"]["name"]),
+        status=MembershipStatus(row["status"]),
+        created_at=datetime.fromisoformat(row["created_at"]),
     )
 
 
