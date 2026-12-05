@@ -36,17 +36,41 @@ def board(client, pool, headers):
     return client.get(f"/api/pools/{pool['id']}/leaderboard", headers=headers).get_json()
 
 
-def test_anyone_who_reads_the_pool_sees_its_members(client, pool_of_ana):
-    # 38.1 Given a Pool I can read
+def test_anyone_who_reads_the_pool_sees_its_members(client, pool_of_ana, user_repo):
+    # 38.1 Given a listed Pool I can read (Member, non-Member, or logged out)
     pool, (ana, _), (bruno, _), (carla, carla_headers) = pool_of_ana
-
-    # When I open it
-    body = client.get(f"/api/pools/{pool['id']}", headers=carla_headers).get_json()
-
-    # Then I see its Members, the Creator first
-    assert body["members"] == [
+    _, dan_headers = sign_in(user_repo, name="Dan")
+    expected = [
         {"id": ana.id, "name": "Ana"}, {"id": bruno.id, "name": "Bruno"}, {"id": carla.id, "name": "Carla"},
     ]
+
+    # When I open it
+    for headers in (carla_headers, dan_headers, {}):
+        body = client.get(f"/api/pools/{pool['id']}", headers=headers).get_json()
+
+        # Then I see its Members, the Creator first
+        assert (body["view"], body["members"]) == ("full", expected)
+
+
+def test_an_unlisted_pool_hides_members_from_non_members(client, user_repo):
+    # 38.1 Given an unlisted Pool, Bruno a Member, and Dan a non-Member
+    ana, ana_headers = sign_in(user_repo, name="Ana")
+    bruno, bruno_headers = sign_in(user_repo, name="Bruno")
+    _, dan_headers = sign_in(user_repo, name="Dan")
+    pool = create_pool(client, ana_headers, listed=False)
+    join(client, pool, ana_headers, bruno, bruno_headers)
+
+    # When a Member opens it, they see its Members
+    member_body = client.get(f"/api/pools/{pool['id']}", headers=bruno_headers).get_json()
+    assert (member_body["view"], member_body["members"]) == (
+        "full", [{"id": ana.id, "name": "Ana"}, {"id": bruno.id, "name": "Bruno"}],
+    )
+
+    # When a non-Member or logged-out visitor opens it, they see only the preview without Members
+    for headers in (dan_headers, {}):
+        preview_body = client.get(f"/api/pools/{pool['id']}", headers=headers).get_json()
+        assert preview_body["view"] == "preview"
+        assert "members" not in preview_body
 
 
 def test_removing_keeps_the_picks_by_default(client, pool_of_ana, pool_repo, pick_repo):
@@ -175,3 +199,37 @@ def test_removal_and_deletion_need_a_member_or_former_member(client, pool_of_ana
     assert [(r.status_code, r.get_json()) for r in (still_member, no_picks)] == [
         (404, {"error": "Former member not found."}),
     ] * 2
+
+
+def test_deleting_former_member_picks_rejects_non_uuid_without_querying_picks(
+    client, pool_of_ana, pool_repo, pick_repo, monkeypatch
+):
+    pool, (_, ana_headers), (bruno, _), _ = pool_of_ana
+    seed_record(client, pool_repo, pick_repo, bruno, pool, ana_headers, wins=1, losses=0)
+
+    def must_not_query(*_args):
+        raise AssertionError("delete_user_picks should not be called for a non-UUID user id")
+
+    monkeypatch.setattr(pick_repo, "delete_user_picks", must_not_query)
+
+    response = client.delete(f"/api/pools/{pool['id']}/former-members/not-a-uuid/picks", headers=ana_headers)
+
+    assert (response.status_code, response.get_json()) == (404, {"error": "Former member not found."})
+
+
+def test_deleting_former_member_picks_rejects_uppercase_uuid_of_current_member(
+    client, pool_of_ana, pool_repo, pick_repo, monkeypatch
+):
+    pool, (_, ana_headers), _, (carla, _) = pool_of_ana
+    seed_record(client, pool_repo, pick_repo, carla, pool, ana_headers, wins=1, losses=0)
+
+    def must_not_query(*_args):
+        raise AssertionError("delete_user_picks should not be called for a current member")
+
+    monkeypatch.setattr(pick_repo, "delete_user_picks", must_not_query)
+
+    response = client.delete(
+        f"/api/pools/{pool['id']}/former-members/{carla.id.upper()}/picks", headers=ana_headers
+    )
+
+    assert (response.status_code, response.get_json()) == (404, {"error": "Former member not found."})

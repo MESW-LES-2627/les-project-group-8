@@ -1,8 +1,7 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
-import uuid
-
 from shared.errors import ConflictError, NotFoundError
+from shared.validation import is_uuid
 from users.models import User
 
 from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, UserSummary, parse_new_pool
@@ -16,7 +15,7 @@ class PoolService:
         return self._repository.list_pools()
 
     def get_pool(self, pool_id) -> Pool:
-        pool = self._repository.get_pool(str(pool_id)) if _is_uuid(pool_id) else None
+        pool = self._repository.get_pool(str(pool_id)) if is_uuid(pool_id) else None
         if pool is None:
             raise NotFoundError("Pool not found.")
         return pool
@@ -99,11 +98,3 @@ class PoolService:
         if saved is None:
             raise ConflictError("This bet is already resolved.")
         return saved
-
-
-def _is_uuid(value) -> bool:
-    try:
-        uuid.UUID(str(value))
-        return True
-    except ValueError:
-        return False

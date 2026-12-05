@@ -1,4 +1,4 @@
-import { error, redirect } from '@sveltejs/kit';
+import { error, redirect, type Cookies } from '@sveltejs/kit';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
@@ -26,10 +26,7 @@ export async function load({ params, locals, cookies, url, parent }) {
 	try {
 		view = await getPool(params.id, token);
 	} catch (err) {
-		if (err instanceof ApiError && err.status === 401) {
-			await endSession(locals, cookies);
-			redirect(303, loginPath(url));
-		}
+		await redirectIfUnauthorized(err, locals, cookies, url);
 		if (err instanceof ApiError && err.status === 404) {
 			error(404, 'Pool not found');
 		}
@@ -51,8 +48,16 @@ export async function load({ params, locals, cookies, url, parent }) {
 		]);
 		return { pool, isCreator: true, joinRequests, formerMembers, manageError: null, loadError: null };
 	} catch (err) {
+		await redirectIfUnauthorized(err, locals, cookies, url);
 		const manageError = err instanceof Error ? err.message : 'Could not load join requests and former members.';
 		return { ...nothingToManage, pool, isCreator: true, manageError, loadError: null };
+	}
+}
+
+async function redirectIfUnauthorized(err: unknown, locals: App.Locals, cookies: Cookies, url: URL): Promise<void> {
+	if (err instanceof ApiError && err.status === 401) {
+		await endSession(locals, cookies);
+		redirect(303, loginPath(url));
 	}
 }
 

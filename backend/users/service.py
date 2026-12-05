@@ -1,9 +1,7 @@
 """Business rules for users."""
 
-import uuid
-
 from shared.errors import NotFoundError
-from shared.validation import accept_only, require_json_object, required_text
+from shared.validation import accept_only, is_uuid, require_json_object, required_text
 
 from .models import User
 
@@ -15,7 +13,7 @@ class UserService:
         self._repository = repository
 
     def get_user(self, user_id) -> User:
-        user = self._repository.get(user_id) if _is_uuid(user_id) else None
+        user = self._repository.get(user_id) if is_uuid(user_id) else None
         if user is None:
             raise NotFoundError("User not found.")
         return user
@@ -29,11 +27,3 @@ class UserService:
         if user is None:
             raise NotFoundError("User not found.")
         return user
-
-
-def _is_uuid(value) -> bool:
-    try:
-        uuid.UUID(str(value))
-        return True
-    except ValueError:
-        return False

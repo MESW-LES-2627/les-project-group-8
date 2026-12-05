@@ -32,10 +32,10 @@ async function remove(page: Page, name: string, picks: 'Keep their picks' | 'Del
 
 const leaderboard = (page: Page) => page.getByRole('region', { name: 'Leaderboard' });
 
-/** Ana's Pool with one radio Bet, and Ben, a Member who picked Away. */
+/** Ana's listed Pool with one radio Bet, and Ben, a Member who picked Away. */
 async function anaAndBen(browser: Browser) {
 	const ana = await person(browser);
-	const path = await createPool(ana.page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '');
+	const path = await createPool(ana.page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '', { listed: true });
 	await addBet(ana.page, WINNER);
 	const ben = await person(browser);
 	await join(ben.page, path);
@@ -43,13 +43,34 @@ async function anaAndBen(browser: Browser) {
 	return { ana, ben, path };
 }
 
-test('38.1 anyone who reads the Pool sees its Members, without the Creator\'s controls', async ({ browser }) => {
+test('38.1 anyone who reads the Pool sees its Members, without the Creator\'s controls', async ({ browser, page }) => {
 	const { ana, ben, path } = await anaAndBen(browser);
-	await manage(ben.page, path);
-	const members = ben.page.getByRole('region', { name: 'Current members' });
-	await expect(members.getByRole('listitem')).toHaveText([`${ana.name} (creator)`, ben.name]);
-	await expect(members.getByRole('button')).toHaveCount(0);
-	await expect(ben.page.getByRole('region', { name: 'Former Members with Picks' })).toHaveCount(0);
+	const clara = await person(browser);
+
+	for (const viewer of [ben.page, clara.page, page]) {
+		await manage(viewer, path);
+		const members = viewer.getByRole('region', { name: 'Current members' });
+		await expect(members.getByRole('listitem')).toHaveText([`${ana.name} (creator)`, ben.name]);
+		await expect(members.getByRole('button')).toHaveCount(0);
+		await expect(viewer.getByRole('region', { name: 'Join requests' })).toHaveCount(0);
+		await expect(viewer.getByRole('region', { name: 'Former Members with Picks' })).toHaveCount(0);
+	}
+});
+
+test('38.1 a non-Member opening an unlisted Pool’s Members page is sent back to its join page', async ({
+	browser,
+	page
+}) => {
+	const ana = await person(browser);
+	const unlistedPath = await createPool(ana.page, `Secret ${crypto.randomUUID().slice(0, 8)}`, '', { listed: false });
+	const clara = await person(browser);
+
+	for (const viewer of [clara.page, page]) {
+		await open(viewer, `${unlistedPath}/members`);
+		await expect(viewer).toHaveURL(unlistedPath);
+		await expect(viewer.getByText('This pool is unlisted. Only its members can see its bets and leaderboard.')).toBeVisible();
+		await expect(viewer.getByRole('region', { name: 'Current members' })).toHaveCount(0);
+	}
 });
 
 test('38.2, 38.6 removing keeps the Picks by default, and the former Member is tagged', async ({ browser }) => {
