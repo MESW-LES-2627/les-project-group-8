@@ -1,7 +1,28 @@
-import { getUserRecord, listPools } from '#lib/server/api.ts';
+import type { Cookies } from '@sveltejs/kit';
+import { ApiError, getUserRecord, listPools } from '#lib/server/api.ts';
+import { clearSessionCookies } from '#lib/server/session.ts';
 import type { Pool, UserRecord } from '#lib/types.ts';
 
-export async function load({ params, url, locals }) {
+/** A token Flask refuses reads the Record logged out, so public listed Pools still load. */
+async function readUserRecord(
+	userId: string,
+	poolIds: string[],
+	locals: App.Locals,
+	cookies: Cookies
+): Promise<UserRecord> {
+	if (locals.session) {
+		try {
+			return await getUserRecord(userId, poolIds, locals.session.access_token);
+		} catch (err) {
+			if (!(err instanceof ApiError && err.status === 401)) throw err;
+			clearSessionCookies(cookies);
+			locals.session = null;
+		}
+	}
+	return getUserRecord(userId, poolIds);
+}
+
+export async function load({ params, url, locals, cookies }) {
 	let pools: Pool[] = [];
 	let loadError: string | null = null;
 
@@ -17,7 +38,7 @@ export async function load({ params, url, locals }) {
 
 	if (selectedPoolIds.length > 0) {
 		try {
-			record = await getUserRecord(params.userId, selectedPoolIds, locals.session?.access_token);
+			record = await readUserRecord(params.userId, selectedPoolIds, locals, cookies);
 		} catch (err) {
 			recordError = err instanceof Error ? err.message : 'Could not load the record.';
 		}

@@ -1,11 +1,12 @@
 """US37: Unlisted Pools (ADR 0011)."""
 
+import uuid
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import create_pool, join, seed_record, sign_in
+from tests.acceptance.steps import create_bet, create_pool, join, seed_record, sign_in
 
 NOT_FOUND = (404, {"error": "Pool not found."})
 
@@ -29,6 +30,20 @@ def close(pool_repo, pool):
 def read(client, path, headers=None):
     response = client.get(f"/api/{path}", headers=headers or {})
     return response.status_code, response.get_json()
+
+
+def preview(pool, creator, *, membership: str = "none") -> dict:
+    return {
+        "view": "preview",
+        "id": pool["id"],
+        "name": "Secret derby",
+        "description": pool["description"],
+        "deadline": pool["deadline"],
+        "status": "OPEN",
+        "creator": {"id": creator.id, "name": creator.name},
+        "listed": False,
+        "membership": membership,
+    }
 
 
 def test_a_new_pool_is_unlisted_unless_the_creator_lists_it(client, user_repo):
@@ -66,17 +81,30 @@ def test_a_non_member_sees_only_the_preview(client, unlisted, logged_in):
 
     # Then I see only what I need to ask to join
     assert status == 200
-    assert body == {
-        "view": "preview",
-        "id": pool["id"],
-        "name": "Secret derby",
-        "description": pool["description"],
-        "deadline": pool["deadline"],
-        "status": "OPEN",
-        "creator": {"id": ana.id, "name": "Ana"},
-        "listed": False,
-        "membership": "none",
-    }
+    assert body == preview(pool, ana)
+
+
+def test_a_pending_requester_sees_only_the_preview_and_gets_404_for_details(client, unlisted, pool_repo):
+    # Given an unlisted Pool, and Carla has a pending Join request (a row in memberships)
+    pool, (ana, _), (bruno, _), carla_headers = unlisted
+    assert client.post(f"/api/pools/{pool['id']}/requests", headers=carla_headers).status_code == 201
+
+    # When she opens its link
+    status, body = read(client, f"pools/{pool['id']}", carla_headers)
+
+    # Then she still sees only the preview, with membership "requested"
+    assert status == 200
+    assert body == preview(pool, ana, membership="requested")
+
+    # And Leaderboard, Picks and Record return 404 both while open and after closing
+    hidden = (
+        f"pools/{pool['id']}/leaderboard",
+        f"pools/{pool['id']}/picks",
+        f"users/{bruno.id}/record?pool={pool['id']}",
+    )
+    assert [read(client, path, carla_headers) for path in hidden] == [NOT_FOUND] * 3
+    close(pool_repo, pool)
+    assert [read(client, path, carla_headers) for path in hidden] == [NOT_FOUND] * 3
 
 
 def test_a_member_reads_all_of_it(client, unlisted):
@@ -137,6 +165,24 @@ def test_a_record_leaves_out_unlisted_pools_the_viewer_is_not_in(client, unliste
     assert refused == [NOT_FOUND] * 3
 
 
+def test_an_open_unlisted_pool_returns_404_not_409_for_record_to_non_members(client, user_repo, unlisted):
+    # Given an open unlisted Pool, a non-Member, a pending requester, and a logged-out viewer
+    pool, _, (bruno, bruno_headers), carla_headers = unlisted
+    _, diogo_headers = sign_in(user_repo, name="Diogo")
+    assert client.post(f"/api/pools/{pool['id']}/requests", headers=carla_headers).status_code == 201
+    path = f"users/{bruno.id}/record?pool={pool['id']}"
+
+    # When non-Members ask for Bruno's Record on the open Pool
+    refused = [read(client, path, diogo_headers), read(client, path, carla_headers), read(client, path)]
+
+    # Then they get 404 instead of the 409 "still open" explanation a Member gets
+    assert refused == [NOT_FOUND] * 3
+    assert read(client, path, bruno_headers) == (
+        409,
+        {"error": "Pool 'Secret derby' is still open; its Record is not available before its deadline."},
+    )
+
+
 def test_a_listed_pool_is_readable_by_anyone(client, user_repo, pool_repo):
     # 37.6 Given a listed Pool
     _, ana_headers = sign_in(user_repo, name="Ana")
@@ -161,3 +207,32 @@ def test_an_unlisted_pool_is_not_in_the_list(client, unlisted, user_repo):
 
     # Then only the listed Pool is there
     assert [[pool["id"] for pool in pools] for pools in seen] == [[listed["id"]]] * 3
+
+
+def test_a_non_member_gets_404_when_resolving_a_bet_in_an_unlisted_pool(client, unlisted, pool_repo):
+    # Given an unlisted Pool with a Bet and a listed Pool with a Bet
+    pool, (_, ana_headers), (_, bruno_headers), carla_headers = unlisted
+    unlisted_bet = create_bet(client, pool["id"], ana_headers)
+    listed = create_pool(client, ana_headers, name="Open to all", listed=True)
+    listed_bet = create_bet(client, listed["id"], ana_headers)
+    close(pool_repo, pool)
+    close(pool_repo, listed)
+
+    def attempt(target_pool, bet_id, headers, outcome_id):
+        response = client.post(
+            f"/api/pools/{target_pool['id']}/bets/{bet_id}/resolve",
+            json={"winning_outcome_id": outcome_id},
+            headers=headers,
+        )
+        return response.status_code, response.get_json()
+
+    # When a non-Member tries to resolve a real or unknown Bet on the unlisted Pool
+    unlisted_real = attempt(pool, unlisted_bet["id"], carla_headers, unlisted_bet["options"][0]["id"])
+    unlisted_unknown = attempt(pool, str(uuid.uuid4()), carla_headers, unlisted_bet["options"][0]["id"])
+    # While a non-Creator on a listed Pool (or a non-Creator Member) still gets 403
+    listed_real = attempt(listed, listed_bet["id"], carla_headers, listed_bet["options"][0]["id"])
+    member_real = attempt(pool, unlisted_bet["id"], bruno_headers, unlisted_bet["options"][0]["id"])
+
+    forbidden = (403, {"error": "Only the pool's decider can resolve its bets."})
+    assert (unlisted_real, unlisted_unknown) == (NOT_FOUND, NOT_FOUND)
+    assert (listed_real, member_real) == (forbidden, forbidden)
