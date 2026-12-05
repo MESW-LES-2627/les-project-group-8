@@ -1,0 +1,163 @@
+"""US37: Unlisted Pools (ADR 0011)."""
+
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from tests.acceptance.steps import create_pool, join, seed_record, sign_in
+
+NOT_FOUND = (404, {"error": "Pool not found."})
+
+
+@pytest.fixture
+def unlisted(client, user_repo):
+    """Ana's unlisted Pool, Bruno its Member, and Carla, who is not."""
+    ana, ana_headers = sign_in(user_repo, name="Ana")
+    bruno, bruno_headers = sign_in(user_repo, name="Bruno")
+    _, carla_headers = sign_in(user_repo, name="Carla")
+    pool = create_pool(client, ana_headers, name="Secret derby", listed=False)
+    join(client, pool, ana_headers, bruno, bruno_headers)
+    return pool, (ana, ana_headers), (bruno, bruno_headers), carla_headers
+
+
+def close(pool_repo, pool):
+    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    pool_repo.pools = [replace(p, deadline=passed) if p.id == pool["id"] else p for p in pool_repo.pools]
+
+
+def read(client, path, headers=None):
+    response = client.get(f"/api/{path}", headers=headers or {})
+    return response.status_code, response.get_json()
+
+
+def test_a_new_pool_is_unlisted_unless_the_creator_lists_it(client, user_repo):
+    # 37.1 Given I am creating a Pool
+    _, headers = sign_in(user_repo, name="Ana")
+
+    # When I leave "Listed" unticked, or tick it
+    default = client.post(
+        "/api/pools", json={"name": "Quiet", "deadline": "2099-01-01T00:00:00Z"}, headers=headers
+    )
+    listed = create_pool(client, headers, name="Open to all", listed=True)
+
+    # Then the first Pool is unlisted and the second listed
+    assert default.status_code == 201
+    assert (default.get_json()["listed"], listed["listed"]) == (False, True)
+
+
+def test_listed_must_be_a_boolean(client, user_repo):
+    _, headers = sign_in(user_repo, name="Ana")
+
+    response = client.post(
+        "/api/pools", json={"name": "Quiet", "deadline": "2099-01-01T00:00:00Z", "listed": "yes"}, headers=headers
+    )
+
+    assert (response.status_code, response.get_json()) == (400, {"error": "Field 'listed' must be true or false."})
+
+
+@pytest.mark.parametrize("logged_in", [True, False], ids=["non-member", "logged-out"])
+def test_a_non_member_sees_only_the_preview(client, unlisted, logged_in):
+    # 37.2 Given an unlisted Pool, and I am not a Member (logged out included)
+    pool, (ana, _), _, carla_headers = unlisted
+
+    # When I open its link
+    status, body = read(client, f"pools/{pool['id']}", carla_headers if logged_in else None)
+
+    # Then I see only what I need to ask to join
+    assert status == 200
+    assert body == {
+        "view": "preview",
+        "id": pool["id"],
+        "name": "Secret derby",
+        "description": pool["description"],
+        "deadline": pool["deadline"],
+        "status": "OPEN",
+        "creator": {"id": ana.id, "name": "Ana"},
+        "listed": False,
+        "membership": "none",
+    }
+
+
+def test_a_member_reads_all_of_it(client, unlisted):
+    pool, _, (_, bruno_headers), _ = unlisted
+
+    status, body = read(client, f"pools/{pool['id']}", bruno_headers)
+
+    assert (status, body["view"], body["membership"]) == (200, "full", "member")
+
+
+def test_a_non_member_gets_404_for_the_leaderboard_and_picks(client, unlisted, pool_repo):
+    # 37.3 Given an unlisted Pool past its deadline, and I am not a Member
+    pool, _, (_, bruno_headers), carla_headers = unlisted
+    close(pool_repo, pool)
+
+    # When I ask the API for its Leaderboard or Picks
+    refused = [
+        read(client, f"pools/{pool['id']}/leaderboard", carla_headers),
+        read(client, f"pools/{pool['id']}/leaderboard"),
+        read(client, f"pools/{pool['id']}/picks", carla_headers),
+    ]
+
+    # Then I get 404, as for an unknown Pool, while a Member reads both
+    assert refused == [NOT_FOUND] * 3
+    assert read(client, f"pools/{pool['id']}/leaderboard", bruno_headers)[0] == 200
+    assert read(client, f"pools/{pool['id']}/picks", bruno_headers)[0] == 200
+
+
+def test_a_former_member_sees_the_preview_and_their_picks_still_count(client, unlisted, pool_repo, pick_repo):
+    # 37.4 Given Bruno has a winning Pick in an unlisted Pool, and leaves it
+    pool, (_, ana_headers), (bruno, bruno_headers), _ = unlisted
+    seed_record(client, pool_repo, pick_repo, bruno, pool, ana_headers, wins=1, losses=0)
+    assert client.delete(f"/api/pools/{pool['id']}/members/me", headers=bruno_headers).status_code == 204
+    close(pool_repo, pool)
+
+    # When he opens its link
+    status, body = read(client, f"pools/{pool['id']}", bruno_headers)
+
+    # Then he sees the preview, and his Pick still counts for the Members
+    assert (status, body["view"], body["membership"]) == (200, "preview", "none")
+    _, board = read(client, f"pools/{pool['id']}/leaderboard", ana_headers)
+    assert [(entry["user"]["name"], entry["wins"]) for entry in board] == [("Bruno", 1)]
+
+
+def test_a_record_leaves_out_unlisted_pools_the_viewer_is_not_in(client, unlisted, pool_repo, pick_repo):
+    # 37.5 Given Bruno played in an unlisted Pool, and left it
+    pool, (_, ana_headers), (bruno, bruno_headers), carla_headers = unlisted
+    seed_record(client, pool_repo, pick_repo, bruno, pool, ana_headers, wins=1, losses=0)
+    close(pool_repo, pool)
+    path = f"users/{bruno.id}/record?pool={pool['id']}"
+    assert read(client, path, ana_headers)[0] == 200
+    client.delete(f"/api/pools/{pool['id']}/members/me", headers=bruno_headers)
+
+    # When someone who is not a Member asks for his Record over it, Bruno included
+    refused = [read(client, path, carla_headers), read(client, path), read(client, path, bruno_headers)]
+
+    # Then the Pool counts as unknown
+    assert refused == [NOT_FOUND] * 3
+
+
+def test_a_listed_pool_is_readable_by_anyone(client, user_repo, pool_repo):
+    # 37.6 Given a listed Pool
+    _, ana_headers = sign_in(user_repo, name="Ana")
+    pool = create_pool(client, ana_headers, listed=True)
+    close(pool_repo, pool)
+
+    # When anyone opens it, logged out included
+    status, body = read(client, f"pools/{pool['id']}")
+
+    # Then they can read all of it
+    assert (status, body["view"]) == (200, "full")
+    assert read(client, f"pools/{pool['id']}/leaderboard") == (200, [])
+
+
+def test_an_unlisted_pool_is_not_in_the_list(client, unlisted, user_repo):
+    # 37.7 Given an unlisted Pool and a listed one
+    _, (_, ana_headers), (_, bruno_headers), _ = unlisted
+    listed = create_pool(client, ana_headers, name="Open to all", listed=True)
+
+    # When anyone lists the Pools, its Members included
+    seen = [read(client, "pools", headers)[1] for headers in (ana_headers, bruno_headers, None)]
+
+    # Then only the listed Pool is there
+    assert [[pool["id"] for pool in pools] for pools in seen] == [[listed["id"]]] * 3

@@ -1,7 +1,7 @@
 import { getUserRecord, listPools } from '#lib/server/api.ts';
 import type { Pool, UserRecord } from '#lib/types.ts';
 
-export async function load({ params, url }) {
+export async function load({ params, url, locals }) {
 	let pools: Pool[] = [];
 	let loadError: string | null = null;
 
@@ -17,7 +17,7 @@ export async function load({ params, url }) {
 
 	if (selectedPoolIds.length > 0) {
 		try {
-			record = await getUserRecord(params.userId, selectedPoolIds);
+			record = await getUserRecord(params.userId, selectedPoolIds, locals.session?.access_token);
 		} catch (err) {
 			recordError = err instanceof Error ? err.message : 'Could not load the record.';
 		}

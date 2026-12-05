@@ -55,6 +55,6 @@ def create_app(user_repo=None, pool_repo=None, pick_repo=None, token_verifier=No
     app.register_blueprint(create_pools_blueprint(pool_service, login_required, viewer_optional), url_prefix="/api")
     app.register_blueprint(create_picks_blueprint(pick_service, login_required), url_prefix="/api")
     app.register_blueprint(create_resolutions_blueprint(resolution_service, login_required), url_prefix="/api")
-    app.register_blueprint(create_scores_blueprint(score_service), url_prefix="/api")
+    app.register_blueprint(create_scores_blueprint(score_service, viewer_optional), url_prefix="/api")
     register_error_handlers(app)
     return app

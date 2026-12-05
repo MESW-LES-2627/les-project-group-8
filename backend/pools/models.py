@@ -79,6 +79,7 @@ class NewPool:
     deadline: datetime
     creator: UserSummary
     decider: UserSummary
+    listed: bool = False
 
 
 @dataclass(frozen=True)
@@ -199,6 +200,13 @@ class Pool:
         membership = self._membership(user_id)
         return membership.status if membership is not None else MembershipStatus.NONE
 
+    def readable_by(self, viewer_id: str | None) -> bool:
+        """Anyone reads a listed Pool; only its Members read an unlisted one (US37).
+
+        A non-Member includes a logged-out viewer and a former Member, whose Picks still count (ADR 0008).
+        """
+        return self.listed or self.membership_of(viewer_id) == MembershipStatus.MEMBER
+
     def _membership(self, user_id: str | None) -> Membership | None:
         return next((item for item in self.memberships if item.user.id == user_id), None)
 
@@ -284,14 +292,22 @@ class Pool:
 def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
     payload = require_json_object(payload)
     # The creator and decider come from the token, and Bets are added separately.
-    accept_only(payload, "name", "description", "deadline")
+    accept_only(payload, "name", "description", "deadline", "listed")
     return NewPool(
         name=required_text(payload, "name", MAX_NAME_LENGTH),
         description=_description(payload.get("description", "")),
         deadline=_future_deadline(payload.get("deadline"), now or datetime.now(timezone.utc)),
         creator=creator,
         decider=creator,
+        listed=_listed(payload.get("listed", False)),
     )
+
+
+def _listed(raw) -> bool:
+    """New Pools are unlisted unless the Creator says otherwise (ADR 0011)."""
+    if not isinstance(raw, bool):
+        raise ValidationError("Field 'listed' must be true or false.")
+    return raw
 
 
 def _description(raw) -> str:

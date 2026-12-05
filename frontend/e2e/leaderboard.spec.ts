@@ -36,7 +36,8 @@ async function seedPool(creatorId: string, deadlineInMs = -86_400_000): Promise<
 				description: '',
 				deadline: new Date(Date.now() + deadlineInMs).toISOString(),
 				creator_id: creatorId,
-				decider_id: creatorId
+				decider_id: creatorId,
+				listed: true // readable by anyone, as these ACs were written before US37
 			})
 			.select('id')
 	);

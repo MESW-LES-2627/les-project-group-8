@@ -70,10 +70,12 @@ def create_pool(
 
 
 def pool_payload(**overrides) -> dict:
+    """Listed, as every Pool was before US37; its tests ask for unlisted ones."""
     payload = {
         "name": "Champions League Final",
         "description": "Predictions for the final.",
         "deadline": iso(datetime.now(timezone.utc) + timedelta(days=7)),
+        "listed": True,
     }
     payload.update(overrides)
     return payload

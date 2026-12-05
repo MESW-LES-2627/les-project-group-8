@@ -6,7 +6,7 @@ from shared.auth import LoginGuard, ViewerGuard
 from shared.validation import accept_only, require_json_object
 from users.models import User
 
-from .serializers import bet_to_json, join_request_to_json, membership_to_json, pool_to_json
+from .serializers import bet_to_json, join_request_to_json, membership_to_json, pool_to_json, pool_view_to_json
 from .service import PoolService
 
 
@@ -24,7 +24,7 @@ def create_pools_blueprint(
     @blueprint.get("/pools/<pool_id>")
     @viewer_optional
     def get_pool(pool_id, viewer: User | None):
-        return jsonify(pool_to_json(service.get_pool(pool_id), viewer.id if viewer else None))
+        return jsonify(pool_view_to_json(service.get_pool(pool_id), viewer.id if viewer else None))
 
     @blueprint.post("/pools")
     @login_required

@@ -480,6 +480,23 @@ test('US35 Request to join and leave a Pool', async ({ record, browser }) => {
 	await expect(betCard(page, WINNER.statement).getByText('Your pick: Away')).toBeVisible();
 });
 
+test('US37 Unlisted Pools', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	let path = '';
+	await offCamera(browser, ana, async (anaPage) => {
+		path = await createPool(anaPage, 'Friends-only derby', 'Saturday’s derby, before kick-off.', { listed: false });
+		await addBet(anaPage, WINNER);
+	});
+	const page = await record();
+	await signUp(page, ben);
+	await expect(page.getByRole('link', { name: 'Friends-only derby', exact: true })).toHaveCount(0);
+	await open(page, path);
+	await expect(page.getByText('This pool is unlisted. Only its members can see its bets and leaderboard.')).toBeVisible();
+	const membership = page.getByRole('region', { name: 'Membership' });
+	await membership.getByRole('button', { name: 'Request to join' }).click();
+	await expect(membership.getByText('Your request to join is pending.')).toBeVisible();
+});
+
 test('US32 See a record over several pools', async ({ record }) => {
 	const page = await record();
 	await signUp(page, people().ana);

@@ -15,12 +15,22 @@ export const WINNER: NewBet = { statement: 'Who wins the final?', options: ['Hom
 export const GOALS: NewBet = { statement: 'How many goals?', options: ['0–1', '2–3', '4 or more'], presentation: 'Dropdown' };
 export const SCORER = 'Who scores first?';
 
-/** Creates a Pool through the form and returns its detail page's path. */
-export async function createPool(page: Page, name: string, description: string): Promise<string> {
+/**
+ * Creates a Pool through the form and returns its detail page's path. Listed unless asked, as every
+ * Pool was before US37; against an app without the box (the screenshot base) it is skipped.
+ */
+export async function createPool(
+	page: Page,
+	name: string,
+	description: string,
+	{ listed = true }: { listed?: boolean } = {}
+): Promise<string> {
 	await page.goto('/pools/new');
 	await waitForHydration(page);
 	await page.getByLabel('Name').fill(name);
 	await page.getByLabel('Description (optional)').fill(description);
+	const listedBox = page.getByLabel('Listed');
+	if (await listedBox.count()) await listedBox.setChecked(listed);
 	// shortcut: the server judges deadlines by its real clock, so the open Pool closes in 2030; move it on before then.
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
 	await page.getByRole('button', { name: 'Create pool' }).click();

@@ -16,7 +16,7 @@ import {
 } from '#lib/server/api.ts';
 import { membershipAction, NO_USER } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, Pool } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -102,7 +102,7 @@ function readAnswer(form: FormData): { answer?: PickAnswer; outcomeId: string; a
 }
 
 /** The Pool with the viewer's membership; a token Flask refuses reads it logged out. */
-async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): Promise<Pool> {
+async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): Promise<PoolView> {
 	if (locals.session) {
 		try {
 			return await getPool(poolId, locals.session.access_token);
@@ -122,7 +122,7 @@ export async function load({
 	url,
 	parent
 }) {
-	let pool: Pool;
+	let pool: PoolView;
 	try {
 		pool = await readPool(params.id, locals, cookies);
 	} catch (err) {
@@ -141,8 +141,22 @@ export async function load({
 		};
 	}
 
+	// A non-Member of an unlisted Pool sees only its preview: no Bets, Picks or Leaderboard (US37).
+	if (pool.view === 'preview') {
+		return {
+			pool,
+			picks: [] as Pick[],
+			pickLoadError: null,
+			leaderboard: [] as LeaderboardEntry[],
+			leaderboardLoadError: null,
+			pendingRequests: 0,
+			loadError: null,
+			created: false
+		};
+	}
+
 	// Not awaited yet, so it loads in parallel with the Picks and pending requests below.
-	const leaderboardRequest = getLeaderboard(pool.id).then(
+	const leaderboardRequest = getLeaderboard(pool.id, locals.session?.access_token).then(
 		(leaderboard) => ({ leaderboard, leaderboardLoadError: null as string | null }),
 		(err) => ({
 			leaderboard: [] as LeaderboardEntry[],

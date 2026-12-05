@@ -16,20 +16,23 @@ class ScoreService:
         self._picks = picks
         self._users = users
 
-    def get_leaderboard(self, pool_id: str) -> list[LeaderboardEntry]:
-        pool = self._pools.get_pool(pool_id)
+    def get_leaderboard(self, pool_id: str, viewer_id: str | None = None) -> list[LeaderboardEntry]:
+        pool = self._pools.read_pool(pool_id, viewer_id)
         try:
             scores = self._scores_in(pool)
         except PicksNotRevealed:
             return []  # AC 31.6: empty while the Pool is open
         return leaderboard(scores.values())
 
-    def get_record(self, user_id: str, pool_ids: list[str]) -> UserRecord:
-        """Aggregate one User's Record over the selected Pools, counting each Pool once."""
-        scores_by_pool = self._scores_by_pool(pool_ids)
+    def get_record(self, user_id: str, pool_ids: list[str], viewer_id: str | None = None) -> UserRecord:
+        """Aggregate one User's Record over the selected Pools, counting each Pool once.
+
+        An unlisted Pool the viewer is not a Member of is unknown, even when the viewer is that User (US37).
+        """
+        scores_by_pool = self._scores_by_pool(pool_ids, viewer_id)
         return UserRecord.of(self._users.get_user(user_id), scores_by_pool)
 
-    def _scores_by_pool(self, pool_ids: list[str]) -> list[tuple[Pool, dict[str, Score]]]:
+    def _scores_by_pool(self, pool_ids: list[str], viewer_id: str | None) -> list[tuple[Pool, dict[str, Score]]]:
         """Each selected Pool's Scores, counting a repeated Pool once.
 
         Every Pool is loaded before any is counted, so an unknown Pool gets 404
@@ -39,7 +42,7 @@ class ScoreService:
             raise ValidationError("Select at least one pool.")
         selected: dict[str, Pool] = {}
         for pool_id in pool_ids:
-            pool = self._pools.get_pool(pool_id)
+            pool = self._pools.read_pool(pool_id, viewer_id)
             selected.setdefault(pool.id, pool)
         scores_by_pool = []
         for pool in selected.values():

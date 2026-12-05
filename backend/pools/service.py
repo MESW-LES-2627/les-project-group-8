@@ -21,6 +21,13 @@ class PoolService:
             raise NotFoundError("Pool not found.")
         return pool
 
+    def read_pool(self, pool_id, viewer_id: str | None) -> Pool:
+        """The Pool, for a viewer allowed to read all of it; to anyone else it is unknown (US37)."""
+        pool = self.get_pool(pool_id)
+        if not pool.readable_by(viewer_id):
+            raise NotFoundError("Pool not found.")
+        return pool
+
     def create_pool(self, payload, creator: User) -> Pool:
         """`creator` is the logged-in User; they also become the decider."""
         new_pool = parse_new_pool(payload, creator=UserSummary.of(creator))

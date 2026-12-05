@@ -48,7 +48,7 @@ class FakePoolRepository:
         self.pools: list[Pool] = []
 
     def list_pools(self) -> list[Pool]:
-        return [self._with_current_names(pool) for pool in reversed(self.pools)]
+        return [self._with_current_names(pool) for pool in reversed(self.pools) if pool.listed]
 
     def get_pool(self, pool_id: str) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
@@ -81,6 +81,7 @@ class FakePoolRepository:
             creator=new_pool.creator,
             decider=new_pool.decider,
             created_at=datetime.now(timezone.utc),
+            listed=new_pool.listed,
             # The database trigger makes the Creator a Member (ADR 0011).
             memberships=(Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(timezone.utc)),),
         )

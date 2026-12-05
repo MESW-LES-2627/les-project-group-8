@@ -42,6 +42,7 @@ class SupabasePoolRepository:
         rows = (
             self._db.table("pools")
             .select(_POOL_COLUMNS)
+            .eq("listed", True)
             .order("created_at", desc=True)
             .execute()
             .data
@@ -59,6 +60,7 @@ class SupabasePoolRepository:
             "deadline": new_pool.deadline.isoformat(),
             "creator_id": new_pool.creator.id,
             "decider_id": new_pool.decider.id,
+            "listed": new_pool.listed,
         }).execute().data[0]["id"]
 
         row = (

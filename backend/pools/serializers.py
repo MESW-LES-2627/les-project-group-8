@@ -23,6 +23,23 @@ def pool_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
     }
 
 
+def pool_view_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
+    """The full Pool for a viewer who can read it, and its preview for anyone else (US37)."""
+    if pool.readable_by(viewer_id):
+        return pool_to_json(pool, viewer_id)
+    return {
+        "view": "preview",
+        "id": pool.id,
+        "name": pool.name,
+        "description": pool.description,
+        "deadline": _utc_iso(pool.deadline),
+        "status": pool.status().value,
+        "creator": _user_to_json(pool.creator),
+        "listed": pool.listed,
+        "membership": pool.membership_of(viewer_id).value,
+    }
+
+
 def membership_to_json(pool_id: str, membership: Membership) -> dict:
     return {
         "pool_id": pool_id,

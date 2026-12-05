@@ -4,7 +4,7 @@ import { ApiError, approveJoinRequest, getPool, listJoinRequests, rejectJoinRequ
 import { membershipAction } from '#lib/server/membership.ts';
 import { endSession } from '#lib/server/session.ts';
 import { readField } from '#lib/form.ts';
-import type { JoinRequest, Pool } from '#lib/types.ts';
+import type { JoinRequest, PoolView } from '#lib/types.ts';
 
 /** The Creator's Manage members page (US35): only the Creator gets past the 403. */
 export async function load({ params, locals, cookies, url }) {
@@ -12,7 +12,7 @@ export async function load({ params, locals, cookies, url }) {
 		redirect(303, loginPath(url));
 	}
 	const token = locals.session.access_token;
-	let pool: Pool;
+	let pool: PoolView;
 	let joinRequests: JoinRequest[];
 	try {
 		[pool, joinRequests] = await Promise.all([getPool(params.id, token), listJoinRequests(params.id, token)]);

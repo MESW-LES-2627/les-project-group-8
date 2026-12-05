@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
-	import type { Pool, UserSummary } from '#lib/types.ts';
+	import type { PoolView, UserSummary } from '#lib/types.ts';
 
 	// The viewer's place in the Pool and what they can do about it (US35, ADR 0011).
 	let {
@@ -11,7 +11,7 @@
 		loginHref,
 		form = null
 	}: {
-		pool: Pool;
+		pool: PoolView;
 		loggedIn?: boolean;
 		user: UserSummary | null;
 		loginHref: string;

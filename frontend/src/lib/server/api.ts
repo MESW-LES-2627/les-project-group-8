@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -86,9 +86,12 @@ export function listPools(): Promise<Pool[]> {
 	return request<Pool[]>('/pools');
 }
 
-/** With a token, the Pool says whether its User is a Member or has a pending Join request. */
-export function getPool(poolId: string, accessToken?: string): Promise<Pool> {
-	return request<Pool>(`/pools/${encodeURIComponent(poolId)}`, { accessToken });
+/**
+ * With a token, the Pool says whether its User is a Member or has a pending Join request. A viewer
+ * who can't read an unlisted Pool gets its preview (US37).
+ */
+export function getPool(poolId: string, accessToken?: string): Promise<PoolView> {
+	return request<PoolView>(`/pools/${encodeURIComponent(poolId)}`, { accessToken });
 }
 
 const poolPath = (poolId: string, rest: string) => `/pools/${encodeURIComponent(poolId)}${rest}`;
@@ -123,17 +126,21 @@ export async function leavePool(poolId: string, accessToken: string): Promise<vo
 	await request(poolPath(poolId, '/members/me'), { method: 'DELETE', accessToken });
 }
 
-export function getLeaderboard(poolId: string): Promise<LeaderboardEntry[]> {
-	return request<LeaderboardEntry[]>(`/pools/${encodeURIComponent(poolId)}/leaderboard`);
+/** An unlisted Pool's Leaderboard needs a Member's token (US37). */
+export function getLeaderboard(poolId: string, accessToken?: string): Promise<LeaderboardEntry[]> {
+	return request<LeaderboardEntry[]>(`/pools/${encodeURIComponent(poolId)}/leaderboard`, { accessToken });
 }
 
-/** One User's wins and losses over the resolved Bets in the selected Pools; each Pool counts once. */
-export function getUserRecord(userId: string, poolIds: string[]): Promise<UserRecord> {
+/**
+ * One User's wins and losses over the resolved Bets in the selected Pools; each Pool counts once.
+ * An unlisted Pool counts only for a viewer who is its Member (US37).
+ */
+export function getUserRecord(userId: string, poolIds: string[], accessToken?: string): Promise<UserRecord> {
 	const query = new URLSearchParams();
 	for (const poolId of poolIds) {
 		query.append('pool', poolId);
 	}
-	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`);
+	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`, { accessToken });
 }
 
 /** The User the access token belongs to. */

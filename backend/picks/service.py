@@ -18,8 +18,8 @@ class PickService:
         self._pools = pools
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
-        """Every User's Picks after the deadline; before it, only `user`'s own."""
-        pool = self._pools.get_pool(pool_id)
+        """Every User's Picks after the deadline; before it, only `user`'s own. Members only if unlisted."""
+        pool = self._pools.read_pool(pool_id, user.id)
         try:
             return self.picks_after_deadline(pool)
         except PicksNotRevealed:

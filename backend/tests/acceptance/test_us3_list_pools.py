@@ -58,6 +58,7 @@ def test_pool_past_its_deadline_is_locked(
             creator=ana,
             decider=ana,
             created_at=now - timedelta(days=1),
+            listed=True,
         )
     )
 
