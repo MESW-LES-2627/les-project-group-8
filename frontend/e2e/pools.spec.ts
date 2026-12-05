@@ -17,6 +17,8 @@ async function createPool(page: Page, description = ''): Promise<{ path: string;
 	await waitForHydration(page);
 	await page.getByLabel('Name').fill(name);
 	await page.getByLabel('Description (optional)').fill(description);
+	// Listed: these ACs were written when anyone could read every Pool (US37).
+	await page.getByLabel('Listed').check();
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
 	await page.getByRole('button', { name: 'Create pool' }).click();
 	await page.waitForURL(/\/pools\/[^/?]+\?created/);
