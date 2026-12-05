@@ -20,7 +20,7 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-/** The Members page, through the user-plus icon on the Pool page; the Creator's shows pending requests. */
+/** The Members page, through the people icon on the Pool page; the Creator's shows pending requests. */
 async function manage(page: Page, path: string, pending: number): Promise<void> {
 	await open(page, path);
 	const name = pending ? `Members, ${pending} pending join request${pending === 1 ? '' : 's'}` : 'Members';

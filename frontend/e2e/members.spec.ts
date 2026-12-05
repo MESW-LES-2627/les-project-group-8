@@ -14,7 +14,7 @@ async function open(page: Page, path: string): Promise<void> {
 	await waitForHydration(page);
 }
 
-/** The Members page, through the user-plus icon. */
+/** The Members page, through the people icon. */
 async function manage(page: Page, path: string): Promise<void> {
 	await open(page, path);
 	await page.getByRole('link', { name: /^Members/ }).click();

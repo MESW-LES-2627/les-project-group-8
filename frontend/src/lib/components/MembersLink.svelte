@@ -13,9 +13,9 @@
 	class="relative inline-flex h-8 w-8 items-center justify-center border border-black hover:bg-black hover:text-white"
 >
 	<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-		<circle cx="9" cy="8" r="4" />
-		<path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1" />
-		<path d="M19 8v6M16 11h6" />
+		<circle cx="9" cy="7" r="4" />
+		<path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+		<path d="M16 3.13a4 4 0 0 1 0 7.75M22 21v-2a4 4 0 0 0-3-3.87" />
 	</svg>
 	{#if pending > 0}
 		<span
