@@ -1,6 +1,9 @@
 ---
-status: accepted
+status: superseded by ADR 0010
 ---
+
+> Superseded by [ADR 0010](0010-confirm-email-through-a-team-gmail-account.md):
+> sign-up now confirms the email address, sent through a team Gmail account.
 
 # Sign-up does not confirm the email address
 
