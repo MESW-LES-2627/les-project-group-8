@@ -7,7 +7,7 @@ info:
     (unlisted by default): anyone can read a listed Pool, but only Members can
     read an unlisted one, and anyone else gets a preview with enough to ask to
     join. Every User joins through a Join request that the Pool's Creator
-    approves or rejects (ADR 0009); only Members make Picks. Users are not created
+    approves or rejects (ADR 0011); only Members make Picks. Users are not created
     through the API: each Account gets its User when it signs up. Pools are
     created empty with one shared deadline. Their creator adds choice Bets with
     two to ten ordered options and radio/dropdown presentation, or text Bets that

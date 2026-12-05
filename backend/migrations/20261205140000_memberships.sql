@@ -1,4 +1,4 @@
--- #353 (US35) and #361 (US37), ADR 0009: Members and Join requests, and listed Pools.
+-- #353 (US35) and #361 (US37), ADR 0011: Members and Join requests, and listed Pools.
 -- Safe to apply before the backend that uses it: nothing reads these yet, and the
 -- trigger keeps every new Pool's Creator a Member from now on.
 

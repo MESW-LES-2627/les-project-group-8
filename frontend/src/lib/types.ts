@@ -33,7 +33,7 @@ export interface Outcome {
 	label: string;
 }
 
-/** The viewer's place in a Pool; the Creator is a `member` (ADR 0009). */
+/** The viewer's place in a Pool; the Creator is a `member` (ADR 0011). */
 export type MembershipStatus = 'none' | 'requested' | 'member';
 
 /** A Pool the viewer can read. */

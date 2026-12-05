@@ -63,7 +63,7 @@ def test_pools_cannot_be_inserted_with_the_publishable_key(back_door):
 
 
 def test_memberships_cannot_be_inserted_with_the_publishable_key(back_door):
-    # Given a membership naming a Pool and a User that do not exist (ADR 0009)
+    # Given a membership naming a Pool and a User that do not exist (ADR 0011)
     row = {"pool_id": NO_SUCH_USER, "user_id": NO_SUCH_USER, "status": "member"}
 
     # When I insert it straight into Supabase with the publishable key

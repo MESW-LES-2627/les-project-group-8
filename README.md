@@ -75,7 +75,7 @@ Resolve requests are validated in Flask. A single conditional Bet update saves t
 text judgements and publishes the Resolution together.
 
 The E8 migration (`backend/migrations/20261205140000_memberships.sql`) adds
-`memberships` and `pools.listed` ([ADR 0009](docs/adr/0009-every-join-needs-the-creators-approval.md)).
+`memberships` and `pools.listed` ([ADR 0011](docs/adr/0011-every-join-needs-the-creators-approval.md)).
 It can be applied before the backend that uses them: existing Pools stay listed,
 and every Creator and every User with a Pick becomes a Member.
 
