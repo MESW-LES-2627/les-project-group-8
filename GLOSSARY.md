@@ -7,7 +7,7 @@ Friends create Pools containing Bets. Each person can save one Pick per Bet.
 ### People
 
 **Account**:
-The sign-in identity of a person: the email and password they log in with.
+The sign-in identity of a person: the email and password they log in with. An Account is confirmed once its person opens the link emailed at sign-up, and only a confirmed Account can log in. A forgotten password is replaced through a link emailed to the Account's address.
 _Avoid_: Login, credentials, auth user
 
 **User**:
