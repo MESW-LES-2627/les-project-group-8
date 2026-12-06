@@ -4,8 +4,12 @@ name: Link and close issues from PR bodies
 # and closed here once their commits are in staging, stacked PRs included (ADR 0006).
 on:
   pull_request:
-    types: [opened, edited, reopened, closed]
+    types: [opened, edited, reopened, synchronize, ready_for_review, closed]
     branches-ignore: [main]
+  # GitHub sometimes starts no run for a PR event, so a sweep links every open PR's missed issues.
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
 
 permissions:
   issues: write
@@ -23,15 +27,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_ID: ${{ github.event.pull_request.node_id }}
-          BODY: ${{ github.event.pull_request.body }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
-          for n in $(grep -oiE "$CLOSING_RE" <<<"$BODY" | grep -oE '[0-9]+$' | sort -u); do
-            # addCloseIssueReferences is not in GitHub's public reference, so a failure only warns.
-            if ! gh api graphql -f query='mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){clientMutationId}}' \
-                -f issue="$(gh api "repos/$REPO/issues/$n" --jq .node_id)" -f pr="$PR_ID" >/dev/null; then
-              echo "::warning::Could not link #$n to this PR."
+          if [ -n "$PR" ]; then prs=$PR; else
+            prs=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,baseRefName \
+              --jq '.[] | select(.baseRefName != "main") | .number')
+          fi
+          for pr in $prs; do
+            if ! pr_json=$(gh pr view "$pr" --repo "$REPO" --json id,body,closingIssuesReferences); then
+              echo "::warning::Could not read #$pr."; continue
             fi
+            linked=$(jq -r '.closingIssuesReferences[].number' <<<"$pr_json")
+            for n in $(jq -r .body <<<"$pr_json" | grep -oiE "$CLOSING_RE" | grep -oE '[0-9]+$' | sort -u); do
+              if grep -qx "$n" <<<"$linked"; then continue; fi
+              # addCloseIssueReferences is not in GitHub's public reference, so a failure only warns.
+              if ! gh api graphql -f query='mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){clientMutationId}}' \
+                  -f issue="$(gh api "repos/$REPO/issues/$n" --jq .node_id)" -f pr="$(jq -r .id <<<"$pr_json")" >/dev/null; then
+                echo "::warning::Could not link #$n to #$pr."
+              else
+                echo "Linked #$n to #$pr."
+              fi
+            done
           done
 
   close:
