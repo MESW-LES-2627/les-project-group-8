@@ -9,7 +9,16 @@ from shared.errors import ConflictError, ForbiddenError, NotFoundError, Validati
 from shared.validation import accept_only, require_json_object, required_text
 from users.models import User
 
-from .answers import CHOICE_ANSWER, Answer, AnswerStrategy, AnswerType
+# ChoiceResolution and TextResolution are also imported from here by other modules.
+from .answers import (
+    CHOICE_ANSWER,
+    Answer,
+    AnswerStrategy,
+    AnswerType,
+    ChoiceResolution,
+    Resolution,
+    TextResolution,
+)
 from .states import (
     LOCKED_POOL,
     OPEN_POOL,
@@ -91,23 +100,6 @@ class NewBet:
 
 
 @dataclass(frozen=True)
-class ChoiceResolution:
-    """Resolution of a multiple-choice Bet: the winning Outcome."""
-
-    winning_outcome_id: str
-
-
-@dataclass(frozen=True)
-class TextResolution:
-    """Resolution of an open-ended Bet: correctness by Pick ID."""
-
-    judgements: dict[str, bool]
-
-
-Resolution = ChoiceResolution | TextResolution
-
-
-@dataclass(frozen=True)
 class Bet:
     id: str
     pool_id: str
@@ -124,7 +116,7 @@ class Bet:
 
     def parse_answer(self, payload: dict) -> Answer:
         """Read this Bet's answer from `payload`, or raise ValidationError."""
-        return self.answer_strategy.parse(payload, self)
+        return self.answer_strategy.parse_answer(payload, self)
 
     @property
     def state(self) -> BetState:
@@ -133,27 +125,12 @@ class Bet:
     def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> "Bet":
         """Return this Bet resolved by `payload`, or raise ValidationError.
 
-        `pick_ids` returns the ids of the text Picks to judge. It is called only
-        for a text Bet, after the payload is checked.
+        `pick_ids` returns the ids of the text Picks to judge. Only the text
+        strategy calls it, after the payload is checked.
         """
         payload = require_json_object(payload)
         accept_only(payload, "winning_outcome_id", "judgements")
-        if self.answer_type == AnswerType.TEXT:
-            if "winning_outcome_id" in payload:
-                raise ValidationError("Field 'winning_outcome_id' is not accepted for a text bet.")
-            judgements = payload.get("judgements")
-            if not isinstance(judgements, dict) or not all(isinstance(value, bool) for value in judgements.values()):
-                raise ValidationError("Field 'judgements' must map Pick IDs to booleans.")
-            if judgements.keys() != pick_ids():
-                raise ValidationError("Classify every answer to this bet.")
-            return replace(self, resolution=TextResolution(judgements))
-
-        if "judgements" in payload:
-            raise ValidationError("Field 'judgements' is not accepted for a multiple-choice bet.")
-        outcome_id = payload.get("winning_outcome_id")
-        if not isinstance(outcome_id, str) or not any(option.id == outcome_id for option in self.options):
-            raise ValidationError("Field 'winning_outcome_id' must be one of the bet's options.")
-        return replace(self, resolution=ChoiceResolution(outcome_id))
+        return replace(self, resolution=self.answer_strategy.parse_resolution(payload, self, pick_ids))
 
 
 @dataclass(frozen=True)
