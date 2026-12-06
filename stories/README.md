@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 262ea1d805231d8feb925c57b71d0239fb301bac.
+One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at ce99813b30439c65a648cb67e2ef868829033d72.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
