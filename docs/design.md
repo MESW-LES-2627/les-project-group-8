@@ -519,15 +519,19 @@ strategy; `Pool` and the services only use the Bet.*
   [`save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L96-L97)
   and [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L131-L132)
   list each type's field, so a type with a new field edits them too.
-- *Not every branch on the type moved.* Bet creation
-  ([`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L341-L356))
-  and scoring
-  ([`_is_correct`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/models.py#L39-L44))
-  still branch on it in the domain. Storage
+- *Code outside the Bet still branches on the type.* Bet creation
+  ([`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L341-L356)),
+  scoring
+  ([`_is_correct`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/models.py#L39-L44)),
+  storage
   ([`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/repository.py#L64-L77),
   [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/repository.py#L262-L267))
-  stays out on purpose: a strategy that knew database columns would tie the
-  domain to the schema.
+  and JSON
+  ([`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/serializers.py#L90-L95),
+  [`pick_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/routes.py#L62-L63))
+  each have a branch per type, so a new type edits them too. The strategy
+  keeps to one job, parsing what a Bet receives; one that also knew database
+  columns or the API's format would tie the domain to the schema and to HTTP.
 - *More classes than two types need.* A conditional would be shorter today;
   the classes pay off as types are added.
 
