@@ -497,7 +497,7 @@ strategy; `Pool` and the services only use the Bet.*
 
 **Advantages.**
 
-- *A new answer type is added, not edited in.* It needs an `AnswerType` value,
+- *A new answer type leaves the Bet and its users unchanged.* It needs an `AnswerType` value,
   one `AnswerStrategy` subclass with both methods and its entry in
   [`_STRATEGIES`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L144-L146).
   `Pool`, `Bet` and the services do not change, so the shared rules are not
