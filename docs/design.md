@@ -549,6 +549,188 @@ strategy; `Pool` and the services only use the Bet.*
   was plain data. [§6.2](#62-data-class--pool-bet-and-leaderboardentry) moved
   the choice to where the Bet is built.
 
+#### 5.2. State — what a Pool and a Bet allow in each phase
+
+Code links point to commit
+[`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341).
+
+##### Problem in context
+
+What a Pool allows depends on whether its deadline has passed, and what a Bet
+allows depends on whether it has its Resolution:
+
+| Action | Open Pool | Locked Pool |
+| --- | --- | --- |
+| Add a Bet | allowed | refused |
+| Make a Pick | allowed, if the Bet is unresolved | refused |
+| Request to join, approve a request | allowed | refused |
+| Resolve a Bet | refused | allowed, if the Bet is unresolved |
+| Read every User's Picks | hidden | shown |
+
+Phases are an open set: each new one, such as a Pool its Creator cancels or
+one settled once every Bet is resolved, changes what the actions allow. Before this pattern, each service tested the
+phase itself, after its other checks
+([`resolve_bet` at `6227ce4`, lines 65–68](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/pools/service.py#L65-L68),
+[`save_pick` at `6227ce4`, lines 50–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/picks/service.py#L50-L53)).
+Growing that into one branch per phase means:
+
+- every new phase edits every action;
+- each action must know every phase and test which one applies.
+
+The problem is adding phases without changing the actions that depend on them.
+
+##### The pattern: selection and implementation
+
+**Pattern and rationale.** We applied
+[State](https://refactoring.guru/design-patterns/state). What a Pool or a Bet allows changes with its phase. Each phase is a class behind one interface, and each action asks the current state instead of testing the phase. Deciding the state and using it happen in different places:
+
+- **Derivation**, in one place per Context, on every call:
+  [`Pool.state(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L152-L153)
+  returns the locked state once the clock reaches the deadline, and
+  [`Bet.state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L121-L123)
+  returns the resolved state once the Bet has a Resolution. Neither is stored.
+- **Use**, in every action:
+  [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L168-L173),
+  [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L227-L238),
+  [`approve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L250-L255),
+  [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L269-L278),
+  [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L280-L294)
+  and [`reveal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L161-L166)
+  call one method of the state, such as `self.state().require_pick()`.
+
+No action names a concrete state or tests the deadline. The transitions are
+not code either: a Pool is locked once the clock passes its deadline, and a
+Bet is resolved once
+[`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L125-L133)
+sets its Resolution. Neither goes back.
+
+**Mapping to the implementation.**
+
+| Pattern role | Concrete implementation | Explanation |
+| --- | --- | --- |
+| State | [`PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L22-L41): `reveal(picks)`, `require_bet_creation`, `require_pick`, `require_resolution`, `require_join` | What a Pool does that depends on its deadline. `status` names the phase for the API. |
+| ConcreteState | [`OpenPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L44-L60) | Allows Bets, Picks and Join requests; refuses Resolutions. `reveal` raises [`PicksNotRevealed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L15-L19) without calling `picks`, so hidden Picks are never read. |
+| ConcreteState | [`LockedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L63-L79) | Refuses Bets, Picks and Join requests; allows Resolutions. `reveal` returns `picks()`. |
+| State | [`BetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L82-L87): `require_pick`, `require_resolution` | What a Bet allows depending on its Resolution. |
+| ConcreteState | [`UnresolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L90-L95) | Allows a Pick and a Resolution. |
+| ConcreteState | [`ResolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L98-L103) | Refuses a Pick and a second Resolution. |
+| Context | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L136-L294): `state(now)` | Derives its state from the deadline and the clock. States keep no data, so each phase has [one shared instance](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L106-L109). |
+| Context | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L102-L133): `state` | Derives its state from `resolution`. |
+| Code that uses | The `Pool` actions above; through `reveal`, [`PickService.picks_after_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L67-L69) | Call one method of the state and continue, or stop with its error. |
+
+**Illustration:**
+
+```mermaid
+classDiagram
+    direction LR
+    class Pool {
+        <<Context>>
+        +deadline: datetime
+        +bets: tuple~Bet~
+        +state(now) PoolState
+        +add_bet(payload, by) NewBet
+        +request_join(by, now) Membership
+        +approve(user_id, by) Membership
+        +answer(bet_id, payload, by) Answer
+        +resolve(bet_id, payload, by, pick_ids) Bet
+        +reveal(picks) T
+    }
+    class Bet {
+        <<Context>>
+        +resolution: Resolution
+        +state() BetState
+        +resolve(payload, pick_ids)
+    }
+    class PoolState {
+        <<State>>
+        +status: PoolStatus
+        +reveal(picks) T
+        +require_bet_creation()
+        +require_pick()
+        +require_resolution()
+        +require_join()
+    }
+    class OpenPoolState {
+        <<ConcreteState>>
+    }
+    class LockedPoolState {
+        <<ConcreteState>>
+    }
+    class BetState {
+        <<State>>
+        +require_pick()
+        +require_resolution()
+    }
+    class UnresolvedBetState {
+        <<ConcreteState>>
+    }
+    class ResolvedBetState {
+        <<ConcreteState>>
+    }
+    Pool o--> "*" Bet : bets
+    Pool ..> PoolState : derives from the deadline, then uses
+    Bet ..> BetState : derives from resolution, then uses
+    PoolState <|.. OpenPoolState
+    PoolState <|.. LockedPoolState
+    BetState <|.. UnresolvedBetState
+    BetState <|.. ResolvedBetState
+```
+
+*Figure: State in the `pools` module. `Pool` and `Bet` derive their state on
+every call; their actions only call it.*
+[PlantUML source](diagrams/3/pool-bet-state.puml)
+
+##### Consequences and alternatives
+
+**Advantages.**
+
+- *A new phase leaves the actions unchanged.* It needs a `PoolStatus` value,
+  one `PoolState` subclass and the condition in `Pool.state()` that returns
+  it. `add_bet`, `request_join`, `approve`, `answer`, `resolve` and `reveal`
+  do not change.
+- *One place per phase.* What an open Pool allows, and the error for each
+  refusal, is one class.
+- *The state cannot disagree with the data.* It is derived from the deadline
+  and the Resolution on every call, never stored, so no code moves a Pool to
+  locked at its deadline and no stored phase can go stale.
+
+**Disadvantages.**
+
+- *Indirection.* `Pool.answer` does not show when Picks close. A reader
+  follows `self.state()` into `states.py` and has to know which state applies
+  at that instant.
+- *A new action edits every state.* Join requests added `require_join` to
+  `PoolState` and to both of its states
+  ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)).
+  Phases are cheap to add; actions are not.
+- *The order of the checks stays in the actions.* When a request breaks
+  several rules, the order of the calls decides the error:
+  [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L291-L292)
+  asks the Bet's state before the Pool's, so a resolved Bet is a conflict even
+  before the deadline. The states cannot express that order.
+- *An open Pool reaches callers as an exception.* `reveal` raises
+  `PicksNotRevealed` before the deadline, and each caller catches it for its
+  own answer: the User's own Picks in
+  [`list_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L24-L29),
+  an empty leaderboard in
+  [`get_leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/service.py#L23-L26),
+  a conflict for a Record in
+  [`_scores_by_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/service.py#L54-L59).
+- *More classes than two phases need.* `UnresolvedBetState` allows
+  everything; one `if` on `resolution` would be shorter today.
+
+**Alternatives.**
+
+- *A conditional on the phase in each action*, the code before this pattern:
+  each service compared `pool.status()` and the Bet's winner itself
+  ([`resolve_bet` at `6227ce4`, lines 65–68](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/pools/service.py#L65-L68)).
+  Shortest with two phases, but every new phase edits every action, and each
+  action restates which phases allow it.
+- *A stored state that transitions*, the usual form of the pattern: the
+  Context keeps its current state object, and an event replaces it. Nothing
+  happens at a deadline to trigger the change: it would need a scheduled job,
+  and until the job ran the stored phase would be wrong.
+
 ### 6. Code smells and refactorings
 
 Smells and refactorings use the names in Fowler's *Refactoring* (2nd ed., 2018),
