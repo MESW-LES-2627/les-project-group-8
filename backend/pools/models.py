@@ -99,7 +99,7 @@ class NewBet:
     answer_type: AnswerType = AnswerType.CHOICE
 
 
-@dataclass(frozen=True)
+@dataclass
 class Bet:
     id: str
     pool_id: str
@@ -122,18 +122,18 @@ class Bet:
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
-    def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> "Bet":
-        """Return this Bet resolved by `payload`, or raise ValidationError.
+    def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> None:
+        """Set this Bet's Resolution from `payload`, or raise ValidationError and leave it unresolved.
 
         `pick_ids` returns the ids of the text Picks to judge. Only the text
         strategy calls it, after the payload is checked.
         """
         payload = require_json_object(payload)
         accept_only(payload, "winning_outcome_id", "judgements")
-        return replace(self, resolution=self.answer_strategy.parse_resolution(payload, self, pick_ids))
+        self.resolution = self.answer_strategy.parse_resolution(payload, self, pick_ids)
 
 
-@dataclass(frozen=True)
+@dataclass
 class Pool:
     id: str
     name: str
@@ -278,7 +278,7 @@ class Pool:
         return bet.parse_answer(payload)
 
     def resolve(self, bet_id: str, payload, by: User, pick_ids: Callable[[], set[str]]) -> Bet:
-        """Return the Bet that `by` resolves from `payload`, for the repository to save.
+        """Resolve the Bet that `by` names from `payload` and return it, for the repository to save.
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 404, 403, 409, then 400.
@@ -290,7 +290,8 @@ class Pool:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
         bet.state.require_resolution()
         self.state().require_resolution()
-        return bet.resolve(payload, pick_ids)
+        bet.resolve(payload, pick_ids)
+        return bet
 
 
 def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
