@@ -32,7 +32,7 @@ const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 
 describe('ResolveControl', () => {
 	beforeEach(() => {
-		page.data = { user: decider, pool: { status: 'LOCKED', decider } };
+		page.data = { user: decider, pool: { status: 'CLOSED', decider } };
 		page.form = null;
 		invalidateAll.mockClear();
 	});
@@ -86,7 +86,7 @@ describe('ResolveControl', () => {
 		await expect.element(screen.getByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
 	});
 
-	it('lets the Decider pick the winner of a locked Pool', async () => {
+	it('lets the Decider pick the winner of a closed Pool', async () => {
 		const screen = await render(ResolveControl, { bet });
 		const select = screen.getByRole('combobox', { name: 'Winning outcome' });
 		await expect.element(select).toHaveValue('');
@@ -133,8 +133,8 @@ describe('ResolveControl', () => {
 
 	it.each([
 		{ reason: 'the deadline is in the future', status: 'OPEN', user: decider },
-		{ reason: 'the visitor is signed out', status: 'LOCKED', user: null },
-		{ reason: 'the signed-in User is not the Decider', status: 'LOCKED', user: { id: 'u2', name: 'Bruno' } }
+		{ reason: 'the visitor is signed out', status: 'CLOSED', user: null },
+		{ reason: 'the signed-in User is not the Decider', status: 'CLOSED', user: { id: 'u2', name: 'Bruno' } }
 	])('hides text confirmation when $reason', async ({ status, user }) => {
 		page.data = {
 			user,

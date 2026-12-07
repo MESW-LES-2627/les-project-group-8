@@ -14,7 +14,7 @@
 	);
 </script>
 
-{#if winner && page.data.pool?.status === 'LOCKED' && page.data.user && !page.data.pickLoadError}
+{#if winner && page.data.pool?.status === 'CLOSED' && page.data.user && !page.data.pickLoadError}
 	<section class="mt-5 border-t border-[var(--border)] pt-4" aria-labelledby={`correct-pickers-${bet.id}`}>
 		<h4 id={`correct-pickers-${bet.id}`} class="text-sm font-semibold text-[var(--text)]">
 			Correct pickers — {winner.label}

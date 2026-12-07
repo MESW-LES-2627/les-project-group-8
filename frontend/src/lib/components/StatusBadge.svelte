@@ -10,7 +10,7 @@
 	} = $props();
 
 	const variant = $derived(
-		status === 'LOCKED' ? 'closed' : closingSoon ? 'soon' : 'open'
+		status === 'CLOSED' ? 'closed' : closingSoon ? 'soon' : 'open'
 	);
 
 	const styles = {

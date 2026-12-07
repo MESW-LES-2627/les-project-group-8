@@ -9,7 +9,7 @@
 	let { bet }: { bet: Bet } = $props();
 	let submitting = $state(false);
 	const isDecider = $derived(Boolean(page.data.user && page.data.user.id === page.data.pool?.decider.id));
-	const locked = $derived(page.data.pool?.status === 'LOCKED');
+	const closed = $derived(page.data.pool?.status === 'CLOSED');
 	const form = $derived(page.form?.action === 'resolve' && page.form.betId === bet.id ? page.form : null);
 	const winner = $derived(getWinningOutcome(bet));
 	const isText = $derived(bet.answer_type === 'text');
@@ -24,7 +24,7 @@
 	<p class="mt-5 border-t border-[var(--border)] pt-4 text-sm font-semibold text-[var(--accent)]" role="status">
 		Resolved
 	</p>
-{:else if isDecider && locked && (!isText || !page.data.pickLoadError)}
+{:else if isDecider && closed && (!isText || !page.data.pickLoadError)}
 	<form
 		method="POST"
 		action="?/resolve"

@@ -13,6 +13,8 @@ info:
     two to ten ordered options and radio/dropdown presentation, or text Bets that
     collect free-text answers. Each participant can save or replace one Pick per
     Bet. Once the deadline has passed, signed-in Users who can read the Pool see everyone's Picks.
+    While the Pool is open, its Creator can move the deadline or close picking
+    at once, and a Closed Pool never reopens.
     The Pool's Decider resolves each Bet once by choosing its winning Outcome
     or by classifying all its free-text answers. Published free-text judgements
     are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
@@ -129,7 +131,7 @@ paths:
         - name: status
           in: query
           required: false
-          description: Closed means past the deadline (a LOCKED Pool).
+          description: Closed means past the deadline (a CLOSED Pool).
           schema:
             type: string
             enum:
@@ -279,6 +281,88 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Pool not found."
+
+    patch:
+      summary: Edit a Pool
+      description: >
+        Only the Pool's Creator edits it. Fields left out keep their value. The
+        deadline moves earlier or later to any future time, but only while the
+        Pool is open: a Closed Pool never reopens, because its Picks have been
+        seen (US45, ADR 0009). Later stories add fields to this request.
+      operationId: updatePool
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePoolRequest'
+      responses:
+        '200':
+          description: The Pool with its new values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: An empty body, a field this request doesn't take, or an invalid or past deadline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                pastDeadline:
+                  value:
+                    error: "Field 'deadline' must be in the future."
+                emptyBody:
+                  value:
+                    error: "Send at least one field to change."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          $ref: '#/components/responses/PoolClosed'
+
+  /pools/{pool_id}/close:
+    post:
+      summary: Close picking now
+      description: >
+        The Creator closes the Pool at once: its deadline becomes the server's
+        current time, so the Pool is CLOSED and its Picks are public, as when
+        the deadline passes. No flag records it, and the planned deadline is
+        lost (ADR 0009). The body is empty (US45).
+      operationId: closePicking
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The Pool, now CLOSED, with its deadline set to the moment it closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          $ref: '#/components/responses/PoolClosed'
 
   /pools/{pool_id}/bets:
     post:
@@ -1005,6 +1089,17 @@ components:
             notCreatorMembers:
               value:
                 error: "Only the pool's creator can manage members."
+            notCreatorEdit:
+              value:
+                error: "Only the pool's creator can edit the pool."
+    PoolClosed:
+      description: The Pool is past its deadline, and a Closed Pool never reopens (ADR 0009).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "This pool is closed, and a closed pool never reopens."
     PoolNotFound:
       description: Unknown pool id.
       content:
@@ -1060,12 +1155,27 @@ components:
         deadline:
           type: string
           format: date-time
-          description: ISO-8601 UTC timestamp when the pool locks. Must be in the future.
+          description: ISO-8601 UTC timestamp when the pool closes. Must be in the future.
           example: "2030-06-01T20:00:00Z"
         listed:
           type: boolean
           default: false
           description: Whether the Pool is listed, so anyone can find and read it (US37).
+
+    UpdatePoolRequest:
+      type: object
+      description: >
+        At least one field; fields left out keep their value. Must not contain
+        any other field (400).
+      minProperties: 1
+      properties:
+        deadline:
+          type: string
+          format: date-time
+          description: >
+            ISO-8601 UTC timestamp, earlier or later than the current deadline.
+            Must be in the future, and the Pool must still be open (409).
+          example: "2030-06-08T20:00:00Z"
 
     CreateBetRequest:
       type: object
@@ -1149,10 +1259,12 @@ components:
           example: "2030-06-01T20:00:00Z"
         status:
           type: string
-          description: OPEN strictly before the shared deadline, otherwise LOCKED.
+          description: >
+            OPEN strictly before the shared deadline, otherwise CLOSED. Closing
+            early moves the deadline to that moment (ADR 0009).
           enum:
             - OPEN
-            - LOCKED
+            - CLOSED
           example: "OPEN"
         creator:
           $ref: '#/components/schemas/UserSummary'
@@ -1207,7 +1319,7 @@ components:
           type: string
           enum:
             - OPEN
-            - LOCKED
+            - CLOSED
         creator:
           $ref: '#/components/schemas/UserSummary'
         listed:
@@ -1253,7 +1365,7 @@ components:
           type: string
           enum:
             - OPEN
-            - LOCKED
+            - CLOSED
         creator:
           $ref: '#/components/schemas/UserSummary'
         listed:

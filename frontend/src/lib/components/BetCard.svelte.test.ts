@@ -132,7 +132,7 @@ describe('BetCard', () => {
 			['the saved answer', answer, 'Your answer: Ronaldo'],
 			['that the User did not answer', undefined, 'You did not answer.']
 		] as const)('shows %s once answers are closed, with no option list', async (_, saved, text) => {
-			const screen = await render(BetCard, { ...base, poolStatus: 'LOCKED', bet: textBet, pick: saved });
+			const screen = await render(BetCard, { ...base, poolStatus: 'CLOSED', bet: textBet, pick: saved });
 			await expect.element(screen.getByText('Answers are closed.')).toBeVisible();
 			await expect.element(screen.getByText(text)).toBeVisible();
 			await expect.element(screen.getByRole('textbox')).not.toBeInTheDocument();
@@ -141,7 +141,7 @@ describe('BetCard', () => {
 
 		it.each([
 			['OPEN', 'Log in to save your answer.'],
-			['LOCKED', 'Log in to see your saved answer.']
+			['CLOSED', 'Log in to see your saved answer.']
 		] as const)('asks a visitor to log in while the Pool is %s', async (poolStatus, text) => {
 			const screen = await render(BetCard, { ...base, poolStatus, bet: textBet, loggedIn: false, user: null });
 			await expect.element(screen.getByText(text)).toBeVisible();
@@ -149,22 +149,22 @@ describe('BetCard', () => {
 	});
 
 	describe('once picks are closed', () => {
-		const locked = { ...base, poolStatus: 'LOCKED' as const };
+		const closed = { ...base, poolStatus: 'CLOSED' as const };
 
 		it("shows the User's pick and no form", async () => {
-			const screen = await render(BetCard, { ...locked, pick });
+			const screen = await render(BetCard, { ...closed, pick });
 			await expect.element(screen.getByText('Picks are closed.')).toBeVisible();
 			await expect.element(screen.getByText('Your pick: Benfica')).toBeVisible();
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
 
 		it('says so when the User did not pick', async () => {
-			const screen = await render(BetCard, locked);
+			const screen = await render(BetCard, closed);
 			await expect.element(screen.getByText('You did not pick an option.')).toBeVisible();
 		});
 
 		it('asks a visitor to log in to see their pick', async () => {
-			const screen = await render(BetCard, { ...locked, loggedIn: false, user: null });
+			const screen = await render(BetCard, { ...closed, loggedIn: false, user: null });
 			await expect.element(screen.getByText('Log in to see your saved pick.')).toBeVisible();
 		});
 

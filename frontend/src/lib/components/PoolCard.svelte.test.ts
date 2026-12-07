@@ -23,9 +23,9 @@ describe('PoolCard', () => {
 		await expect.element(screen.getByText('Picks open')).toBeVisible();
 	});
 
-	it('shows a locked Pool with no description and several bets', async () => {
+	it('shows a closed Pool with no description and several bets', async () => {
 		const screen = await render(PoolCard, {
-			pool: { ...pool, description: '', status: 'LOCKED', bet_count: 2 }
+			pool: { ...pool, description: '', status: 'CLOSED', bet_count: 2 }
 		});
 		await expect.element(screen.getByText('Weekend games')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('2 bets')).toBeVisible();
