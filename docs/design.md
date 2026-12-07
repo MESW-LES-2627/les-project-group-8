@@ -123,9 +123,11 @@ points and Statistics.
 - **A Resolution is separate from its Bet**, at most one per Bet, so an
   unresolved Bet simply has none.
 
-**Model and code.** At the graded commit, a Pool was a single question with its
-own deadline, two Outcomes, a decider and a winning Outcome: the Iteration 0
-slice. Since [ADR 0004](adr/0004-pools-contain-bets.md), a Pool contains Bets.
+**Model and code.** In
+[Iteration 0's code](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/backend/pools/models.py#L41-L50),
+a Pool was a single question with its own deadline, two Outcomes, a decider and
+a winning Outcome. Since [ADR 0004](adr/0004-pools-contain-bets.md), a Pool
+contains Bets.
 Where the model shows the vision, the MVP's code at
 [`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72)
 still differs:
