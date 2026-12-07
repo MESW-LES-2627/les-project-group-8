@@ -134,6 +134,88 @@ Rounds, so
 only multiple-choice and open-ended Bets; and no Templates, points or
 Statistics.
 
+## 3. High-level architecture
+
+![PoolWithFriends component diagram](diagrams/components.svg)
+
+[PlantUML source](diagrams/components.puml)
+
+PoolWithFriends has two parts of its own: a SvelteKit frontend, which runs on
+Cloudflare Workers, and a Flask backend, which runs on Render. It uses two
+external systems from Supabase: Supabase Auth for Accounts and sessions, and
+PostgreSQL for the application's tables. The browser talks only to the
+SvelteKit server. The SvelteKit server calls Flask for application data and
+Supabase Auth for the session; only Flask reads and writes the application's
+tables.
+
+**Frontend (SvelteKit).**
+
+- **Web UI**: the Svelte pages and components a person uses. It gets its data
+  from the page server and posts its forms there; no browser script calls Flask
+  or Supabase.
+- **Page server**: each route's load functions and form actions. They read the
+  session the hook set up, call Supabase Auth to sign up, log in and log out,
+  and call Flask through the API client for everything else.
+- **Session hook**
+  ([`hooks.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/hooks.server.ts#L7-L15)):
+  runs before every request. It keeps the session in httpOnly cookies, renews
+  it with Supabase Auth, and checks the access token's signature against
+  Supabase's public signing keys.
+- **API client**
+  ([`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/lib/server/api.ts#L49)):
+  the one caller of Flask's REST API. It sends the access token as a bearer
+  token.
+
+**Backend (Flask).** Each module's routes are part of the REST API under
+`/api`.
+
+- **users**: Users and their names.
+- **pools**: Pools, their Bets and Outcomes, and Memberships, including Join
+  requests.
+- **picks**: Picks, including Former Members' Picks, which the Creator may
+  delete. It reads the Pool through pools before saving or showing a Pick.
+- **resolutions**: the Decider's Resolution of a Bet. It owns no table and works
+  through pools and picks.
+- **scores**: Records and Leaderboards, calculated through pools, picks and
+  users. It owns no table.
+- **shared**: what every module uses: the token verifier and login guard, the
+  Supabase client, the clock and the error handlers.
+
+[`create_app()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/app.py#L42-L58)
+builds each module's service, hands it the services it depends on, and
+registers each module's routes
+([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)).
+
+**External systems.** Supabase Auth holds Accounts and issues access tokens.
+When it creates an Account, a database trigger creates the Account's User.
+PostgreSQL holds the application's tables, and Flask reaches them through
+Supabase's Data API. Supabase Auth is to send its emails through a team Gmail
+account ([ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md)),
+which is not implemented yet, so the diagram leaves it out.
+
+**Why these boundaries.**
+
+- **No token reaches the browser.** The SvelteKit server keeps the session in
+  httpOnly cookies and is the only caller of Flask and Supabase, so page scripts
+  never see a token.
+- **Flask is the only door to the application tables**
+  ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)). Row-level
+  security with no policies refuses every direct request made with Supabase's
+  public key, so nobody can skip Flask's checks; Flask connects with the secret
+  key.
+- **Tokens are checked locally**
+  ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)). Both servers check
+  a token's signature with Supabase's cached public signing keys instead of
+  calling Supabase Auth on every request.
+- **One Flask app, split by business area.** A modular monolith, rather than MVC
+  layers or microservices: see
+  [the decision in the architecture document](architecture.md#1-a-modular-monolith-not-mvc-or-microservices).
+  Modules call each other only through services, and shared depends on no
+  module ([dependency rules](architecture.md#dependency-rules)). The
+  dependencies point towards pools: picks needs pools, resolutions needs pools
+  and picks, scores needs pools, picks and users, and nothing depends on
+  resolutions or scores.
+
 ## Iteration 0
 
 ### 1. Project overview
@@ -149,17 +231,6 @@ and different answer types.
 The technical boundary is a SvelteKit web application, a Flask API and Supabase
 for persistence, with reminders represented as planned functionality.
 
-### 3. High-level architecture
-
-![Iteration 0 component diagram](diagrams/0/components.svg)
-
-[PlantUML source](diagrams/0/components.puml)
-
-The Web UI handles user interaction. SvelteKit server actions and page data form
-the Web Application component, which calls the Flask REST API over HTTP/JSON.
-The API owns application behavior and accesses Supabase's Data API and PostgreSQL.
-The notification component represents planned reminders, not an implemented service.
-
 ## Iteration 1
 
 ### 1. Project overview
@@ -170,15 +241,6 @@ the complete product. The [MVP](iterations/1/i01.d002-mvp.md) narrows the delive
 scope. Pool authoring and participant answers are separate responsibilities in
 the Flask modular monolith. The implemented Pool has a shared deadline, while
 multiple Rounds remain a future change.
-
-### 3. High-level architecture
-
-![Iteration 1 component diagram](diagrams/1/components.svg)
-
-[PlantUML source](diagrams/1/components.puml)
-
-The component diagram is unchanged. The vocabulary change and the proposal below
-fit within the existing components; notifications remain planned.
 
 ### 4. Future change scenarios: coupling, cohesion, and design decisions
 
@@ -247,36 +309,6 @@ The product vision and principal stakeholders remain unchanged. This iteration
 updates the architecture representation to show the existing authentication
 integration and analyzes the introduction of open-ended Bets. See the [Iteration 2 vision](iterations/2/i02.d001-vision.md)
 and [MVP](iterations/2/i02.d002-mvp.md) for the iteration's product context.
-
-### 3. High-level architecture
-
-![Iteration 2 component diagram](diagrams/2/components.svg)
-
-[PlantUML source](diagrams/2/components.puml) · [PNG export](diagrams/2/components.png)
-
-This iteration separates **Supabase Auth** from **Supabase Data API + PostgreSQL**
-and adds the previously omitted authentication dependencies. The SvelteKit
-**server** calls Auth for sign-up, sign-in, session renewal and sign-out. Browser
-scripts do not call Supabase directly. The server manages httpOnly session cookies
-and forwards the access token to Flask for authenticated application requests.
-See [the session hook](../frontend/src/hooks.server.ts) and
-[the API client](../frontend/src/lib/server/api.ts).
-
-Both SvelteKit and Flask verify token signatures using Supabase's public signing
-keys. Flask fetches and caches those keys, then validates tokens locally rather
-than calling Auth for every request, as established by
-[ADR 0001](adr/0001-verify-supabase-tokens-locally.md) and implemented in
-[the token verifier](../backend/shared/auth.py).
-
-Application-table access still goes through Flask under
-[ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md). The frontend's Auth
-integration does not grant it direct access to application data. Within Flask,
-users, pools and picks retain their module boundaries. The scores module derives Records
-and Leaderboards through PoolService and PickService. Notifications remain planned.
-[The architecture document](architecture.md) details these internal interactions.
-
-This is an update to the documentation of existing behavior, not a new
-authentication implementation.
 
 ### 4. Future change scenarios: coupling, cohesion, and design decisions
 
