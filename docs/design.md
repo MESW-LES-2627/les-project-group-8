@@ -37,9 +37,7 @@ Resolutions, and calculates Records and Leaderboards.
 
 The board is a single file,
 [`eventstorming.drawio.svg`](diagrams/eventstorming.drawio.svg): an SVG image
-that also holds its draw.io source. To edit it, open it in
-[draw.io](https://app.diagrams.net) (*File → Open from → Device*) or in VS Code
-with the Draw.io Integration extension, and save it as `.drawio.svg` again.
+that also holds its draw.io source.
 
 It redraws the
 [Iteration 0 board](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png)
@@ -48,8 +46,6 @@ from our EventStorming at the start of the project, in the
 Prediction → Pick, Result → Resolution, score → Record, Participant → Member,
 Participation → Membership, Organizer → Creator or Decider, and invitation →
 Join request ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
-The stickies' colours follow the course's EventStorming slides (Filipe Correia,
-*EventStorming*, MESW Object Oriented Design 2026-27).
 
 **Processes and responsibilities.** Each red contour is a subdomain:
 
@@ -76,10 +72,7 @@ Nobody issues a command before *Round deadline reached*: time triggers it, as
 the clock at its top right shows.
 
 **Boundaries.** Supabase Auth is the one external system on the board: it keeps
-Accounts and logs people in.
-[ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md) has it send
-sign-up and password emails through the team's Gmail account, which the app
-never calls itself, so Gmail stays off the board. No external system supplies
+Accounts and logs people in. No external system supplies
 results: the Decider resolves each Bet by hand. Members get no notifications,
 so no notification system crosses the boundary either.
 
