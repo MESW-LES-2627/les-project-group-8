@@ -579,7 +579,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Partially implemented |
-| 6.4 | Long Method | Pool page `load()` | Extract Method | Not implemented |
+| 6.4 | Long Method | Pool page `load()` | Extract Method | Implemented |
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 
 #### 6.1. Comments — the deadline rule on `list_all_picks`
@@ -793,7 +793,12 @@ clears the session.
 
 ##### Implementation status
 
-Not implemented.
+Implemented. The [Pool page loader](../frontend/src/routes/pools/%5Bid%5D/+page.server.ts)
+delegates Pick loading to `loadPicks()`, uses `clearLocalSession()` for both
+`401` paths, and builds the failure and preview responses through
+`emptyPoolPage()`. The [loader tests](../frontend/src/routes/pools/%5Bid%5D/page.server.test.ts)
+cover the anonymous retry, the preview without follow-up requests, and the
+handling of Picks errors on the full page.
 
 #### 6.5. Feature Envy — scoring knows how a Resolution determines correctness
 
