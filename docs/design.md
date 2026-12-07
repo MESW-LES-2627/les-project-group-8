@@ -566,8 +566,8 @@ duplicate the shared rules.
 
 ### 6. Code smells and refactorings
 
-Smells and refactorings use the names in Fowler's *Refactoring* (2nd ed., 2018),
-as listed in the [Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
+Smell and refactoring names follow the
+[Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
 Evidence for §§6.1–6.3 points to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
 on `staging`. Evidence for §§6.4–6.5 points to commit
@@ -578,7 +578,7 @@ These links keep showing the code as reviewed after it changes.
 | :- | :- | :- | :- | :- |
 | 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
-| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Not implemented |
+| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Partially implemented |
 | 6.4 | Long Method | Pool page `load()` | Extract Method | Not implemented |
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 
@@ -748,36 +748,48 @@ deadline assertion and the malformed-id cases in the US18 tests check.
 
 ##### Implementation status
 
-Not implemented.
+Partially implemented. Pools and Users now share
+[`is_uuid()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/shared/validation.py#L8-L13).
+[`pools/serializers.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/serializers.py#L102-L103)
+and [`picks/routes.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/picks/routes.py#L72-L73)
+still have separate `_utc_iso()` helpers.
 
 #### 6.4. Long Method — loading the Pool page
 
 ##### Location and evidence
 
-The Pool page's `load()` handles a failed Pool request, returns a preview for a
-viewer who cannot read the full Pool, starts loading the Leaderboard, counts
-pending Join requests for the Creator, and loads Picks. It also clears the
-session when the Picks request returns `401` and suppresses `403` for that
-request. These responsibilities are interleaved with construction of the page
-data. [Pool page `load()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L118) · [Long Method](https://refactoring.guru/smells/long-method)
+The Pool page's [`load()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L118-L202)
+is 85 lines long. It handles Pool errors and previews, coordinates three
+additional requests, and builds the page data. The Pool fetch already has a
+helper, [`readPool()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L105-L116).
+The remaining mix of request handling and response construction makes this a
+[Long Method](https://refactoring.guru/smells/long-method).
 
 ##### Design consequences
 
-A change to one request requires following the preview exit, the shared session
-and the error handling for the other requests. For example, moving the
-Leaderboard request above the preview exit would send a request on a page that
-only needs enough information to ask to join. Moving it below an `await` can
-serialize requests that currently run in parallel.
+The shape of the page data is assembled separately for a
+[failed Pool request](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L132-L141),
+a [preview](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L146-L155),
+and a [full Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L192-L200).
+Adding a field that the page always expects takes three edits, and missing
+one branch can produce inconsistent page data. The two places that handle a
+`401`, [the Pool fetch](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L110-L112)
+and [the Picks fetch](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L183-L185),
+both clear cookies and reset `locals.session`. A change to session cleanup
+needs to reach both paths.
 
 ##### Possible refactoring
 
-Use [Extract Method](https://refactoring.guru/extract-method) to separate loading
-Picks and counting pending Join requests. Keep the preview exit and the order
-in which requests start in `load()`. Pass each helper the inputs it needs and
-preserve the existing page data and error behavior. The US37 preview test
-covers what the visitor sees. A focused loader test could also verify that a
-preview starts none of the Picks, Leaderboard or Join requests, and that a
-`401` while loading Picks clears the session. [US37 preview test](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/e2e/visibility.spec.ts#L47)
+Use [Extract Method](https://refactoring.guru/extract-method) to move the Picks
+request and its error handling to `loadPicks()`. Extract the session cleanup
+shared with `readPool()` and the default page data shared by the failure and
+preview branches. Keep the pending Join request count and the order in which
+requests start in `load()`. Preserve the anonymous retry in `readPool()` after
+a `401` and the Picks fetch's handling of `403`. The
+[US37 preview test](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/e2e/visibility.spec.ts#L47)
+covers what the visitor sees. A focused loader test could verify that the
+preview starts none of the three requests and that a `401` on either fetch
+clears the session.
 
 ##### Implementation status
 
@@ -787,11 +799,16 @@ Not implemented.
 
 ##### Location and evidence
 
-`scores._is_correct()` inspects the Resolution type and compares a choice
-answer with the winning Outcome. For free-text Picks, it reads `pick.is_correct`,
-which `PickService._all_picks()` fills from `TextResolution.judgements`.
-The scoring function therefore knows about both Resolution types and relies on
-the Pick service to interpret one of them first. [Scoring function](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/scores/models.py#L39) · [Pick service](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/picks/service.py#L71) · [Feature Envy](https://refactoring.guru/smells/feature-envy)
+[`scores._is_correct()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/scores/models.py#L39-L44)
+inspects the Resolution type and compares a choice answer with the winning
+Outcome. For free-text Picks, it reads `pick.is_correct`, which
+[`PickService._all_picks()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/picks/service.py#L71-L84)
+fills from `TextResolution.judgements`. This is
+[Feature Envy](https://refactoring.guru/smells/feature-envy) because the
+scoring function depends on the Resolution types and on the Pick service's
+interpretation of a free-text Resolution. It is the scoring case of the
+branching outside the Bet described in
+[§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type).
 
 ##### Design consequences
 
@@ -805,12 +822,18 @@ look valid.
 ##### Possible refactoring
 
 Use [Move Method](https://refactoring.guru/move-method) to put the correctness
-decision on `Bet`, delegating to its Resolution. Pass the Pick ID and answer,
-so `pools` does not need to import the `Pick` model. Both scoring and Pick
-annotation can ask the same question. Preserve the existing Pick response,
-the Reveal check, and the difference between `False` and `None`. The US33 tests
-check published judgements and Record totals. The US31 tests cover ordering,
-ties and the empty Leaderboard before the deadline. [US33 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us33_resolve_open_ended.py#L45) · [US31 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us31_leaderboard.py#L26)
+rules in the existing
+[`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L71-L110),
+which already parses answers and Resolutions. `Bet` can expose the operation
+and delegate with the Pick ID, answer and Resolution. The strategy keeps the
+rules that vary by answer type together. Scoring and Pick annotation use the
+same rule, while storage and serialization retain their existing roles.
+Preserve the Pick response and the Reveal check,
+and keep `False` distinct from `None`. The
+[US33 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us33_resolve_open_ended.py#L45)
+check published judgements and Record totals. The
+[US31 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us31_leaderboard.py#L26)
+cover ordering, ties and the empty Leaderboard before the deadline.
 
 ##### Implementation status
 
