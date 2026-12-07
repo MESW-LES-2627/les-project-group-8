@@ -10,6 +10,7 @@
   - He asked for §5.2 in the same direct form as §5.1, with the frontend where the Pool's phase reaches it, and with the next iteration's early closing as a reason for more phases.
   - He chose to inject the clock before writing §5.3, rather than document it as a gap.
   - He chose to remove `frozen` and `replace` only from `Pool` and `Bet`, the Contexts of the patterns, and to keep the plain dataclasses frozen.
+  - In §5.3 he had the implicit repository contracts justified as Python's style, dropped the disadvantage about the request not being injected, and kept the route and guard factories as functions, described as Constructor Injection instead of citing Seemann's partial-application post.
 - **Where it was wrong:**
   - Presented the costs of dropping `frozen` as consequences of mutability. João pointed out that they depend on how the code is written, which holds for all of them except aliasing and hashing.
   - Described the Bet's in-memory switch to resolved as if the resolve request used it. Nothing reads it again in that request, and the page discards the response, reloads the Pool and reads `resolution` itself.
