@@ -1,12 +1,29 @@
 """Small input checks reused by every module's service."""
 
+import uuid
+
 from .errors import ValidationError
+
+
+def is_uuid(value) -> bool:
+    try:
+        uuid.UUID(str(value))
+        return True
+    except ValueError:
+        return False
 
 
 def require_json_object(payload) -> dict:
     if not isinstance(payload, dict):
         raise ValidationError("Request body must be a JSON object.")
     return payload
+
+
+def accept_only(payload: dict, *fields: str) -> None:
+    """Refuse any field the endpoint does not read, so a client never thinks it was used."""
+    for field in payload:
+        if field not in fields:
+            raise ValidationError(f"Field '{field}' is not accepted.")
 
 
 def required_text(payload: dict, field: str, max_length: int) -> str:

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from picks.models import ChoiceAnswer
+from pools.answers import ChoiceAnswer
 
 from tests.acceptance.steps import (
     bearer,
@@ -13,6 +13,7 @@ from tests.acceptance.steps import (
     create_pool,
     expired_token,
     forged_token,
+    join,
     pick_payload,
     sign_in,
     token_for,
@@ -136,7 +137,7 @@ def test_pick_naming_its_user_is_rejected(
     # Then I get a 400 error and no pick is created
     assert response.status_code == 400
     assert response.get_json() == {
-        "error": "Field 'user_id' is not accepted: the participant is the logged-in user."
+        "error": "Field 'user_id' is not accepted."
     }
     assert pick_repo.picks == {}
 
@@ -295,6 +296,7 @@ def test_two_participants_keep_their_own_picks(
         options=["A", "B"],
     )
     first, second = bet["options"]
+    join(client, pool, ana_headers, bruno, bruno_headers)
 
     # When each picks a different outcome
     client.post(

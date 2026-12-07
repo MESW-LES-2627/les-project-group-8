@@ -1,6 +1,7 @@
 """Behavior that depends on a Pool's deadline or a Bet's Resolution."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from enum import Enum
 
 from shared.errors import ConflictError, ValidationError
@@ -11,14 +12,20 @@ class PoolStatus(str, Enum):
     LOCKED = "LOCKED"
 
 
+class PicksNotRevealed(ConflictError):
+    """Every User's Picks were asked for before the Pool's deadline (US16)."""
+
+    def __init__(self) -> None:
+        super().__init__("Picks are hidden until the pool's deadline.")
+
+
 class PoolState(ABC):
     @property
     @abstractmethod
     def status(self) -> PoolStatus: ...
 
-    @property
     @abstractmethod
-    def picks_are_public(self) -> bool: ...
+    def reveal[T](self, picks: Callable[[], T]) -> T: ...
 
     @abstractmethod
     def require_bet_creation(self) -> None: ...
@@ -29,10 +36,16 @@ class PoolState(ABC):
     @abstractmethod
     def require_resolution(self) -> None: ...
 
+    @abstractmethod
+    def require_join(self) -> None:
+        """Join requests and their approval happen only before the deadline (US35)."""
+
 
 class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
-    picks_are_public = False
+
+    def reveal[T](self, picks: Callable[[], T]) -> T:
+        raise PicksNotRevealed()
 
     def require_bet_creation(self) -> None:
         pass
@@ -43,10 +56,15 @@ class OpenPoolState(PoolState):
     def require_resolution(self) -> None:
         raise ValidationError("This bet cannot be resolved before the pool deadline.")
 
+    def require_join(self) -> None:
+        pass
+
 
 class LockedPoolState(PoolState):
     status = PoolStatus.LOCKED
-    picks_are_public = True
+
+    def reveal[T](self, picks: Callable[[], T]) -> T:
+        return picks()
 
     def require_bet_creation(self) -> None:
         raise ValidationError("Bets cannot be added after the pool's deadline.")
@@ -56,6 +74,9 @@ class LockedPoolState(PoolState):
 
     def require_resolution(self) -> None:
         pass
+
+    def require_join(self) -> None:
+        raise ConflictError("Join requests are closed for this pool.")
 
 
 class BetState(ABC):

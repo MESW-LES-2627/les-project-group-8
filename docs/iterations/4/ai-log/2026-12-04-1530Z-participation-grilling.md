@@ -1,0 +1,9 @@
+# Grill participation and Pool visibility (iteration 4, session A)
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), `grill-with-docs` skill (`grilling` + `domain-modeling`).
+- **Outcome:** The [grilling record](../../../assets/iterations/4/grilling-participation.md): rules for joining, leaving, removing and reading Pools, ten stories for epic E8 (Participation), a pagination reminder Task and notes for session B. [`GLOSSARY.md`](../../../../GLOSSARY.md) gains Listed Pool, Approval-only Pool and Closed Pool, and rewrites Member, Join request and Unlisted Pool. [ADR 0008](../../../adr/0008-picks-outlive-membership.md): Picks outlive membership.
+- **Delegated:** The AI read the routes, services, migrations and ADRs for facts, asked eight rounds of questions with recommended answers, edited the glossary as terms settled, and wrote the ADR and the record.
+- **What we decided ourselves, and why:** Alef made approval a separate opt-in setting instead of required for every Pool; hid unlisted Pools from non-Members even with the link, against the AI's "membership controls picking, not reading"; kept removed Members' Picks by default, with a choice for the Creator; added Cancel and Leave, which the AI had cut; asked for regex search behind a toggle, filters by Creator and Member, and a visual AND/OR builder with a text query language, where the AI proposed only OR within a field; and kept the query stories as stretch work.
+- **Where it was wrong:** To fit PostgREST, the AI proposed mirroring Member ids into an array column on `pools`. Alef pointed to the members table and to the open Psycopg issue #31, which lets Flask compile the query to SQL. The AI also claimed Psycopg went against ADR 0003, which is about RLS, not PostgREST (Q53, Q55 in the record).
+- **How we checked:** Code facts cite file paths at commit `35bab49`; #31's scope was read with `gh issue view`.

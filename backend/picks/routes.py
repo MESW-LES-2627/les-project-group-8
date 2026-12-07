@@ -4,10 +4,11 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
+from pools.answers import ChoiceAnswer, TextAnswer
 from shared.auth import LoginGuard
 from users.models import User
 
-from .models import ChoiceAnswer, Pick, TextAnswer
+from .models import FormerMember, Pick
 from .service import PickService
 
 
@@ -26,7 +27,29 @@ def create_picks_blueprint(service: PickService, login_required: LoginGuard) -> 
         pick = service.save_pick(pool_id, bet_id, request.get_json(silent=True), current_user)
         return jsonify(pick_to_json(pick)), 201
 
+    # Removing a Member can delete their Picks, so these live beside the Picks (US38).
+    @blueprint.delete("/pools/<pool_id>/members/<user_id>")
+    @login_required
+    def remove_member(pool_id, user_id, current_user: User):
+        service.remove_member(pool_id, user_id, request.args.get("picks", "keep"), current_user)
+        return "", 204
+
+    @blueprint.get("/pools/<pool_id>/former-members")
+    @login_required
+    def list_former_members(pool_id, current_user: User):
+        return jsonify([_former_member_to_json(item) for item in service.former_members(pool_id, current_user)])
+
+    @blueprint.delete("/pools/<pool_id>/former-members/<user_id>/picks")
+    @login_required
+    def delete_former_member_picks(pool_id, user_id, current_user: User):
+        service.delete_former_member_picks(pool_id, user_id, current_user)
+        return "", 204
+
     return blueprint
+
+
+def _former_member_to_json(item: FormerMember) -> dict:
+    return {"user": {"id": item.user.id, "name": item.user.name}, "picks": item.picks}
 
 
 def pick_to_json(pick: Pick) -> dict:
@@ -39,6 +62,7 @@ def pick_to_json(pick: Pick) -> dict:
         "outcome_id": pick.answer.outcome_id if isinstance(pick.answer, ChoiceAnswer) else None,
         "answer_text": pick.answer.text if isinstance(pick.answer, TextAnswer) else None,
         "created_at": _utc_iso(pick.created_at),
+        "former_member": pick.former_member,
     }
     if pick.is_correct is not None:
         result["is_correct"] = pick.is_correct

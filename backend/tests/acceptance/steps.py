@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from picks.models import ChoiceAnswer
+from pools.answers import ChoiceAnswer
+from pools.models import Membership, MembershipStatus, UserSummary
 from users.models import User
 
 # Throwaway ES256 key pair: the app under test trusts SIGNING_KEY's public half,
@@ -70,10 +71,12 @@ def create_pool(
 
 
 def pool_payload(**overrides) -> dict:
+    """Listed, as every Pool was before US37; its tests ask for unlisted ones."""
     payload = {
         "name": "Champions League Final",
         "description": "Predictions for the final.",
         "deadline": iso(datetime.now(timezone.utc) + timedelta(days=7)),
+        "listed": True,
     }
     payload.update(overrides)
     return payload
@@ -113,7 +116,11 @@ def iso(moment: datetime) -> str:
 
 
 def seed_pick(client, pool_repo, pick_repo, user, pool, headers, *, winner=None, choice=0) -> dict:
-    """Add a Bet as the Pool's creator, store the User's Pick on it, and resolve it if `winner` is set."""
+    """Add a Bet as the Pool's creator, store the User's Pick on it, and resolve it if `winner` is set.
+
+    The User becomes a Member first, as anyone who picks is (US35).
+    """
+    make_member(pool_repo, pool, user)
     bet = create_bet(client, pool["id"], headers)
     pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]))
     if winner is not None:
@@ -140,5 +147,26 @@ def leaderboard(client, pool_repo, pool) -> list:
     return response.get_json()
 
 
-def record(user, wins, losses, rank=1) -> dict:
-    return {"user": {"id": user.id, "name": user.name}, "wins": wins, "losses": losses, "rank": rank}
+def make_member(pool_repo, pool: dict, user) -> None:
+    """Make `user` a Member straight in the fake, skipping the Join request; nothing if they are one."""
+    asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
+    if pool_repo.add_join_request(pool["id"], asked) is not None:
+        pool_repo.approve_join_request(pool["id"], user.id)
+
+
+def record(user, wins, losses, rank=1, former_member=False) -> dict:
+    return {
+        "user": {"id": user.id, "name": user.name},
+        "wins": wins,
+        "losses": losses,
+        "rank": rank,
+        "former_member": former_member,
+    }
+
+
+def join(client, pool: dict, creator_headers: dict, member, member_headers: dict) -> None:
+    """Make `member` a Member of the Pool: they ask to join and its Creator approves (US35)."""
+    asked = client.post(f"/api/pools/{pool['id']}/requests", headers=member_headers)
+    assert asked.status_code == 201, asked.get_json()
+    approved = client.post(f"/api/pools/{pool['id']}/requests/{member.id}/approve", headers=creator_headers)
+    assert approved.status_code == 200, approved.get_json()

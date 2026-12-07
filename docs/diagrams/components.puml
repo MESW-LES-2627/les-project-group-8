@@ -1,0 +1,70 @@
+@startuml components
+' UML component diagram: the running system's components, their interfaces and dependencies.
+!pragma layout smetana
+left to right direction
+skinparam componentStyle uml2
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam nodesep 40
+skinparam ranksep 45
+title PoolWithFriends — Component Diagram
+
+actor "Person\n(browser)" as Person
+
+package "Frontend (SvelteKit)" {
+  component "Web UI\n(Svelte pages and components)" as UI
+  component "Page server\n(load functions, form actions)" as PageServer
+  component "Session hook\n(hooks.server.ts)" as Hook
+  component "API client\n(lib/server/api.ts)" as ApiClient
+}
+
+package "Backend (Flask)" {
+  interface "REST API\n/api, HTTP/JSON" as REST
+  component "users\n(Users)" as Users
+  component "pools\n(Pools, Bets, Outcomes,\nMemberships)" as Pools
+  component "picks\n(Picks)" as Picks
+  component "resolutions\n(Resolutions)" as Resolutions
+  component "scores\n(Records, Leaderboards)" as Scores
+  component "shared, used by every module\n(token verifier, login guard,\nSupabase client, clock, errors)" as Shared
+}
+
+package "Supabase" {
+  interface "Auth API" as AuthAPI
+  interface "Public signing keys\n(JWKS)" as JWKS
+  component "Supabase Auth" as Auth <<external system>>
+  interface "Data API" as DataAPI
+  component "PostgreSQL" as DB <<external system>>
+}
+
+Person --> UI : uses
+UI ..> PageServer : page data,\nform posts
+PageServer ..> Hook : session
+PageServer ..> AuthAPI : sign up, log in,\nlog out
+PageServer ..> ApiClient
+Hook ..> AuthAPI : renew session
+Hook ..> JWKS : check token
+ApiClient ..> REST : bearer token
+
+REST -- Users
+REST -- Pools
+REST -- Picks
+REST -- Resolutions
+REST -- Scores
+Picks ..> Pools
+Resolutions ..> Pools
+Resolutions ..> Picks
+Scores ..> Pools
+Scores ..> Picks
+Scores ..> Users
+Shared ..> JWKS : check token
+Users ..> DataAPI
+Pools ..> DataAPI
+Picks ..> DataAPI
+
+AuthAPI -- Auth
+JWKS -- Auth
+DataAPI -- DB
+Auth ..> DB : new Account:\ntrigger creates its User
+
+@enduml

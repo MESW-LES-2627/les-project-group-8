@@ -9,11 +9,9 @@ Run locally with `flask run`; Gunicorn uses `app:create_app()`.
 
 from flask import Flask, jsonify
 
-from picks.answers import default_answer_validators
 from picks.repository import SupabasePickRepository
 from picks.routes import create_picks_blueprint
 from picks.service import PickService
-from pools.presentation import bet_to_json
 from pools.repository import SupabasePoolRepository
 from pools.routes import create_pools_blueprint
 from pools.service import PoolService
@@ -21,7 +19,8 @@ from resolutions.routes import create_resolutions_blueprint
 from resolutions.service import ResolutionService
 from scores.routes import create_scores_blueprint
 from scores.service import ScoreService
-from shared.auth import TokenVerifier, create_login_guard
+from shared.auth import TokenVerifier, create_login_guard, create_viewer_guard
+from shared.clock import Clock, system_clock
 from shared.db import get_supabase_client
 from shared.errors import register_error_handlers
 from users.repository import SupabaseUserRepository
@@ -29,9 +28,11 @@ from users.routes import create_users_blueprint
 from users.service import UserService
 
 
-def create_app(user_repo=None, pool_repo=None, pick_repo=None, token_verifier=None) -> Flask:
-    """Tests pass in fake repositories and a verifier trusting their own key;
-    otherwise the real Supabase ones are used."""
+def create_app(
+    user_repo=None, pool_repo=None, pick_repo=None, token_verifier=None, clock: Clock | None = None
+) -> Flask:
+    """Tests pass in fake repositories, a verifier trusting their own key and a clock they set;
+    otherwise the real Supabase ones and the system clock are used."""
     app = Flask(__name__)
 
     if user_repo is None or pool_repo is None or pick_repo is None:
@@ -40,25 +41,25 @@ def create_app(user_repo=None, pool_repo=None, pick_repo=None, token_verifier=No
         pool_repo = pool_repo or SupabasePoolRepository(db)
         pick_repo = pick_repo or SupabasePickRepository(db)
     token_verifier = token_verifier or TokenVerifier.from_env()
+    if clock is None:
+        clock = system_clock
 
     user_service = UserService(user_repo)
-    pool_service = PoolService(pool_repo)
-    pick_service = PickService(pick_repo, pools=pool_service, validators=default_answer_validators())
-    resolution_service = ResolutionService(pools=pool_service, picks=pick_service)
+    pool_service = PoolService(pool_repo, clock)
+    pick_service = PickService(pick_repo, pools=pool_service, clock=clock)
+    resolution_service = ResolutionService(pools=pool_service, picks=pick_service, clock=clock)
     score_service = ScoreService(pools=pool_service, picks=pick_service, users=user_service)
     login_required = create_login_guard(token_verifier, user_service.get_user)
+    viewer_optional = create_viewer_guard(token_verifier, user_service.get_user)
 
     @app.get("/api/health")
     def health():
         return jsonify(status="ok")
 
     app.register_blueprint(create_users_blueprint(user_service, login_required), url_prefix="/api")
-    app.register_blueprint(create_pools_blueprint(pool_service, login_required), url_prefix="/api")
+    app.register_blueprint(create_pools_blueprint(pool_service, login_required, viewer_optional, clock), url_prefix="/api")
     app.register_blueprint(create_picks_blueprint(pick_service, login_required), url_prefix="/api")
-    app.register_blueprint(
-        create_resolutions_blueprint(resolution_service, login_required, serialize_bet=bet_to_json),
-        url_prefix="/api",
-    )
-    app.register_blueprint(create_scores_blueprint(score_service), url_prefix="/api")
+    app.register_blueprint(create_resolutions_blueprint(resolution_service, login_required), url_prefix="/api")
+    app.register_blueprint(create_scores_blueprint(score_service, viewer_optional), url_prefix="/api")
     register_error_handlers(app)
     return app

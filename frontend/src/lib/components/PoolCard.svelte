@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { formatDeadline } from '../format';
-	import type { Pool } from '../types';
+	import type { PoolSummary } from '../types';
 	import StatusBadge from './StatusBadge.svelte';
 
-	let { pool }: { pool: Pool } = $props();
+	let { pool }: { pool: PoolSummary } = $props();
 </script>
 
 <article class="border border-black p-5">
@@ -22,7 +22,7 @@
 		Deadline {formatDeadline(pool.deadline)}
 	</p>
 
-	<p class="mt-4 text-sm">{pool.bets.length} {pool.bets.length === 1 ? 'bet' : 'bets'}</p>
+	<p class="mt-4 text-sm">{pool.bet_count} {pool.bet_count === 1 ? 'bet' : 'bets'}</p>
 
 	<p class="mt-3 text-[11px] uppercase tracking-wide text-neutral-500">
 		By {pool.creator.name}

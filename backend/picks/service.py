@@ -1,45 +1,76 @@
 """Business rules for picks."""
 
 from dataclasses import replace
-from typing import Mapping
+import uuid
 
-from pools.models import AnswerType, Pool, TextResolution
+from pools.models import Pool, TextResolution
 from pools.service import PoolService
+from pools.states import PicksNotRevealed
+from shared.clock import Clock
 from shared.errors import NotFoundError, ValidationError
-from shared.validation import require_json_object
+from shared.validation import accept_only, is_uuid, require_json_object
 from users.models import User
 
-from .answers import AnswerValidationStrategy
-from .models import Pick
+from .models import FormerMember, Pick
 
 
 class PickService:
-    def __init__(
-        self,
-        repository,
-        pools: PoolService,
-        validators: Mapping[AnswerType, AnswerValidationStrategy],
-    ):
-        missing = set(AnswerType) - set(validators)
-        if missing:
-            # Fail at startup rather than on the first Pick for that answer type.
-            raise ValueError(f"No answer validator for {sorted(t.value for t in missing)}.")
+    def __init__(self, repository, pools: PoolService, clock: Clock):
         self._repository = repository
         self._pools = pools
-        # One strategy per answer type; see picks/answers.py.
-        self._validators = validators
+        self._clock = clock
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
+        """Every User's Picks after the deadline; before it, only `user`'s own. Members only if unlisted."""
+        pool = self._pools.read_pool(pool_id, user.id)
+        try:
+            picks = self.picks_after_deadline(pool)
+        except PicksNotRevealed:
+            if not pool.bets:
+                return []
+            picks = self._repository.list_user_picks(tuple(bet.id for bet in pool.bets), user.id)
+        return [replace(pick, former_member=pool.is_former_member(pick.user_id)) for pick in picks]
+
+    def remove_member(self, pool_id, user_id, picks: str, creator: User) -> None:
+        """The Creator ends a membership, keeping the User's Picks (ADR 0008) or deleting them (US38)."""
+        if picks not in ("keep", "delete"):
+            raise ValidationError("Query parameter 'picks' must be 'keep' or 'delete'.")
         pool = self._pools.get_pool(pool_id)
+        self._pools.remove_member(pool, str(user_id), creator)
+        if picks == "delete" and pool.bets:
+            self._repository.delete_user_picks(_bet_ids(pool), str(user_id))
+
+    def former_members(self, pool_id, creator: User) -> list[FormerMember]:
+        """The Users with Picks here who are no longer Members, by name, for the Creator (US38)."""
+        pool = self._pools.get_pool(pool_id)
+        pool.require_member_manager(creator)
         if not pool.bets:
             return []
-        bet_ids = tuple(bet.id for bet in pool.bets)
-        if pool.state().picks_are_public:
-            return self.list_all_picks(pool)
-        return self._repository.list_user_picks(bet_ids, user.id)
+        counts: dict[str, FormerMember] = {}
+        for pick in self._repository.list_all_picks(_bet_ids(pool)):
+            if pool.is_former_member(pick.user_id):
+                known = counts.get(pick.user_id)
+                counts[pick.user_id] = FormerMember(pick.user, known.picks + 1 if known else 1)
+        return sorted(counts.values(), key=lambda item: (item.user.name.casefold(), item.user.id))
 
-    def list_all_picks(self, pool: Pool) -> list[Pick]:
-        # Ignores the deadline, so no route may return it while the Pool is open (US16).
+    def delete_former_member_picks(self, pool_id, user_id, creator: User) -> None:
+        """The Creator deletes a former Member's Picks, at any time, even after Resolutions (US38)."""
+        pool = self._pools.get_pool(pool_id)
+        pool.require_member_manager(creator)
+        raw_user_id = str(user_id)
+        deleted = 0
+        if pool.bets and is_uuid(raw_user_id):
+            normalized_user_id = str(uuid.UUID(raw_user_id))
+            if pool.is_former_member(normalized_user_id):
+                deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
+        if not deleted:
+            raise NotFoundError("Former member not found.")
+
+    def picks_after_deadline(self, pool: Pool) -> list[Pick]:
+        """Every User's Picks in `pool`. Raises PicksNotRevealed before its deadline."""
+        return pool.reveal(lambda: self._all_picks(pool), now=self._clock())
+
+    def _all_picks(self, pool: Pool) -> list[Pick]:
         if not pool.bets:
             return []
         picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
@@ -54,35 +85,29 @@ class PickService:
             for pick in picks
         ]
 
-    def validate_judgements(self, bet_id: str, judgements: dict[str, bool]) -> None:
+    def pick_ids_to_judge(self, bet_id: str) -> set[str]:
+        """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
         pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
         # A capped PostgREST response must not make a partial judgement look complete.
-        if total != len(pick_ids) or judgements.keys() != pick_ids:
+        if total != len(pick_ids):
             raise ValidationError("Classify every answer to this bet.")
+        return pick_ids
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
+        # The participant is the logged-in User, so a `user_id` is refused too.
         payload = require_json_object(payload)
-
-        if "user_id" in payload:
-            # The participant is the logged-in User; refuse an id so impersonation is obvious.
-            raise ValidationError(
-                "Field 'user_id' is not accepted: the participant is the logged-in user."
-            )
+        accept_only(payload, "outcome_id", "answer_text")
 
         try:
             pool = self._pools.get_pool(pool_id)
         except NotFoundError:
             raise ValidationError("Field 'pool_id' must be the id of an existing pool.")
 
-        bet = pool.find_bet(str(bet_id))
-        if bet is None:
-            raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
-
-        pool.state().require_pick()
-        bet.state.require_pick()
-
-        validator = self._validators[bet.answer_type]
+        bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = validator.validate(payload, bet)
+        answer = pool.answer(bet_id, payload, by=user, now=self._clock())
+        return self._repository.create_or_replace(bet_id, user.id, answer)
 
-        return self._repository.create_or_replace(bet.id, user.id, answer)
+
+def _bet_ids(pool: Pool) -> tuple[str, ...]:
+    return tuple(bet.id for bet in pool.bets)

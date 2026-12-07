@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { logIn, signUp, waitForHydration } from './account.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
 
 // Fixed names, fixed deadlines, a frozen clock and one zone: two runs of the same code give
 // identical images. run.sh gives each run an empty database, so the fixed emails are free.
@@ -25,9 +25,27 @@ async function pickAs(
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	await signUp(page, account);
-	await page.goto(path);
+	await join(page, path);
 	await pick(page, winner, goals);
 	await answerText(page, SCORER, scorer);
+	await context.close();
+}
+
+/** Logs `account` in, in a browser of its own, and asks to join the Pool at `path` (US35). */
+async function askAs(browser: Browser, account: typeof ANA, path: string): Promise<void> {
+	const context = await browser.newContext();
+	const page = await context.newPage();
+	await page.goto('/login');
+	await logIn(page, account.email);
+	await page.waitForURL('/');
+	await page.goto(path);
+	await waitForHydration(page);
+	// Skipped against the base app, which has no Join requests yet.
+	const ask = page.getByRole('button', { name: 'Request to join' });
+	if (await ask.count()) {
+		await ask.click();
+		await expect(page.getByText('Your request to join is pending.')).toBeVisible();
+	}
 	await context.close();
 }
 
@@ -76,8 +94,17 @@ test('every screen', async ({ page, browser }) => {
 		});
 	}
 
+	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
+	// Skipped against the base app, which has no Members page yet.
+	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
+	if (await manage.count()) {
+		await manage.click();
+		await page.waitForURL(`${open}/members`);
+		await waitForHydration(page);
+		await expect.soft(page).toHaveScreenshot('members.png', { fullPage: true });
+	}
 	await screen(page, closed, 'pool-closed.png');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
 	// Skipped against the base app, which has no combined-record page yet.

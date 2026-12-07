@@ -22,7 +22,7 @@ const bet: Bet = {
 };
 
 function pick(id: string, name: string, outcome_id: string, bet_id = 'b1'): Pick {
-	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '' };
+	return { id, bet_id, user_id: id, user: { id, name }, outcome_id, answer_text: null, created_at: '', former_member: false };
 }
 
 const heading = { name: 'Correct pickers — Porto' };

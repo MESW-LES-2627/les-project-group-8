@@ -1,167 +1,111 @@
-"""Business rules for pools."""
+"""Pool use cases: load from the repository, call the Pool, save what it returns."""
 
-import uuid
-from datetime import datetime, timezone
-
-from shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
-from shared.validation import require_json_object, required_text
+from shared.clock import Clock
+from shared.errors import AuthenticationError, ConflictError, NotFoundError
+from shared.validation import is_uuid
 from users.models import User
 
-from .models import AnswerType, Bet, BetPresentation, NewBet, NewPool, Pool, Resolution, TextResolution, UserSummary
-
-MAX_NAME_LENGTH = 120
-MAX_DESCRIPTION_LENGTH = 500
-MAX_STATEMENT_LENGTH = 500
-MIN_OPTIONS = 2
-MAX_OPTIONS = 10
-MAX_OPTION_LENGTH = 100
+from .listing import PoolListItem, PoolQuery, Scope
+from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, UserSummary, parse_new_pool
 
 
 class PoolService:
-    def __init__(self, repository):
+    def __init__(self, repository, clock: Clock):
         self._repository = repository
+        self._clock = clock
 
-    def list_pools(self) -> list[Pool]:
-        return self._repository.list_pools()
+    def list_pools(self, query: PoolQuery, viewer_id: str | None) -> list[PoolListItem]:
+        """Home's list (US39); it never holds a Pool the viewer may not read."""
+        if query.scope is Scope.MINE and viewer_id is None:
+            raise AuthenticationError()
+        items = self._repository.list_pools(
+            member_id=viewer_id if query.scope is Scope.MINE else None,
+            viewer_id=viewer_id,
+        )
+        now = self._clock()
+        return [item for item in items if query.matches(item.pool, viewer_id, now)]
 
     def get_pool(self, pool_id) -> Pool:
-        pool = self._repository.get_pool(str(pool_id)) if _is_uuid(pool_id) else None
+        pool = self._repository.get_pool(str(pool_id)) if is_uuid(pool_id) else None
         if pool is None:
+            raise NotFoundError("Pool not found.")
+        return pool
+
+    def read_pool(self, pool_id, viewer_id: str | None) -> Pool:
+        """The Pool, for a viewer allowed to read all of it; to anyone else it is unknown (US37)."""
+        pool = self.get_pool(pool_id)
+        if not pool.readable_by(viewer_id):
             raise NotFoundError("Pool not found.")
         return pool
 
     def create_pool(self, payload, creator: User) -> Pool:
         """`creator` is the logged-in User; they also become the decider."""
-        payload = require_json_object(payload)
-        if "creator_id" in payload:
-            # The old way of choosing who creates a pool; refused so clients notice it is gone.
-            raise ValidationError("Field 'creator_id' is not accepted: the creator is the logged-in user.")
-        if "decider_id" in payload:
-            raise ValidationError("Field 'decider_id' is not accepted: the creator is also the decider.")
-        if any(field in payload for field in ("statement", "options", "presentation", "answer_type", "bets")):
-            raise ValidationError("Pools are created empty. Add bets separately.")
-        new_pool = parse_new_pool(payload, creator=UserSummary.of(creator))
+        new_pool = parse_new_pool(payload, creator=UserSummary.of(creator), now=self._clock())
         return self._repository.create_pool(new_pool)
 
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
-        if pool.creator.id != creator.id:
-            raise ForbiddenError("Only the pool's creator can add bets.")
-        pool.state().require_bet_creation()
-        payload = require_json_object(payload)
-        for field in ("pool_id", "deadline", "creator_id", "decider_id", "winning_outcome_id", "resolution"):
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted when adding a bet.")
-        return self._repository.create_bet(pool.id, parse_new_bet(payload))
+        return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
 
-    def require_resolvable_bet(self, pool_id, bet_id, user: User) -> Bet:
+    def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
+        """The User's pending Join request, and whether this call created it.
+
+        Simultaneous submissions can all pass the Pool's check; the database keeps the first, and
+        the others read the Pool again and return that row. A request cancelled in between is made
+        again, once.
+        """
+        for _ in range(2):
+            pool = self.get_pool(pool_id)
+            request = pool.request_join(by=user, now=self._clock())
+            if request is None:
+                return next(item for item in pool.memberships if item.user.id == user.id), False
+            saved = self._repository.add_join_request(pool.id, request)
+            if saved is not None:
+                return saved, True
+        raise ConflictError("Your join request changed while it was being sent. Try again.")
+
+    def cancel_request(self, pool_id, user: User) -> None:
         pool = self.get_pool(pool_id)
-        bet = pool.find_bet(str(bet_id))
-        if bet is None:
-            raise NotFoundError("Bet not found.")
-        if pool.decider.id != user.id:
-            raise ForbiddenError("Only the pool's decider can resolve its bets.")
-        bet.state.require_resolution()
-        pool.state().require_resolution()
+        pool.cancel_request(by=user)
+        self._delete(pool.id, user.id, MembershipStatus.REQUESTED, "Join request not found.")
 
-        return bet
+    def list_requests(self, pool_id, user: User) -> tuple[Membership, ...]:
+        return self.get_pool(pool_id).pending_requests(by=user)
 
-    def publish_resolution(self, bet: Bet, resolution: Resolution) -> Bet:
-        if isinstance(resolution, TextResolution):
-            resolved = self._repository.resolve_text_bet(bet.pool_id, bet.id, resolution.judgements)
+    def approve_request(self, pool_id, user_id, creator: User) -> Membership:
+        pool = self.get_pool(pool_id)
+        approved = pool.approve(str(user_id), by=creator, now=self._clock())
+        saved = self._repository.approve_join_request(pool.id, approved.user.id)
+        if saved is None:
+            raise NotFoundError("Join request not found.")
+        return saved
+
+    def reject_request(self, pool_id, user_id, creator: User) -> None:
+        pool = self.get_pool(pool_id)
+        pool.reject(str(user_id), by=creator)
+        self._delete(pool.id, str(user_id), MembershipStatus.REQUESTED, "Join request not found.")
+
+    def leave(self, pool_id, user: User) -> None:
+        pool = self.get_pool(pool_id)
+        pool.leave(by=user)
+        self._delete(pool.id, user.id, MembershipStatus.MEMBER, "You are not a member of this pool.")
+
+    def remove_member(self, pool: Pool, user_id: str, creator: User) -> None:
+        """End a Member's membership as the Creator; their Picks are the caller's to keep or delete."""
+        pool.remove(user_id, by=creator)
+        self._delete(pool.id, user_id, MembershipStatus.MEMBER, "Member not found.")
+
+    def _delete(self, pool_id: str, user_id: str, status: MembershipStatus, missing: str) -> None:
+        # Another request may have changed the row since the Pool was read.
+        if not self._repository.delete_membership(pool_id, user_id, status):
+            raise NotFoundError(missing)
+
+    def publish_resolution(self, resolved: Bet) -> Bet:
+        """Save a Bet returned by `Pool.resolve`."""
+        if isinstance(resolved.resolution, TextResolution):
+            saved = self._repository.resolve_text_bet(resolved.pool_id, resolved.id, resolved.resolution.judgements)
         else:
-            resolved = self._repository.resolve_bet(bet.pool_id, bet.id, resolution.winning_outcome_id)
-        if resolved is None:
+            saved = self._repository.resolve_bet(resolved.pool_id, resolved.id, resolved.resolution.winning_outcome_id)
+        if saved is None:
             raise ConflictError("This bet is already resolved.")
-        return resolved
-
-
-def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
-    payload = require_json_object(payload)
-    return NewPool(
-        name=required_text(payload, "name", MAX_NAME_LENGTH),
-        description=_description(payload.get("description", "")),
-        deadline=_future_deadline(payload.get("deadline"), now or datetime.now(timezone.utc)),
-        creator=creator,
-        decider=creator,
-    )
-
-
-def parse_new_bet(payload) -> NewBet:
-    payload = require_json_object(payload)
-    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = _answer_type(payload.get("answer_type"))
-    if answer_type == AnswerType.TEXT:
-        for field in ("options", "presentation"):
-            if field in payload:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return NewBet(statement=statement, options=(), answer_type=answer_type)
-    return NewBet(
-        statement=statement,
-        options=_options(payload.get("options")),
-        presentation=_presentation(payload.get("presentation")),
-        answer_type=answer_type,
-    )
-
-
-def _description(raw) -> str:
-    if not isinstance(raw, str):
-        raise ValidationError("Field 'description' must be a string.")
-    description = raw.strip()
-    if len(description) > MAX_DESCRIPTION_LENGTH:
-        raise ValidationError(f"Field 'description' must be at most {MAX_DESCRIPTION_LENGTH} characters.")
-    return description
-
-
-def _options(raw) -> tuple[str, ...]:
-    error = ValidationError(
-        f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
-    )
-    if not isinstance(raw, list) or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS:
-        raise error
-    if not all(isinstance(option, str) and option.strip() for option in raw):
-        raise error
-    options = tuple(option.strip() for option in raw)
-    if any(len(option) > MAX_OPTION_LENGTH for option in options):
-        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
-    if len({option.casefold() for option in options}) != len(options):
-        raise error
-    return options
-
-
-def _answer_type(raw) -> AnswerType:
-    if raw is None:
-        return AnswerType.CHOICE
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
-        raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
-    return AnswerType(raw.lower())
-
-
-def _presentation(raw) -> BetPresentation:
-    if raw is None:
-        return BetPresentation.RADIO
-    if not isinstance(raw, str) or raw.lower() not in {item.value for item in BetPresentation}:
-        raise ValidationError("Field 'presentation' must be 'radio' or 'dropdown'.")
-    return BetPresentation(raw.lower())
-
-
-def _future_deadline(raw, now: datetime) -> datetime:
-    if not isinstance(raw, str):
-        raise ValidationError("Field 'deadline' must be an ISO-8601 string.")
-    try:
-        deadline = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        raise ValidationError("Field 'deadline' is not a valid ISO-8601 timestamp.")
-    if deadline.tzinfo is None:
-        deadline = deadline.replace(tzinfo=timezone.utc)
-    if deadline <= now:
-        raise ValidationError("Field 'deadline' must be in the future.")
-    return deadline.astimezone(timezone.utc)
-
-
-def _is_uuid(value) -> bool:
-    try:
-        uuid.UUID(str(value))
-        return True
-    except ValueError:
-        return False
+        return saved

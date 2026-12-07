@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { getWinningOutcome } from '#lib/pool.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
+	import FormerMemberTag from './FormerMemberTag.svelte';
 
 	let { bet }: { bet: Bet } = $props();
 	const winner = $derived(getWinningOutcome(bet));
@@ -22,7 +23,7 @@
 		{:else}
 			<ul class="mt-3 space-y-2">
 				{#each pickers as pick (pick.id)}
-					<li class="text-sm font-bold">{pick.user.name}</li>
+					<li class="text-sm font-bold">{pick.user.name}{#if pick.former_member}<FormerMemberTag />{/if}</li>
 				{/each}
 			</ul>
 		{/if}

@@ -14,6 +14,7 @@
 		pick,
 		loggedIn,
 		user,
+		member = true,
 		loginHref,
 		form = null
 	}: {
@@ -22,6 +23,8 @@
 		pick?: Pick;
 		loggedIn: boolean;
 		user: UserSummary | null;
+		/** Only Members make Picks (US35); the Pool page offers Request to join. */
+		member?: boolean;
 		loginHref: string;
 		form?: {
 			error?: string;
@@ -57,7 +60,7 @@
 		<p role="status" class="mt-4 text-sm font-bold">{Noun} saved.</p>
 	{/if}
 
-	{#if status === 'OPEN' && loggedIn && user}
+	{#if status === 'OPEN' && loggedIn && user && member}
 		<form
 			method="POST"
 			action="?/pick"
@@ -146,6 +149,8 @@
 			<a href="/no-user" class="mt-3 inline-block text-sm underline">What now?</a>
 		{:else if picked}
 			<p class="mt-3 text-sm wrap-anywhere">Your {noun}: <strong>{picked}</strong></p>
+		{:else if status === 'OPEN' && !member}
+			<p class="mt-3 text-sm text-neutral-600">Join this pool to save your {noun}.</p>
 		{:else}
 			<p class="mt-3 text-sm text-neutral-600">{isText ? 'You did not answer.' : 'You did not pick an option.'}</p>
 		{/if}

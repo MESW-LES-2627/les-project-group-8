@@ -14,6 +14,8 @@ export interface LeaderboardEntry {
 	wins: number;
 	losses: number;
 	rank: number;
+	/** Has Picks here but is no longer a Member; not whether they left or were removed (US38). */
+	former_member: boolean;
 }
 
 export interface RecordPool {
@@ -33,7 +35,12 @@ export interface Outcome {
 	label: string;
 }
 
+/** The viewer's place in a Pool; the Creator is a `member` (ADR 0011). */
+export type MembershipStatus = 'none' | 'requested' | 'member';
+
+/** A Pool the viewer can read. */
 export interface Pool {
+	view: 'full';
 	id: string;
 	name: string;
 	description: string;
@@ -43,6 +50,73 @@ export interface Pool {
 	decider: UserSummary;
 	bets: Bet[];
 	created_at: string;
+	/** Listed Pools are in Explore and anyone can read them; new Pools are unlisted. */
+	listed: boolean;
+	membership: MembershipStatus;
+	/** The Members, the Creator first, then by name (US38). */
+	members: UserSummary[];
+}
+
+/** What a non-Member sees of an unlisted Pool: enough to ask to join it (US37). */
+export interface PoolPreview {
+	view: 'preview';
+	id: string;
+	name: string;
+	description: string;
+	deadline: string;
+	status: PoolStatus;
+	creator: UserSummary;
+	listed: false;
+	membership: 'none' | 'requested';
+}
+
+/** A Pool on home's list, with no Bets (US39). */
+export interface PoolSummary {
+	id: string;
+	name: string;
+	description: string;
+	deadline: string;
+	status: PoolStatus;
+	creator: UserSummary;
+	listed: boolean;
+	membership: MembershipStatus;
+	bet_count: number;
+}
+
+/** Home's list (US39): `mine` is what the User created or joined, `explore` the listed Pools. */
+export type PoolScope = 'mine' | 'explore';
+/** `closed` means past the deadline. */
+export type PoolStatusFilter = 'all' | 'open' | 'closed';
+/** Only with `mine`: `joined` is a Member's Pools they did not create. */
+export type PoolRoleFilter = 'all' | 'created' | 'joined';
+
+export interface PoolQuery {
+	scope: PoolScope;
+	status: PoolStatusFilter;
+	role: PoolRoleFilter;
+}
+
+/** `GET /pools/{id}`: the Pool, or its preview; `view` tells them apart. */
+export type PoolView = Pool | PoolPreview;
+
+/** A pending Join request or a membership, as the join endpoints return it. */
+export interface Membership {
+	pool_id: string;
+	user: UserSummary;
+	status: 'requested' | 'member';
+	created_at: string;
+}
+
+/** A pending Join request, as the Pool's Creator sees it. */
+export interface JoinRequest {
+	user: UserSummary;
+	created_at: string;
+}
+
+/** A User with Picks in a Pool who is no longer its Member, as the Creator sees them (US38). */
+export interface FormerMember {
+	user: UserSummary;
+	picks: number;
 }
 
 export type Resolution = { type: 'choice'; winning_outcome_id: string } | { type: 'text' };
@@ -62,6 +136,8 @@ export interface CreatePoolInput {
 	name: string;
 	description: string;
 	deadline: string;
+	/** Defaults to false: a new Pool is unlisted. */
+	listed?: boolean;
 }
 
 export type CreateBetInput =
@@ -84,4 +160,6 @@ export interface Pick {
 	answer_text: string | null;
 	is_correct?: boolean;
 	created_at: string;
+	/** The Pick's User is no longer a Member of its Pool (US38). */
+	former_member: boolean;
 }

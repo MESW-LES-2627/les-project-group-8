@@ -74,6 +74,11 @@ the US33 backend and frontend. Existing choice winners and free-text Picks are k
 Resolve requests are validated in Flask. A single conditional Bet update saves the
 text judgements and publishes the Resolution together.
 
+The E8 migration (`backend/migrations/20261205140000_memberships.sql`) adds
+`memberships` and `pools.listed` ([ADR 0011](docs/adr/0011-every-join-needs-the-creators-approval.md)).
+It can be applied before the backend that uses them: existing Pools stay listed,
+and every Creator and every User with a Pick becomes a Member.
+
 ## Deploying the frontend
 
 The frontend uses `@sveltejs/adapter-cloudflare`. Log in to Cloudflare once, then

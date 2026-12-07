@@ -18,7 +18,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 ## Project board
 
-Issues are tracked on the current iteration's org project, **Group 8 — Iteration N** (owner `MESW-LES-2627`): the open project with that title and the highest number. Never hardcode its number or ids; the snippets below look them up. Work is two levels deep: an **epic** (label `epic`) is a parent issue whose sub-issues are **user stories** (label `user-story`). Technical work has issue type `Task` and defects issue type `Bug`; both go on the board too, with no story. Stories keep the `user-story` label; never write technical work as an "As a developer…" story. The board's `Status` field has `To do`, `In progress`, `In review`, `Done`. Sub-issues of an issue already on the board are added to it automatically, in `To do`, so epics stay in the project. Its views:
+Issues are tracked on the current iteration's org project, **Group 8 — Iteration N** (owner `MESW-LES-2627`): the open project with that title and the highest number. Never hardcode its number or ids; the snippets below look them up. Work is three levels deep: an **epic** (label `epic`) is a parent issue whose sub-issues are **user stories** (label `user-story`), and from iteration 4 each story's sub-issues are its implementation steps, issues of type `Task` (see **Splitting a story into Tasks**). Other technical work has issue type `Task` and defects issue type `Bug`; both go on the board too, with no story. Stories keep the `user-story` label; never write technical work as an "As a developer…" story. The board's `Status` field has `To do`, `In progress`, `In review`, `Done`. Sub-issues of an issue already on the board are added to it automatically, in `To do`, so epics stay in the project. Its views:
 
 - **Iteration N board**: stories only (`label:user-story`), in swimlanes by `Parent issue`. Each iteration's claim links it as `views/1`, so edit it in place and never recreate it.
 - **Technical work**: Tasks and Bugs (`type:Task,Bug`).
@@ -27,14 +27,14 @@ Issues are tracked on the current iteration's org project, **Group 8 — Iterati
 
 Earlier iterations' boards are closed and kept as a record; never add issues to them.
 
-From iteration 3, every story, Task and Bug gets points in the board's `Estimate` field at iteration planning, before work starts (Fibonacci 1, 2, 3, 5, 8, with reference story US22 #77 = 3; split anything over 8). Report story points and task points (Tasks and Bugs) separately. Cycle time is read from the `Status` history; hours are not logged.
+From iteration 3, every Task and Bug gets points in the board's `Estimate` field at iteration planning, before work starts (Fibonacci 1, 2, 3, 5, 8, with reference story US22 #77 = 3; split anything over 8). In iteration 3 stories carried their own points; from iteration 4 a story has no `Estimate` of its own, and its points are the sum of its Task sub-issues, so nothing is counted twice. Report story points (Tasks under a story) and task points (other Tasks and Bugs) separately. Cycle time is read from the `Status` history; hours are not logged.
 
-GitHub's board automation only reacts to issues **linked** to a PR, and `Closes #N` only links when the PR targets `main`. Our feature PRs target `staging`, so `.github/workflows/link-closing-issues.yml` links each PR to the issues its body closes (`Closes`, `Fixes`, `Resolves #<n>`), and closes them once its commits are in `staging`, stack members included (ADR 0006). `Done` means merged into `staging`, not live on `main`. This needs the `project` scope on `gh` (`gh auth refresh -h github.com -s project`) for the hand moves below. Epics are never moved by hand.
+GitHub's board automation only reacts to issues **linked** to a PR, and `Closes #N` only links when the PR targets `main`. Our feature PRs target `staging`, so `.github/workflows/link-closing-issues.yml` links each PR to the issues its body closes (`Closes`, `Fixes`, `Resolves #<n>`) on every PR event and in an hourly sweep of open PRs, since GitHub sometimes starts no run for an event, and closes them once its commits are in `staging`, stack members included (ADR 0006). `Done` means merged into `staging`, not live on `main`. This needs the `project` scope on `gh` (`gh auth refresh -h github.com -s project`) for the hand moves below. Epics are never moved by hand.
 
 | When | Do |
 | :--- | :--- |
 | A new iteration starts | Create its board, switch on its **Auto-add to project** workflow (Project → Workflows, filtered to this repo; UI only), and close the previous board. |
-| Iteration planning (from iteration 3) | Set `Estimate` on every story, Task and Bug planned for the iteration. |
+| Iteration planning (from iteration 3) | Set `Estimate` on every Task and Bug planned for the iteration (and, in iteration 3 only, on every story). |
 | You start an issue (story, Task or Bug) | Assign it (`gh issue edit <n> --add-assignee @me`) and set it `In progress` before the first commit, so its cycle time is right. |
 | Its PR into `staging` opens | Set the issue `In review` by hand. List it in the PR body as `Closes #<n>` (one keyword per issue); the workflow links it. |
 | The PR merges into `staging` | The workflow closes the issue; `Item closed` moves it to `Done`. Once an epic's last story closes, `.github/workflows/close-epic.yml` closes the epic, whether the story was closed by the workflow or by hand. |
@@ -43,6 +43,17 @@ GitHub's board automation only reacts to issues **linked** to a PR, and `Closes 
 A stack member merged into its parent branch closes its stories when that branch's commits reach `staging`. A PR whose commits never reach `staging` closes nothing.
 
 One time only: stories merged into `staging` before ADR 0006 are closed by the next promotion PR, with one `Closes #<n>` each.
+
+### Splitting a story into Tasks
+
+From iteration 4, a story is never one person's vertical slice. It gets one `Task` sub-issue per layer it touches, so several people can work on it at once:
+
+1. **Contract**: only when the story changes a request or response shape the frontend relies on (including a field Flask doesn't return yet) or the database schema. It holds the iteration's OpenAPI request and response schemas, the matching types in `frontend/src/lib/types.ts`, and the migration. It merges first.
+2. **Backend**: the service and endpoint, with API tests that assert the response shape the OpenAPI documents.
+3. **Frontend**: the UI, coded against `frontend/src/lib/types.ts`, with the API calls faked in its own tests, so it never waits for the backend.
+4. **Acceptance**: the story's e2e acceptance tests and its recording in `frontend/e2e/stories.story.ts`. Its PR body lists both `Closes #<acceptance task>` and `Closes #<story>`, because `close-epic.yml` only closes epics.
+
+Contract blocks Backend and Frontend; Backend and Frontend block Acceptance. Record each edge as a native dependency (see **Blocking** under **Wayfinding operations**). A story that changes no contract has no Contract Task, so its Backend and Frontend Tasks start at once. The story moves to `In progress` when its first Task does.
 
 **Find the board and the issue's item** (adding an issue that is already on the board returns its existing item):
 

@@ -30,7 +30,8 @@ export const actions = {
 		const values = {
 			name: readField(form, 'name').trim(),
 			description: readField(form, 'description').trim(),
-			deadline: readField(form, 'deadline').trim()
+			deadline: readField(form, 'deadline').trim(),
+			listed: form.get('listed') === 'on'
 		};
 		const { errors, input } = validatePool(values);
 		if (!input) {

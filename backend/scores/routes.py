@@ -1,29 +1,36 @@
-"""Public HTTP endpoint for pool leaderboards and combined Records."""
+"""HTTP endpoints for pool leaderboards and combined Records; the token is optional (US37)."""
 
 from flask import Blueprint, jsonify, request
+
+from shared.auth import ViewerGuard
+from users.models import User
 
 from .models import UserRecord
 from .service import ScoreService
 
 
-def create_scores_blueprint(service: ScoreService) -> Blueprint:
+def create_scores_blueprint(service: ScoreService, viewer_optional: ViewerGuard) -> Blueprint:
     blueprint = Blueprint("scores", __name__)
 
     @blueprint.get("/pools/<pool_id>/leaderboard")
-    def get_leaderboard(pool_id):
+    @viewer_optional
+    def get_leaderboard(pool_id, viewer: User | None):
         return jsonify([
             {
-                "user": {"id": entry.user_id, "name": entry.user_name},
-                "wins": entry.wins,
-                "losses": entry.losses,
+                "user": {"id": entry.score.user_id, "name": entry.score.user_name},
+                "wins": entry.score.wins,
+                "losses": entry.score.losses,
                 "rank": entry.rank,
+                "former_member": entry.former_member,
             }
-            for entry in service.get_leaderboard(pool_id)
+            for entry in service.get_leaderboard(pool_id, viewer.id if viewer else None)
         ])
 
     @blueprint.get("/users/<user_id>/record")
-    def get_record(user_id):
-        return jsonify(_record_to_json(service.get_record(user_id, request.args.getlist("pool"))))
+    @viewer_optional
+    def get_record(user_id, viewer: User | None):
+        viewer_id = viewer.id if viewer else None
+        return jsonify(_record_to_json(service.get_record(user_id, request.args.getlist("pool"), viewer_id)))
 
     return blueprint
 

@@ -29,8 +29,6 @@ def test_options_keep_the_authored_order(
 
     # Then all its options are stored and displayed in the authored order
     assert [option["label"] for option in bet["options"]] == options
-    listed = client.get("/api/pools").get_json()[0]
-    assert [option["label"] for option in listed["bets"][0]["options"]] == options
     reloaded = client.get(f"/api/pools/{pool['id']}").get_json()
     assert [option["label"] for option in reloaded["bets"][0]["options"]] == options
 

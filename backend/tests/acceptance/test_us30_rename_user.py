@@ -2,7 +2,7 @@
 
 import pytest
 
-from picks.models import ChoiceAnswer
+from pools.answers import ChoiceAnswer
 
 from tests.acceptance.steps import create_pool, leaderboard, seed_pick, sign_in
 
@@ -114,7 +114,7 @@ def test_only_the_logged_in_user_can_rename_themselves(client, user_repo):
     assert signed_out.get_json() == {"error": "Authentication required."}
     assert another_user.status_code == 400
     assert another_user.get_json() == {
-        "error": "Field 'id' is not accepted: you can only rename yourself."
+        "error": "Field 'id' is not accepted."
     }
     assert user_repo.get(ana.id).name == "Ana"
     assert user_repo.get(bruno.id).name == "Bruno"

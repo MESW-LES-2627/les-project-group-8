@@ -3,24 +3,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from pools.answers import Answer
 from users.models import User
-
-
-@dataclass(frozen=True)
-class ChoiceAnswer:
-    """An answer to a multiple-choice Bet: one of its Outcomes."""
-
-    outcome_id: str
-
-
-@dataclass(frozen=True)
-class TextAnswer:
-    """An answer to an open-ended Bet: trimmed, non-empty free text."""
-
-    text: str
-
-
-Answer = ChoiceAnswer | TextAnswer
 
 
 @dataclass(frozen=True)
@@ -34,3 +18,12 @@ class Pick:
     created_at: datetime
     user: User
     is_correct: bool | None = None
+    former_member: bool = False
+
+
+@dataclass(frozen=True)
+class FormerMember:
+    """A User with Picks in a Pool who is no longer its Member (US38)."""
+
+    user: User
+    picks: int

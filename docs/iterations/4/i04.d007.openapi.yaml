@@ -1,0 +1,1563 @@
+openapi: 3.0.3
+info:
+  title: Friendly Pool App API
+  description: >
+    Iteration 4 API contract. Creating a pool requires a logged-in User, who
+    becomes its creator, decider and first Member. A Pool is listed or unlisted
+    (unlisted by default): anyone can read a listed Pool, but only Members can
+    read an unlisted one, and anyone else gets a preview with enough to ask to
+    join. Every User joins through a Join request that the Pool's Creator
+    approves or rejects (ADR 0011); only Members make Picks. Users are not created
+    through the API: each Account gets its User when it signs up. Pools are
+    created empty with one shared deadline. Their creator adds choice Bets with
+    two to ten ordered options and radio/dropdown presentation, or text Bets that
+    collect free-text answers. Each participant can save or replace one Pick per
+    Bet. Once the deadline has passed, signed-in Users who can read the Pool see everyone's Picks.
+    The Pool's Decider resolves each Bet once by choosing its winning Outcome
+    or by classifying all its free-text answers. Published free-text judgements
+    are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
+    Records: wins and losses over its resolved Bets. A User's combined Record
+    sums that User's wins and losses over the Pools a caller selects. Rounds are
+    outside this contract.
+  version: 0.7.0
+
+servers:
+  - url: http://127.0.0.1:5001/api
+    description: Local Flask development server
+  - url: https://les-backend-staging.onrender.com/api
+    description: Staging server on Render
+  - url: https://les-backend-ocd4.onrender.com/api
+    description: Production server on Render
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Confirms that Flask responds. Does not query Supabase or verify database readiness.
+      operationId: healthCheck
+      security:
+        - {}
+      responses:
+        '200':
+          description: Service is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /me:
+    get:
+      summary: Who am I
+      description: The logged-in User the access token belongs to.
+      operationId: getMe
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The current User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+
+    patch:
+      summary: Rename myself
+      description: >
+        Renames only the logged-in User. An id or user_id in the body is refused;
+        the token decides whose name changes.
+      operationId: renameMe
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameMeRequest'
+      responses:
+        '200':
+          description: The renamed User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+        '400':
+          description: Empty or too long name after trimming, or an identity field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+
+  /pools:
+    get:
+      summary: List the Pools on home
+      description: >
+        Home's list (US39), newest first. Explore, the default, holds the listed
+        Pools (US37); the access token is optional and an Account without a User
+        is treated as logged out. Mine holds the Pools the logged-in User
+        created or is a Member of, listed or not, and needs a logged-in User
+        (401 without a token, 403 when the Account has no User). Items carry no
+        Bets, only how many there are.
+      operationId: listPools
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - explore
+              - mine
+            default: explore
+        - name: status
+          in: query
+          required: false
+          description: Closed means past the deadline (a LOCKED Pool).
+          schema:
+            type: string
+            enum:
+              - all
+              - open
+              - closed
+            default: all
+        - name: role
+          in: query
+          required: false
+          description: >
+            Only with scope mine. Created holds the Pools the User created;
+            joined, the ones they are a Member of but did not create.
+          schema:
+            type: string
+            enum:
+              - all
+              - created
+              - joined
+            default: all
+      responses:
+        '200':
+          description: The matching Pools.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PoolSummary'
+        '400':
+          description: A query parameter has a value it doesn't take, or role comes without scope mine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                badScope:
+                  value:
+                    error: "Query parameter 'scope' must be 'mine' or 'explore'."
+                badStatus:
+                  value:
+                    error: "Query parameter 'status' must be 'open', 'closed' or 'all'."
+                badRole:
+                  value:
+                    error: "Query parameter 'role' must be 'all', 'created' or 'joined'."
+                roleWithoutMine:
+                  value:
+                    error: "Query parameter 'role' needs scope 'mine'."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '500':
+          description: Server or database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      summary: Create a new pool
+      description: >
+        Creates an empty Pool with a name, optional description and future shared
+        deadline. The logged-in User becomes its creator and decider. Creator,
+        decider and Bet fields must not be supplied in the body.
+      operationId: createPool
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePoolRequest'
+      responses:
+        '201':
+          description: Pool created and saved to the database.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+        '400':
+          description: Validation error (e.g., identity or Bet fields, missing name, invalid description or past deadline).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                creatorNamed:
+                  value:
+                    error: "Field 'creator_id' is not accepted: the creator is the logged-in user."
+                embeddedBet:
+                  value:
+                    error: "Pools are created empty. Add bets separately."
+                pastDeadline:
+                  value:
+                    error: "Field 'deadline' must be in the future."
+                emptyFields:
+                  value:
+                    error: "Field 'name' cannot be empty."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '500':
+          description: Server or database error.
+          content:
+            application/json:
+
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pools/{pool_id}:
+    get:
+      summary: Get one pool
+      description: >
+        Returns Pool metadata, its deadline-derived status, the viewer's
+        membership and its Bets with options in authored order. A viewer who
+        can't read the Pool (a non-Member of an unlisted Pool, logged out
+        included) gets a PoolPreview instead; `view` tells the two apart (US37).
+        The access token is optional: without one the viewer is not a Member.
+      operationId: getPool
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The pool, or its preview.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Pool'
+                  - $ref: '#/components/schemas/PoolPreview'
+                discriminator:
+                  propertyName: view
+                  mapping:
+                    full: '#/components/schemas/Pool'
+                    preview: '#/components/schemas/PoolPreview'
+        '404':
+          description: Unknown pool id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool not found."
+
+  /pools/{pool_id}/bets:
+    post:
+      summary: Add a Bet to a Pool
+      description: Only the authenticated Pool creator may add Bets, strictly before the Pool deadline.
+      operationId: createBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBetRequest'
+      responses:
+        '201':
+          description: Bet created with its ordered options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bet'
+        '400':
+          description: Invalid statement, options, presentation or body; forbidden Pool/winner fields; or a closed Pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "A bet must have between 2 and 10 unique, non-empty options."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: The Account has no User or the User is not the Pool's creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Only the pool's creator can add bets."
+        '404':
+          description: Unknown Pool id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool not found."
+
+  /pools/{pool_id}/picks:
+    get:
+      summary: List the Picks in a Pool
+      description: >
+        Strictly before the deadline, returns only the logged-in User's Picks
+        (US16). From the deadline on, returns every User's Picks for the Bets in
+        this Pool (US15), which is also how a client finds who picked a Bet's
+        winning Outcome (US23). The array is empty for an empty Pool or no Picks.
+        A User who can't read the Pool gets 404, as for an unknown Pool (US37).
+      operationId: listPicks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The visible Picks for this Pool.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - picks
+                properties:
+                  picks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pick'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '404':
+          description: Unknown pool id, or an unlisted Pool the User is not a Member of.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool not found."
+
+  /pools/{pool_id}/bets/{bet_id}/picks:
+    post:
+      summary: Save or replace the logged-in User's pick
+      description: >
+        Saves one option of this Bet for the logged-in User. A later Pick replaces
+        this User's previous Pick for the same Bet. The Bet must belong to the Pool,
+        the Pool deadline must be future and the Bet must have no winner. Only
+        Members of the Pool make Picks (US35).
+      operationId: savePick
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/BetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavePickRequest'
+      responses:
+        '201':
+          description: Pick saved or replaced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pick'
+        '400':
+          description: >
+            Invalid Pool, Bet or option; a blank or over-long text answer; the wrong
+            answer field for the Bet's answer type, or both fields; a user_id in
+            the body; unrelated Bet/option references; a closed Pool or Bet; or a
+            body that is not a JSON object. The saved Pick is left unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                userNamed:
+                  value:
+                    error: "Field 'user_id' is not accepted: the participant is the logged-in user."
+                unknownOutcome:
+                  value:
+                    error: "Field 'outcome_id' must be one of the bet's options."
+                blankText:
+                  value:
+                    error: "Field 'answer_text' cannot be empty."
+                closedPool:
+                  value:
+                    error: "Picks are closed for this pool."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: The Account has no User, or the User is not a Member of the Pool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                noUser:
+                  value:
+                    error: "No user exists for this account."
+                notMember:
+                  value:
+                    error: "Only members of this pool can make picks."
+
+  /pools/{pool_id}/bets/{bet_id}/resolve:
+    post:
+      summary: Resolve a Bet
+      description: >
+        Only the Pool's decider may resolve, only once the Pool deadline has
+        passed (at or after it), and only once per Bet. For choice Bets the winner
+        must be one of this Bet's Outcomes. For text Bets the request must
+        classify every submitted Pick. An empty Bet takes an empty judgement map.
+      operationId: resolveBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/BetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveBetRequest'
+      responses:
+        '200':
+          description: The resolved Bet with its Resolution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bet'
+        '400':
+          description: >
+            The body is invalid for this Bet, the deadline is still in the
+            future, or the submitted text judgements do not cover exactly
+            this Bet's Picks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notAnOption:
+                  value:
+                    error: "Field 'winning_outcome_id' must be one of the bet's options."
+                tooEarly:
+                  value:
+                    error: "This bet cannot be resolved before the pool deadline."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: The logged-in User is not the Pool's decider (US18), or the Account has no User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Only the pool's decider can resolve its bets."
+        '404':
+          description: Unknown pool or bet id, or a Bet that is not in this Pool (US18).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bet not found."
+        '409':
+          description: The Bet already has a Resolution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This bet is already resolved."
+
+  /pools/{pool_id}/leaderboard:
+    get:
+      summary: Get a pool's Leaderboard
+      description: >
+        One Record per User with a Pick in this Pool. Each correct Pick adds one
+        win and each incorrect Pick adds one loss. Only resolved Bets count.
+        Ordered by most wins, then fewest
+        losses; Users with equal wins and losses share a rank (1, 2, 2, 4).
+        Empty while the Pool is OPEN, so nobody sees who has picked before the
+        deadline. Readable by whoever can read the Pool, like getPool (US22,
+        US24, US31); anyone else gets 404, as for an unknown Pool (US37).
+      operationId: getLeaderboard
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The Leaderboard; empty while the Pool is OPEN or has no Picks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaderboardEntry'
+        '404':
+          description: Unknown pool id, or an unlisted Pool the viewer is not a Member of.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool not found."
+
+  /pools/{pool_id}/requests:
+    get:
+      summary: List a Pool's pending Join requests
+      description: Only the Pool's Creator sees them, oldest first (US35).
+      operationId: listJoinRequests
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The pending Join requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JoinRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+
+    post:
+      summary: Ask to join a Pool
+      description: >
+        Creates the logged-in User's pending Join request, strictly before the
+        deadline. Asking again while a request is pending returns it unchanged.
+        The body is empty: the requester is the logged-in User (US35).
+      operationId: requestToJoin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '201':
+          description: Join request created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '200':
+          description: A Join request was already pending; it is returned unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: The User is already a Member, or the Pool is past its deadline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                alreadyMember:
+                  value:
+                    error: "You are already a member of this pool."
+                closedPool:
+                  value:
+                    error: "Join requests are closed for this pool."
+
+  /pools/{pool_id}/requests/me:
+    delete:
+      summary: Cancel my Join request
+      description: Deletes the logged-in User's pending Join request, at any time (US35).
+      operationId: cancelJoinRequest
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '204':
+          description: Join request deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '404':
+          $ref: '#/components/responses/JoinRequestNotFound'
+
+  /pools/{pool_id}/requests/{user_id}:
+    delete:
+      summary: Reject a Join request
+      description: >
+        The Creator deletes a pending Join request, at any time. Nothing is kept,
+        so its User can ask again (US35).
+      operationId: rejectJoinRequest
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Join request rejected and deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/JoinRequestNotFound'
+
+  /pools/{pool_id}/requests/{user_id}/approve:
+    post:
+      summary: Approve a Join request
+      description: >
+        The Creator makes the requesting User a Member, strictly before the
+        deadline. Past it, pending requests are kept but can't be approved (US35).
+      operationId: approveJoinRequest
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The User is now a Member.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/JoinRequestNotFound'
+        '409':
+          description: The Pool is past its deadline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Join requests are closed for this pool."
+
+  /pools/{pool_id}/members/me:
+    delete:
+      summary: Leave a Pool
+      description: >
+        Ends the logged-in User's membership, at any time. Their Picks stay and
+        still count (ADR 0008). The Creator can't leave (US35).
+      operationId: leavePool
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '204':
+          description: The User is no longer a Member.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/NoUserForAccount'
+        '404':
+          description: Unknown pool id, or the User is not a Member of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "You are not a member of this pool."
+        '409':
+          description: The User is the Pool's Creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "The creator can't leave their pool."
+
+  /pools/{pool_id}/members/{user_id}:
+    delete:
+      summary: Remove a Member
+      description: >
+        The Creator ends another User's membership, at any time. By default
+        their Picks stay, still count and can no longer change (ADR 0008); with
+        `picks=delete` they are deleted too. The Creator can't be removed. The
+        removed User can ask to join again (US38).
+      operationId: removeMember
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/UserId'
+        - name: picks
+          in: query
+          required: false
+          description: Keep the Member's Picks (the default) or delete them.
+          schema:
+            type: string
+            enum:
+              - keep
+              - delete
+            default: keep
+      responses:
+        '204':
+          description: The User is no longer a Member.
+        '400':
+          description: "`picks` is neither `keep` nor `delete`."
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Query parameter 'picks' must be 'keep' or 'delete'."
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown pool id, or the User is not a Member of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Member not found."
+        '409':
+          description: The User is the Pool's Creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "The creator can't be removed from their pool."
+
+  /pools/{pool_id}/former-members:
+    get:
+      summary: List the former Members with Picks
+      description: >
+        The Users with at least one Pick in the Pool who are no longer Members,
+        because they left or were removed, ordered by name, with how many Picks
+        each has. Only the Creator may list them (US38).
+      operationId: listFormerMembers
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The former Members with Picks; empty when there are none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FormerMember'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+
+  /pools/{pool_id}/former-members/{user_id}/picks:
+    delete:
+      summary: Delete a former Member's Picks
+      description: >
+        The Creator deletes every Pick a former Member has in the Pool, at any
+        time, even after Resolutions; Leaderboards and Records count without
+        them from then on (US38).
+      operationId: deleteFormerMemberPicks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: The Picks are deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          description: Unknown pool id, or the User is a Member or has no Picks in it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Former member not found."
+
+  /users/{user_id}/record:
+    get:
+      summary: Get a User's combined Record over selected Pools
+      description: >
+        The User's wins and losses over the resolved Bets they picked on in the
+        selected Pools. Each correct Pick adds one win and each incorrect Pick
+        adds one loss. Unresolved Bets and Bets the User did not answer are not
+        counted. Each selected Pool counts once, even if the same id is sent
+        twice. Every Pool must exist and be past its deadline; an unknown Pool
+        or one still OPEN is rejected with an explanation and no Record. Public,
+        like getLeaderboard (US32), except that an unlisted Pool the viewer is
+        not a Member of counts as unknown, even when the viewer is that User (US37).
+      operationId: getUserRecord
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - name: pool
+          in: query
+          required: true
+          description: A Pool id to include. Repeat the parameter for several Pools.
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            items:
+              type: string
+              format: uuid
+          example:
+            - "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      responses:
+        '200':
+          description: The selected Pools and the User's combined Record over them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRecord'
+        '400':
+          description: No Pool was selected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Select at least one pool."
+        '404':
+          description: Unknown User id, or an unknown Pool id in the selection (including an unlisted Pool the viewer is not a Member of).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                unknownUser:
+                  value:
+                    error: "User not found."
+                unknownPool:
+                  value:
+                    error: "Pool not found."
+        '409':
+          description: A selected Pool is still OPEN, so its Record is not viewable yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Pool 'Champions League Final' is still open; its Record is not available before its deadline."
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The logged-in Account's Supabase access token (ES256, audience "authenticated").
+
+  parameters:
+    PoolId:
+      name: pool_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    BetId:
+      name: bet_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    AuthenticationRequired:
+      description: Missing, malformed, expired, wrong-audience or forged access token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "Authentication required."
+    NoUserForAccount:
+      description: Valid access token, but its Account has no User.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "No user exists for this account."
+    CreatorOnly:
+      description: The Account has no User, or the User is not the Pool's Creator.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            noUser:
+              value:
+                error: "No user exists for this account."
+            notCreator:
+              value:
+                error: "Only the pool's creator can manage join requests."
+            notCreatorMembers:
+              value:
+                error: "Only the pool's creator can manage members."
+    PoolNotFound:
+      description: Unknown pool id.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "Pool not found."
+    JoinRequestNotFound:
+      description: Unknown pool id, or no pending Join request for that User.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "Join request not found."
+
+  schemas:
+    RenameMeRequest:
+      type: object
+      description: Must not contain id or user_id (400); only the logged-in User can be renamed.
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Display name, trimmed before saving.
+          example: "Ana"
+
+    CreatePoolRequest:
+      type: object
+      description: >
+        Must not contain creator_id, decider_id, statement, options, presentation
+        or bets (400). Pool creation is separate from adding Bets.
+      required:
+        - name
+        - deadline
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Title of the pool.
+          example: "Champions League Final"
+        description:
+          type: string
+          maxLength: 500
+          default: ''
+          description: Optional description, trimmed before saving.
+          example: "Predictions for the final."
+        deadline:
+          type: string
+          format: date-time
+          description: ISO-8601 UTC timestamp when the pool locks. Must be in the future.
+          example: "2030-06-01T20:00:00Z"
+        listed:
+          type: boolean
+          default: false
+          description: Whether the Pool is listed, so anyone can find and read it (US37).
+
+    CreateBetRequest:
+      type: object
+      description: >
+        Must not contain pool_id, deadline, creator_id, decider_id or winning_outcome_id (400).
+        A choice Bet requires options; a text Bet must not contain options or presentation (400).
+      required:
+        - statement
+      properties:
+        answer_type:
+          type: string
+          enum:
+            - choice
+            - text
+          default: choice
+          description: What kind of answer participants give. Text Bets have no options.
+        statement:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: "Real Madrid wins in 90 minutes."
+        options:
+          type: array
+          description: >
+            Required for choice Bets. Two to ten non-empty labels in authored order,
+            distinct after trimming and case folding.
+          minItems: 2
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          example:
+            - "Yes, they win"
+            - "No, draw or loss"
+            - "Match cancelled"
+        presentation:
+          type: string
+          enum:
+            - radio
+            - dropdown
+          default: radio
+          description: How the options are presented to participants. A dropdown starts with no answer selected.
+
+    Pool:
+      type: object
+      description: A Pool the viewer can read.
+      required:
+        - view
+        - id
+        - name
+        - description
+        - deadline
+        - status
+        - creator
+        - decider
+        - bets
+        - created_at
+        - listed
+        - membership
+        - members
+      properties:
+        view:
+          type: string
+          enum:
+            - full
+        id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        name:
+          type: string
+          example: "Champions League Final"
+        description:
+          type: string
+          example: "Predictions for the final."
+        deadline:
+          type: string
+          format: date-time
+          example: "2030-06-01T20:00:00Z"
+        status:
+          type: string
+          description: OPEN strictly before the shared deadline, otherwise LOCKED.
+          enum:
+            - OPEN
+            - LOCKED
+          example: "OPEN"
+        creator:
+          $ref: '#/components/schemas/UserSummary'
+        decider:
+          $ref: '#/components/schemas/UserSummary'
+        bets:
+          type: array
+          description: Empty when created; Bets are listed in creation order.
+          items:
+            $ref: '#/components/schemas/Bet'
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp.
+          example: "2026-10-19T20:00:00Z"
+        listed:
+          type: boolean
+          description: Whether anyone can find and read the Pool (US37).
+        membership:
+          $ref: '#/components/schemas/MembershipStatus'
+        members:
+          type: array
+          description: The Pool's Members, its Creator first, then by name (US38).
+          items:
+            $ref: '#/components/schemas/UserSummary'
+
+    PoolSummary:
+      type: object
+      description: A Pool on home's list (US39), with no Bets.
+      required:
+        - id
+        - name
+        - description
+        - deadline
+        - status
+        - creator
+        - listed
+        - membership
+        - bet_count
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - OPEN
+            - LOCKED
+        creator:
+          $ref: '#/components/schemas/UserSummary'
+        listed:
+          type: boolean
+        membership:
+          $ref: '#/components/schemas/MembershipStatus'
+        bet_count:
+          type: integer
+          minimum: 0
+          example: 3
+
+    PoolPreview:
+      type: object
+      description: >
+        What a viewer who can't read an unlisted Pool sees: enough to ask to join
+        it (US37). Its Bets, Picks and Leaderboard are left out.
+      required:
+        - view
+        - id
+        - name
+        - description
+        - deadline
+        - status
+        - creator
+        - listed
+        - membership
+      properties:
+        view:
+          type: string
+          enum:
+            - preview
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - OPEN
+            - LOCKED
+        creator:
+          $ref: '#/components/schemas/UserSummary'
+        listed:
+          type: boolean
+          enum:
+            - false
+        membership:
+          type: string
+          description: none, or requested while the viewer's Join request is pending.
+          enum:
+            - none
+            - requested
+
+    MembershipStatus:
+      type: string
+      description: >
+        The viewer's place in the Pool: none (logged out included), requested
+        while their Join request is pending, or member. The Creator is a member.
+      enum:
+        - none
+        - requested
+        - member
+
+    Membership:
+      type: object
+      description: A User's pending Join request or membership in one Pool.
+      required:
+        - pool_id
+        - user
+        - status
+        - created_at
+      properties:
+        pool_id:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        status:
+          type: string
+          enum:
+            - requested
+            - member
+        created_at:
+          type: string
+          format: date-time
+          description: When the Join request was made.
+
+    JoinRequest:
+      type: object
+      description: A pending Join request, as its Pool's Creator sees it.
+      required:
+        - user
+        - created_at
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-05T10:00:00Z"
+
+    Bet:
+      type: object
+      required:
+        - id
+        - pool_id
+        - statement
+        - answer_type
+        - presentation
+        - options
+        - winning_outcome_id
+        - resolution
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        pool_id:
+          type: string
+          format: uuid
+        statement:
+          type: string
+          example: "Real Madrid wins in 90 minutes."
+        answer_type:
+          type: string
+          enum:
+            - choice
+            - text
+        presentation:
+          type: string
+          description: Only meaningful for choice Bets; text Bets report the default.
+          enum:
+            - radio
+            - dropdown
+        options:
+          type: array
+          description: Two to ten Outcomes for choice Bets; empty for text Bets.
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/Outcome'
+        winning_outcome_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Compatibility field for existing clients. Null until a choice winner is selected.
+          example: null
+        resolution:
+          oneOf:
+            - type: object
+              nullable: true
+              enum: [null]
+            - type: object
+              required: [type, winning_outcome_id]
+              properties:
+                type:
+                  type: string
+                  enum: [choice]
+                winning_outcome_id:
+                  type: string
+                  format: uuid
+            - type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [text]
+          description: Null until the Bet is resolved.
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp.
+          example: "2026-10-19T20:00:00Z"
+
+    Outcome:
+      type: object
+      required:
+        - id
+        - label
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "11111111-2222-3333-4444-555555555551"
+        label:
+          type: string
+          example: "Yes, they win"
+
+    SavePickRequest:
+      type: object
+      description: >
+        Must not contain user_id (400): the participant is the logged-in User.
+        Send outcome_id for a choice Bet or answer_text for a text Bet, never both.
+      properties:
+        outcome_id:
+          type: string
+          format: uuid
+          description: Exactly one option id that belongs to this Bet (choice Bets).
+          example: "11111111-2222-3333-4444-555555555551"
+        answer_text:
+          type: string
+          description: >
+            Free-text answer (text Bets), stored as plain text after trimming.
+            1 to 500 Unicode code points after trimming.
+          example: "Ana"
+
+    ResolveBetRequest:
+      oneOf:
+        - type: object
+          required:
+            - winning_outcome_id
+          properties:
+            winning_outcome_id:
+              type: string
+              format: uuid
+              description: One option id belonging to this choice Bet.
+              example: "11111111-2222-3333-4444-555555555551"
+        - type: object
+          required:
+            - judgements
+          properties:
+            judgements:
+              type: object
+              description: Map each Pick ID on this text Bet to true for correct or false for incorrect. Use an empty object when nobody answered.
+              additionalProperties:
+                type: boolean
+              example:
+                "99999999-8888-7777-6666-555555555555": true
+
+    LeaderboardEntry:
+      type: object
+      description: One User's Record in one Pool, with their rank.
+      required:
+        - user
+        - wins
+        - losses
+        - rank
+        - former_member
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        former_member:
+          type: boolean
+          description: >
+            The User has Picks here but is no longer a Member; it doesn't say
+            whether they left or were removed (US38).
+        wins:
+          type: integer
+          minimum: 0
+          example: 3
+        losses:
+          type: integer
+          minimum: 0
+          example: 1
+        rank:
+          type: integer
+          minimum: 1
+          example: 1
+
+    RecordPool:
+      type: object
+      description: A Pool the caller selected for a combined Record.
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        name:
+          type: string
+          example: "Pool A"
+
+    UserRecord:
+      type: object
+      description: A User's wins and losses over the resolved Bets in the selected Pools.
+      required:
+        - user
+        - pools
+        - wins
+        - losses
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        pools:
+          type: array
+          description: Each selected Pool once, in request order.
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/RecordPool'
+        wins:
+          type: integer
+          minimum: 0
+          example: 3
+        losses:
+          type: integer
+          minimum: 0
+          example: 3
+
+    Pick:
+      type: object
+      required:
+        - id
+        - bet_id
+        - user_id
+        - user
+        - outcome_id
+        - answer_text
+        - created_at
+        - former_member
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "99999999-8888-7777-6666-555555555555"
+        bet_id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        user_id:
+          type: string
+          format: uuid
+          example: "00000000-0000-0000-0000-000000000001"
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        outcome_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set for choice Bets, null for text Bets.
+          example: "11111111-2222-3333-4444-555555555551"
+        answer_text:
+          type: string
+          nullable: true
+          description: Set for text Bets, null for choice Bets.
+          example: null
+        is_correct:
+          type: boolean
+          description: Present after a free-text Pick has been judged and published.
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-03T20:00:00Z"
+        former_member:
+          type: boolean
+          description: The Pick's User is no longer a Member of its Pool (US38).
+
+    FormerMember:
+      type: object
+      description: A User with Picks in a Pool who is no longer its Member (US38).
+      required:
+        - user
+        - picks
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        picks:
+          type: integer
+          minimum: 1
+          description: How many Picks the User has in the Pool.
+
+    UserSummary:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The User's id, which is also its Account's id.
+          example: "3f2b8c1e-4d5a-4e6f-9a7b-8c9d0e1f2a3b"
+        name:
+          type: string
+          example: "Ana"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: "A bet must have between 2 and 10 unique, non-empty options."
