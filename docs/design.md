@@ -2,6 +2,87 @@
 
 [Iteration 0](#iteration-0) · [Iteration 1](#iteration-1) · [Iteration 2](#iteration-2) · [Iteration 3](#iteration-3)
 
+## 2. Domain discovery and modeling
+
+### 2.1. EventStorming results
+
+![PoolWithFriends EventStorming board](diagrams/eventstorming.drawio.svg)
+
+The board is a single file,
+[`eventstorming.drawio.svg`](diagrams/eventstorming.drawio.svg): an SVG image
+that also holds its draw.io source. To edit it, open it in
+[draw.io](https://app.diagrams.net) (*File → Open from → Device*) or in VS Code
+with the Draw.io Integration extension, and save it as `.drawio.svg` again.
+
+It redraws the board from our EventStorming at the start of the project,
+[as graded in Iteration 0](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png),
+in the [glossary](../GLOSSARY.md)'s current terms: Question → Bet,
+Prediction → Pick, Result → Resolution, score → Record, Participant → Member,
+Participation → Membership, Organizer → Creator or Decider, and invitation →
+Join request ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
+Colours follow the course's EventStorming slides (Filipe Correia,
+*EventStorming*, MESW Object Oriented Design 2026-27). The legend marks with an
+asterisk what the slides don't use: red subdomain contours instead of grey ones,
+a red hotspot, a clock on the event that time triggers, and System as the actor
+of a command a policy issues.
+
+**Processes and responsibilities.** Each red contour is a subdomain:
+
+- **Accounts:** a User creates an Account in Supabase Auth.
+- **Pool setup:** a User creates a Pool, or creates one from a Template whose
+  Rounds, Bets and Outcomes it copies. The Creator adds Rounds and can delete
+  the Pool.
+- **Participation:** a User requests to join a Pool. The Creator approves the
+  Join request, and can later remove the Member.
+- **Bets:** the Creator adds Bets to a Round, sets each Bet's type and maximum
+  points, and defines its Outcomes.
+- **Picks:** once a Bet has Outcomes, a Member makes a Pick and can change it.
+- **Resolution and scoring:** the Decider resolves each Bet and can correct the
+  Resolution. Records, the Leaderboard and the statistics follow from it.
+
+**Business rules.** The lilac policies are rules the system applies by itself:
+
+- Whenever a Join request is approved, add its User as a Member.
+- Whenever a Round's deadline is reached, lock its Picks.
+- Whenever a Bet is resolved or its Resolution corrected, calculate the Records.
+- Whenever Records are calculated, update the Leaderboard and the statistics.
+
+Nobody issues a command before *Round deadline reached*: time triggers it, as
+the clock at its top right shows.
+
+**Boundaries.** Supabase Auth is the one external system on the board: it keeps
+Accounts and logs people in.
+[ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md) has it send
+sign-up and password emails through the team's Gmail account, which the app
+never calls itself, so Gmail stays off the board. No external system supplies
+results: the Decider resolves each Bet by hand.
+
+**Open questions.** Notifications are a hotspot: Iteration 0 planned reminders,
+but nothing decides yet how they would reach Members, by email or push.
+
+**Outside the MVP.** The [vision](iterations/3/i03.d001-vision.md) leaves
+Templates, multiple Rounds and richer statistics for future work. In the MVP a
+Pick counts as a win or a loss rather than points, and a Bet is resolved at most
+once, so maximum points and correcting a Resolution are outside it too. The
+board keeps them because they came out of the workshop.
+
+**From the board to the domain model.** The aggregates became the main classes
+of the [domain model](diagrams/1/DomainModel.png), and the flows between them
+its associations:
+
+- *Round added* comes before *Bet added to Round*, so a Pool owns its Rounds and
+  each Round owns its Bets.
+- A Template owns predefined Rounds. A new Pool copies them, Bets and Outcomes
+  included, and can then change without changing the Template.
+- *Configure Bet type and maximum points* became Bet's subclasses per answer
+  type and its `maximumPoints`.
+- The deadline policy became the Round's `pickDeadline` and `acceptsPicks(at)`.
+- Membership is the model's Participation, one per User and Pool, which owns the
+  User's Picks.
+- Resolution is the model's Result, whose correction triggers recalculating the
+  scores. The Leaderboard is calculated from Picks, and Statistics compare Picks
+  with Results, as the last two policies say.
+
 ## Iteration 0
 
 ### 1. Project overview
@@ -18,30 +99,6 @@ The technical boundary is a SvelteKit web application, a Flask API and Supabase
 for persistence, with reminders represented as planned functionality.
 
 ### 2. Domain discovery and modeling
-
-#### 2.1. EventStorming results
-
-![Iteration 0 EventStorming board](diagrams/0/Prediction-Pools-EventStorming-aligned.drawio.png)
-
-[Open the full-resolution board](diagrams/0/Prediction-Pools-EventStorming-aligned.drawio.png)
-
-The board follows account creation, Pool authoring, invitations and participation,
-answer submission, deadlines and result recording through to calculated scores.
-Commands such as creating a Pool or submitting an answer lead to domain events.
-User, Organizer, Participant and System labels identify who initiates them.
-Aggregate labels group responsibilities around Pool, Template, Participation,
-Question, Prediction and Result.
-
-The important discoveries are:
-
-- Competition authoring and participation have different responsibilities. A
-  participant's answer belongs to a particular question within the competition.
-- A Template supplies copied structure, allowing a new Pool to evolve independently.
-- Rounds group questions under a deadline. Reaching that deadline initiates locking
-  answers, separating prediction time from result recording.
-- Recording or correcting a result feeds score calculation and updates to
-  leaderboards and statistics. These follow-on policies explain why reporting
-  depends on answers and results rather than owning them.
 
 #### 2.2. Domain model
 
