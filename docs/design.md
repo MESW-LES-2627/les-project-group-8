@@ -1146,10 +1146,12 @@ clears the session.
 
 ##### Implementation status
 
-Implemented. The [Pool page loader](../frontend/src/routes/pools/%5Bid%5D/+page.server.ts)
+Implemented in
+[`fc3cc97`](https://github.com/MESW-LES-2627/les-project-group-8/commit/fc3cc97773e7eadde65245ed453498eed95a64b5).
+The [Pool page loader](https://github.com/MESW-LES-2627/les-project-group-8/blob/fc3cc97773e7eadde65245ed453498eed95a64b5/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L104-L203)
 delegates Pick loading to `loadPicks()`, uses `clearLocalSession()` for both
 `401` paths, and builds the failure and preview responses through
-`emptyPoolPage()`. The [loader tests](../frontend/src/routes/pools/%5Bid%5D/page.server.test.ts)
+`emptyPoolPage()`. The [loader tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/fc3cc97773e7eadde65245ed453498eed95a64b5/frontend/src/routes/pools/%5Bid%5D/page.server.test.ts)
 cover the anonymous retry, the preview without follow-up requests, and the
 handling of Picks errors on the full page.
 
@@ -1162,9 +1164,8 @@ inspects the Resolution type and compares a choice answer with the winning
 Outcome. For free-text Picks, it reads `pick.is_correct`, which
 [`PickService._all_picks()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/picks/service.py#L71-L84)
 fills from `TextResolution.judgements`. This is
-[Feature Envy](https://refactoring.guru/smells/feature-envy) because the
-scoring function depends on the Resolution types and on the Pick service's
-interpretation of a free-text Resolution. It is the scoring case of the
+[Feature Envy](https://refactoring.guru/smells/feature-envy): the function
+reads only the data of the Pick and the Resolution. It is the scoring case of the
 branching outside the Bet described in
 [§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type).
 
