@@ -101,6 +101,11 @@ function readAnswer(form: FormData): { answer?: PickAnswer; outcomeId: string; a
 	return { answer: { outcome_id: outcomeId }, outcomeId, answerText: '' };
 }
 
+function clearLocalSession(locals: App.Locals, cookies: Cookies): void {
+	clearSessionCookies(cookies);
+	locals.session = null;
+}
+
 /** The Pool with the viewer's membership; a token Flask refuses reads it logged out. */
 async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): Promise<PoolView> {
 	if (locals.session) {
@@ -108,11 +113,40 @@ async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): P
 			return await getPool(poolId, locals.session.access_token);
 		} catch (err) {
 			if (!(err instanceof ApiError && err.status === 401)) throw err;
-			clearSessionCookies(cookies);
-			locals.session = null;
+			clearLocalSession(locals, cookies);
 		}
 	}
 	return getPool(poolId);
+}
+
+async function loadPicks(poolId: string, locals: App.Locals, cookies: Cookies) {
+	let picks: Pick[] = [];
+	let pickLoadError: string | null = null;
+	if (locals.session) {
+		try {
+			picks = await listPicks(poolId, locals.session.access_token);
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				clearLocalSession(locals, cookies);
+			} else if (!(err instanceof ApiError && err.status === 403)) {
+				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
+			}
+		}
+	}
+	return { picks, pickLoadError };
+}
+
+function emptyPoolPage(pool: PoolView | null, loadError: string | null = null) {
+	return {
+		pool,
+		picks: [] as Pick[],
+		pickLoadError: null,
+		leaderboard: [] as LeaderboardEntry[],
+		leaderboardLoadError: null,
+		pendingRequests: 0,
+		created: false,
+		loadError
+	};
 }
 
 export async function load({
@@ -129,30 +163,12 @@ export async function load({
 		if (err instanceof ApiError && err.status === 404) {
 			throw error(404, 'Pool not found');
 		}
-		return {
-			pool: null,
-			picks: [] as Pick[],
-			pickLoadError: null,
-			leaderboard: [] as LeaderboardEntry[],
-			leaderboardLoadError: null,
-			pendingRequests: 0,
-			created: false,
-			loadError: err instanceof Error ? err.message : 'Could not load the pool.'
-		};
+		return emptyPoolPage(null, err instanceof Error ? err.message : 'Could not load the pool.');
 	}
 
 	// A non-Member of an unlisted Pool sees only its preview: no Bets, Picks or Leaderboard (US37).
 	if (pool.view === 'preview') {
-		return {
-			pool,
-			picks: [] as Pick[],
-			pickLoadError: null,
-			leaderboard: [] as LeaderboardEntry[],
-			leaderboardLoadError: null,
-			pendingRequests: 0,
-			loadError: null,
-			created: false
-		};
+		return emptyPoolPage(pool);
 	}
 
 	// Not awaited yet, so it loads in parallel with the Picks and pending requests below.
@@ -174,25 +190,11 @@ export async function load({
 				)
 			: Promise.resolve(0);
 
-	let picks: Pick[] = [];
-	let pickLoadError: string | null = null;
-	if (locals.session) {
-		try {
-			picks = await listPicks(pool.id, locals.session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				clearSessionCookies(cookies);
-				locals.session = null;
-			} else if (!(err instanceof ApiError && err.status === 403)) {
-				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
-			}
-		}
-	}
+	const picksData = await loadPicks(pool.id, locals, cookies);
 
 	return {
 		pool,
-		picks,
-		pickLoadError,
+		...picksData,
 		pendingRequests: await pendingRequestsRequest,
 		...(await leaderboardRequest),
 		loadError: null,
