@@ -62,8 +62,8 @@ once, so maximum points and correcting a Resolution are outside it too. The
 board keeps them because they came out of the workshop.
 
 **From the board to the domain model.** The aggregates became the main classes
-of the [domain model](diagrams/1/DomainModel.png), and the flows between them
-its associations:
+of the [domain model](#22-domain-model), and the flows between them its
+associations:
 
 - *Round added* comes before *Bet added to Round*, so a Pool owns its Rounds and
   each Round owns its Bets.
@@ -72,11 +72,72 @@ its associations:
 - *Configure Bet type and maximum points* became Bet's subclasses per answer
   type and its `maximumPoints`.
 - The deadline policy became the Round's `pickDeadline` and `acceptsPicks(at)`.
-- Membership is the model's Participation, one per User and Pool, which owns the
-  User's Picks.
-- Resolution is the model's Result, whose correction triggers recalculating the
-  scores. The Leaderboard is calculated from Picks, and Statistics compare Picks
-  with Results, as the last two policies say.
+- Membership became a class of its own, one per User and Pool.
+- Correcting a Resolution triggers recalculating the scores, and Records,
+  Leaderboards and Statistics are calculated from Picks and Resolutions, as the
+  last two policies say.
+
+### 2.2. Domain model
+
+![PoolWithFriends domain model](diagrams/domain-model.svg)
+
+[PlantUML source](diagrams/domain-model.puml)
+
+The model describes the product of the [vision](iterations/3/i03.d001-vision.md)
+in the [glossary](../GLOSSARY.md)'s terms. Like the board, it keeps what is
+outside the MVP: Templates, multiple Rounds, numerical and list-selection Bets,
+points and Statistics.
+
+**Main concepts.**
+
+- A **User** logs in with an **Account** and creates **Pools**. A Pool holds
+  **Rounds**, and each Round holds **Bets**. A new Pool can copy a
+  **Template**'s Rounds.
+- A **Membership** joins a User to a Pool, one per pair. While `REQUESTED` it is
+  a pending Join request; once the Creator approves it, the User is a Member
+  ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
+- **Bet** is abstract: each answer type validates its own answers. A
+  multiple-choice Bet has 2–10 ordered **Outcomes**; an open-ended Bet takes a
+  written answer.
+- A **Pick** is one User's answer to one Bet. A **Resolution** settles the Bet:
+  its winning Outcome, or, for an open-ended Bet, whether each Pick is correct.
+- **Records**, **Leaderboards** and **Statistics** are calculated from Picks and
+  Resolutions. A Record counts a User's wins and losses.
+
+**Modeling choices.**
+
+- **Creator and decider are separate associations.** Only a Pool's decider
+  resolves its Bets. Today the decider is always the creator, as in the code,
+  which
+  [sets the decider to the creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L305).
+  A third-party decider is outside the MVP
+  ([Iteration 0 MVP](iterations/0/i00.d002-mvp.md)), but the role stays in the
+  model.
+- **A Pick belongs to a User and a Bet, not to the Membership.** A Pick stays,
+  and still counts, after its User leaves or is removed
+  ([ADR 0008](adr/0008-picks-outlive-membership.md)).
+- **The deadline belongs to the Round.** `acceptsPicks(at)` compares a time with
+  it, so the deadline policy needs no stored lock;
+  [§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) derives the
+  Pool's phase the same way.
+- **A Resolution is separate from its Bet**, at most one per Bet, so an
+  unresolved Bet simply has none.
+
+**Model and code.** At the graded commit, a Pool was a single question with its
+own deadline, two Outcomes, a decider and a winning Outcome: the Iteration 0
+slice. Since [ADR 0004](adr/0004-pools-contain-bets.md), a Pool contains Bets.
+Where the model shows the vision, the MVP's code at
+[`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72)
+still differs:
+
+| Concept | Model | Code |
+| :- | :- | :- |
+| Deadline | `Round.pickDeadline` | [`Pool.deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L141): the Pool's one Round |
+| Answer options | `Outcome`s of a `MultipleChoiceBet` | [`Bet.options`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L107), 2–10 Outcomes |
+| Answer types | Four `Bet` subclasses | [Choice and text](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L30-L34) only |
+| Decider | `Pool` → `User`, as decider | [`Pool.decider`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L143), always the creator |
+| Winning result | `Resolution` | [`Bet.resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L111): a [winning Outcome](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L55-L58) or [a judgement per Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L62-L65) |
+| Rounds, Templates, points, Statistics | In the model | Not in the code |
 
 ## Iteration 0
 
@@ -92,26 +153,6 @@ The design explores both one-off and recurring competitions, reusable Templates
 and different answer types.
 The technical boundary is a SvelteKit web application, a Flask API and Supabase
 for persistence, with reminders represented as planned functionality.
-
-### 2. Domain discovery and modeling
-
-#### 2.2. Domain model
-
-![Iteration 0 domain model](diagrams/0/DomainModel.png)
-
-[PlantUML source](diagrams/0/DomainModel.puml)
-
-The conceptual model describes Pools, Rounds, Questions, Outcomes and Predictions,
-together with Participation, Templates, Results, Leaderboards and Statistics.
-Participation connects a User to a Pool, with one participation per User and Pool
-and at most one Prediction per participation and Question. Organizer and
-participant are roles, so the organizer can also participate.
-
-A Round belongs to a Pool or a Template, never both. Template-based creation
-copies its structure into the Pool. Question specializations distinguish answer
-formats. The relationships to Outcomes allow selection-based answers, while
-numerical and text values support the other formats. Results and Predictions
-feed derived rankings and statistics.
 
 ### 3. High-level architecture
 
@@ -134,19 +175,6 @@ the complete product. The [MVP](iterations/1/i01.d002-mvp.md) narrows the delive
 scope. Pool authoring and participant answers are separate responsibilities in
 the Flask modular monolith. The implemented Pool has a shared deadline, while
 multiple Rounds remain a future change.
-
-### 2. Domain discovery and modeling
-
-#### 2.1. Domain model
-
-![Iteration 1 domain model](diagrams/1/DomainModel.png)
-
-[PlantUML source](diagrams/1/DomainModel.puml)
-
-Question becomes **Bet**, and Prediction becomes **Pick**, including related
-operations and labels. Outcome remains a possible answer to a Bet. A Pick records
-a participant's answer. The structure and relationships remain unchanged,
-including Participation, Round ownership and the answer-format specializations.
 
 ### 3. High-level architecture
 
@@ -225,18 +253,6 @@ updates the architecture representation to show the existing authentication
 integration and analyzes the introduction of open-ended Bets. See the [Iteration 2 vision](iterations/2/i02.d001-vision.md)
 and [MVP](iterations/2/i02.d002-mvp.md) for the iteration's product context.
 
-### 2. Domain discovery and modeling
-
-#### 2.1. Domain model
-
-![Iteration 2 domain model, unchanged from Iteration 1](diagrams/1/DomainModel.png)
-
-[PlantUML source reused from Iteration 1](diagrams/1/DomainModel.puml)
-
-The vision has not shifted, so Iteration 2 reuses the same domain diagram.
-Its concepts, associations and broader scope remain as explained in Iteration 1.
-Authentication integration changes the component view, not this conceptual model.
-
 ### 3. High-level architecture
 
 ![Iteration 2 component diagram](diagrams/2/components.svg)
@@ -277,7 +293,7 @@ authentication implementation.
 
 An organizer running a football prediction Pool may want to ask “Who will
 score first?” without listing every possible player. [US28](iterations/2/i02.d003-user-stories.md#us28-create-and-answer-an-open-ended-bet--later)
-describes this feature, and the [vision domain model](diagrams/1/DomainModel.puml)
+describes this feature, and the [vision domain model](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/docs/diagrams/1/DomainModel.puml)
 already includes `OpenEndedBet`. This scenario uses the current shared Pool
 deadline and can be implemented independently of the Rounds proposal.
 
