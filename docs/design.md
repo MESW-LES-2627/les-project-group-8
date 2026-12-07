@@ -1,6 +1,33 @@
 # Design Report — PoolWithFriends
 
-[Iteration 0](#iteration-0) · [Iteration 1](#iteration-1) · [Iteration 2](#iteration-2) · [Iteration 3](#iteration-3)
+[1. Project overview](#1-project-overview) · [2. Domain discovery and modeling](#2-domain-discovery-and-modeling) · [3. High-level architecture](#3-high-level-architecture) · [4. Future change scenarios](#4-future-change-scenarios-coupling-cohesion-and-design-decisions) · [5. Design patterns](#5-design-patterns) · [6. Code smells and refactorings](#6-code-smells-and-refactorings)
+
+## 1. Project overview
+
+PoolWithFriends is a web application where groups of friends compete, without
+money, on who predicts best the events they follow together, such as football
+matches, film awards or reality TV. It replaces the forms, spreadsheets and
+hand-made scores an organiser uses today. The
+[vision](iterations/3/i03.d001-vision.md) describes the product, and the
+[MVP](iterations/3/i03.d002-mvp.md) the scope we deliver.
+
+**Users.** A Pool's **Creator** sets it up, approves who joins and, as its
+**Decider**, resolves its Bets. **Members** make Picks and compare their
+Records on the Leaderboard. The terms follow the [glossary](../GLOSSARY.md).
+
+**What the system does.** It stores Pools and their Bets, manages Memberships
+and Join requests, accepts Picks until the Pool's deadline, records
+Resolutions, and calculates Records and Leaderboards.
+
+**What shapes the design.**
+
+- **No money.** There are no stakes, odds or prizes, so there are no payments to
+  integrate.
+- **Fair results.** Members can't see each other's Picks until the deadline, and
+  can't change their own after it.
+- **External services.** Supabase provides Accounts (Supabase Auth) and the
+  database (PostgreSQL). The frontend runs on Cloudflare Workers and the backend
+  on Render ([§3](#3-high-level-architecture)).
 
 ## 2. Domain discovery and modeling
 
@@ -216,39 +243,13 @@ which is not implemented yet, so the diagram leaves it out.
   and picks, scores needs pools, picks and users, and nothing depends on
   resolutions or scores.
 
-## Iteration 0
+## 4. Future change scenarios: coupling, cohesion, and design decisions
 
-### 1. Project overview
-
-PoolWithFriends helps groups of friends run prediction competitions around any
-event without money. Organizers define the competition and record results.
-Participants submit answers and compare their performance. The system brings
-setup, participation, deadlines and results together instead of requiring the
-group to coordinate them manually. See the [Iteration 0 vision](iterations/0/i00.d001-vision.md).
-
-The design explores both one-off and recurring competitions, reusable Templates
-and different answer types.
-The technical boundary is a SvelteKit web application, a Flask API and Supabase
-for persistence, with reminders represented as planned functionality.
-
-## Iteration 1
-
-### 1. Project overview
-
-The product remains a zero-money prediction application for friends and
-organizers. The [Iteration 1 vision](iterations/1/i01.d001-vision.md) describes
-the complete product. The [MVP](iterations/1/i01.d002-mvp.md) narrows the delivery
-scope. Pool authoring and participant answers are separate responsibilities in
-the Flask modular monolith. The implemented Pool has a shared deadline, while
-multiple Rounds remain a future change.
-
-### 4. Future change scenarios: coupling, cohesion, and design decisions
-
-#### 4.1. Scenario 1 — Multiple Rounds and the interaction between Pools and Picks
+### 4.1. Scenario 1 — Multiple Rounds and the interaction between Pools and Picks (Iteration 1)
 
 **First documented:** 2026-11-08. (commit 207e0cb)
 
-##### Change scenario and design context
+#### Change scenario and design context
 
 The application has two related domain areas: **managing competitions** and **recording participants' Picks**. Pool management defines a Pool, its Bets, their possible Outcomes and the deadline for accepting answers. Participation records each User's Pick for a Bet and allows them to change it while answering is open. These responsibilities are implemented in the `pools` and `picks` modules, coordinated by PoolService and PickService within the same Flask application.
 
@@ -263,7 +264,7 @@ We chose [US29](iterations/1/i01.d003-user-stories.md#us29-organize-multiple-rou
 
 The relevant implementation boundaries are [PoolService](../backend/pools/service.py) and [PickService](../backend/picks/service.py).
 
-##### Coupling and cohesion analysis
+#### Coupling and cohesion analysis
 
 **Integration strength.** The current interaction combines model coupling, because PickService understands Pool, Bet and Outcome structures, and functional coupling, because it applies pool-related business rules. The validation operation moves this interaction towards contract coupling: PickService needs to understand the request and its success or rejection, while PoolService owns the rules behind that response. This reduces shared knowledge.
 
@@ -273,7 +274,7 @@ The relevant implementation boundaries are [PoolService](../backend/pools/servic
 
 Cohesion improves because PoolService owns competition availability rules and PickService owns participant answers. This follows Khononov's balance because strong relationships remain local within pool management, while less knowledge crosses into the Picks module.
 
-##### Alternatives, decision, and consequences
+#### Alternatives, decision, and consequences
 
 The options are to keep validation in PickService and teach it the Round structure,
 move availability validation behind PoolService, or introduce a separate Round
@@ -301,22 +302,11 @@ PickService focus on saving answers. The cost is a new service contract, migrati
 of existing Pools to a single Round, and updates to authoring, reads and tests.
 The contract must define rejection behavior and avoid exposing Round internals.
 
-## Iteration 2
-
-### 1. Project overview
-
-The product vision and principal stakeholders remain unchanged. This iteration
-updates the architecture representation to show the existing authentication
-integration and analyzes the introduction of open-ended Bets. See the [Iteration 2 vision](iterations/2/i02.d001-vision.md)
-and [MVP](iterations/2/i02.d002-mvp.md) for the iteration's product context.
-
-### 4. Future change scenarios: coupling, cohesion, and design decisions
-
-#### 4.1. Scenario 2 — Supporting open-ended Bets alongside multiple-choice Bets
+### 4.2. Scenario 2 — Supporting open-ended Bets alongside multiple-choice Bets (Iteration 2)
 
 **First documented:** 2026-11-20.
 
-##### Change scenario and design context
+#### Change scenario and design context
 
 An organizer running a football prediction Pool may want to ask “Who will
 score first?” without listing every possible player. [US28](iterations/2/i02.d003-user-stories.md#us28-create-and-answer-an-open-ended-bet--later)
@@ -340,7 +330,7 @@ invalid answer leaves the previous Pick intact. Before the deadline, a User
 can read only their own Picks. From the deadline onward, the existing reveal
 rule applies to both formats.
 
-##### Coupling and cohesion analysis
+#### Coupling and cohesion analysis
 
 **Strength.** `PickService` is coupled to the Pool and Bet models because it
 traverses `pool.bets` and reads Bet options and resolution state. It also relies
@@ -390,7 +380,7 @@ answer and owns the common submission and visibility rules. The `scores`
 module calculates Records and ranks. Keeping one submission flow gives
 both formats the same identity, deadline, and replacement behavior.
 
-##### Alternatives, decision, and consequences
+#### Alternatives, decision, and consequences
 
 1. **Use two optional fields directly on the domain Pick.** This is the
    smallest model change. Every consumer must interpret which field is
@@ -456,17 +446,15 @@ the saved Pick.
 An existing choice Bet and its saved Picks must still work through the
 same API after migration.
 
-## Iteration 3
+## 5. Design patterns
 
-### 5. Design patterns
+### 5.1. Strategy — validating a Pick's answer by the Bet's answer type
 
-#### 5.1. Strategy — validating a Pick's answer by the Bet's answer type
-
-Implements the decision of [Scenario 2](#41-scenario-2--supporting-open-ended-bets-alongside-multiple-choice-bets).
+Implements the decision of [Scenario 2](#42-scenario-2--supporting-open-ended-bets-alongside-multiple-choice-bets-iteration-2).
 Code links point to commit
 [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341).
 
-##### Problem in context
+#### Problem in context
 
 Two requests send a payload whose rules depend on the Bet's answer type: a
 Member's Pick and the Decider's Resolution. Each is checked against two kinds
@@ -495,7 +483,7 @@ Growing that into one branch per type means:
 
 The problem is adding answer types without changing the code that uses them.
 
-##### The pattern: selection and implementation
+#### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied
 [Strategy](https://refactoring.guru/design-patterns/strategy). Reading what is submitted for a Bet is a family of algorithms with a variant per answer type, and which variant applies depends on the Bet. Each variant is a class behind one interface, and each Bet holds the one for its type. Choosing the strategy and using it happen in different places:
@@ -588,7 +576,7 @@ classDiagram
 strategy; `Pool` and the services only use the Bet.*
 [PlantUML source](diagrams/3/answer-strategy.puml)
 
-##### Consequences and alternatives
+#### Consequences and alternatives
 
 **Advantages.**
 
@@ -645,12 +633,12 @@ strategy; `Pool` and the services only use the Bet.*
   was plain data. [§6.2](#62-data-class--pool-bet-and-leaderboardentry) moved
   the choice to where the Bet is built.
 
-#### 5.2. State — what a Pool and a Bet allow in each phase
+### 5.2. State — what a Pool and a Bet allow in each phase
 
 Code links point to commit
 [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341).
 
-##### Problem in context
+#### Problem in context
 
 What a Pool allows depends on whether its deadline has passed, and what a Bet
 allows depends on whether it has its Resolution:
@@ -678,7 +666,7 @@ Growing that into one branch per phase means:
 
 The problem is adding phases without changing the actions that depend on them.
 
-##### The pattern: selection and implementation
+#### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied
 [State](https://refactoring.guru/design-patterns/state). What a Pool or a Bet allows changes with its phase. Each phase is a class behind one interface, and each action asks the current state instead of testing the phase. Deciding the state and using it happen in different places:
@@ -787,7 +775,7 @@ classDiagram
 every call; their actions only call it.*
 [PlantUML source](diagrams/3/pool-bet-state.puml)
 
-##### Consequences and alternatives
+#### Consequences and alternatives
 
 **Advantages.**
 
@@ -839,7 +827,7 @@ every call; their actions only call it.*
   happens at a deadline to trigger the change: it would need a scheduled job,
   and until the job ran the stored phase would be wrong.
 
-#### 5.3. Dependency Injection — choosing each service's collaborators in one place
+### 5.3. Dependency Injection — choosing each service's collaborators in one place
 
 This section covers the backend; the frontend does not use the pattern. Code
 links point to commit
@@ -853,7 +841,7 @@ Sources:
 4. Mark Seemann, [Service Locator is an Anti-Pattern](https://blog.ploeh.dk/2010/02/03/ServiceLocatorisanAnti-Pattern/), 3 February 2010.
 5. Flask documentation, [Application Factories](https://flask.palletsprojects.com/en/stable/patterns/appfactories/).
 
-##### Problem in context
+#### Problem in context
 
 The services need collaborators whose implementation depends on where the code
 runs:
@@ -875,7 +863,7 @@ so tests replaced it by patching the module
 The problem is choosing each implementation without the code that uses it
 knowing which one it got.
 
-##### The pattern: selection and implementation
+#### The pattern: selection and implementation
 
 **Pattern and rationale.** We applied Dependency Injection. A separate assembler gives each object the implementations it depends on, so the configuration of the services is apart from their use [1]. The assembler is a Composition Root, one place at the application's entry point where the object graph is composed [2], written by hand without a DI container, which Seemann calls Pure DI [3]. Configuring and using happen in different places:
 
@@ -959,7 +947,7 @@ classDiagram
 implementation; `PoolService` and `PickService` only use what they receive.*
 [PlantUML source](diagrams/3/dependency-injection.puml)
 
-##### Consequences and alternatives
+#### Consequences and alternatives
 
 **Advantages.**
 
@@ -997,7 +985,7 @@ implementation; `PoolService` and `PickService` only use what they receive.*
   services, three repositories, a verifier and a clock fit in one readable
   function [3].
 
-### 6. Code smells and refactorings
+## 6. Code smells and refactorings
 
 Smells and refactorings use the names in the
 [Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
@@ -1011,9 +999,9 @@ on `staging`, so they keep showing the smell after it is fixed.
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Partially implemented |
 
-#### 6.1. Comments — the deadline rule on `list_all_picks`
+### 6.1. Comments — the deadline rule on `list_all_picks`
 
-##### Location and evidence
+#### Location and evidence
 
 [`PickService.list_all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L41-L55)
 is public and returns every User's Picks in a Pool, whatever the deadline.
@@ -1032,7 +1020,7 @@ caller checks the deadline itself first:
 This is the [Comments](https://refactoring.guru/smells/comments) smell: the
 comment states a rule the code needs but does not enforce.
 
-##### Design consequences
+#### Design consequences
 
 Three callers each check the deadline themselves before calling it, and the
 method trusts them. The only thing telling a fourth caller to do the same is the
@@ -1044,7 +1032,7 @@ only go through the three endpoints above. The method is public on purpose,
 because `scores` needs every Pick to count wins and losses, so making it private
 is not an option.
 
-##### Possible refactoring
+#### Possible refactoring
 
 [Rename Method](https://refactoring.guru/rename-method), for example to
 `picks_after_deadline`, so the name carries the rule at every call site instead
@@ -1064,7 +1052,7 @@ prefers an exception when a user's action can cause the condition and the code
 can handle it. Here a request before the deadline causes it and each caller
 handles it, so the Pool raises an error instead of asserting.
 
-##### Implementation status
+#### Implementation status
 
 Implemented. The method is now `picks_after_deadline`, and it returns
 `pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before the deadline
@@ -1074,9 +1062,9 @@ and the comment is gone. The callers catch that error instead of reading
 calls it at any time, and returns the Creator only a count per former Member
 (US38).
 
-#### 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
+### 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
 
-##### Location and evidence
+#### Location and evidence
 
 [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L88-L101)
 and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L104-L123)
@@ -1095,7 +1083,7 @@ services that read their fields, which is Feature Envy on the other side:
   ranks [`LeaderboardEntry`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/scores/models.py#L6-L12)
   objects whose `rank` starts at 0 and is set from outside, after sorting.
 
-##### Design consequences
+#### Design consequences
 
 A Pool's rules exist only as sequences of calls in services. "Only the decider
 resolves, only after the deadline, only once" is checked by
@@ -1109,7 +1097,7 @@ or a Bet has a State object (`pool.state().require_pick()` and similar), and `Pi
 knows that a Bet has a Strategy. A caller should only have to ask the Pool to
 do something.
 
-##### Possible refactoring
+#### Possible refactoring
 
 1. [Extract Method](https://refactoring.guru/extract-method) on each guard block
    in the services, then [Move Method](https://refactoring.guru/move-method)
@@ -1135,7 +1123,7 @@ was not truncated stays in `PickService`. For the Bet to build answers,
 tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 `tests/fakes.py` builds Bets differently.
 
-##### Implementation status
+#### Implementation status
 
 Implemented, as a series of pull requests. The Bet holds its answer
 strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
@@ -1152,9 +1140,9 @@ Pool's memberships. Code outside the Bet still branches on its answer type, as
 the disadvantages of
 [§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) list.
 
-#### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
+### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
 
-##### Location and evidence
+#### Location and evidence
 
 Two helpers exist twice, byte for byte ([Duplicate Code](https://refactoring.guru/smells/duplicate-code)):
 
@@ -1165,7 +1153,7 @@ Two helpers exist twice, byte for byte ([Duplicate Code](https://refactoring.gur
   [`pools/service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/service.py#L162-L167)
   and [`users/service.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/users/service.py#L38-L43).
 
-##### Design consequences
+#### Design consequences
 
 The timestamp format is part of the API: every timestamp is UTC and ends in `Z`.
 The tests pin it for Pools only
@@ -1181,7 +1169,7 @@ Both functions are short and have not changed so far, so this is the least
 costly smell here. It is listed because the format is a contract the frontend
 relies on, and its owner today is whichever copy changes first.
 
-##### Possible refactoring
+#### Possible refactoring
 
 [Move Method](https://refactoring.guru/move-method) of one copy into `shared/`,
 removing the other: `is_uuid` next to the other input checks in
@@ -1191,7 +1179,7 @@ depends on no module, as [rule 3](architecture.md#dependency-rules) requires.
 The risk is close to none. The strings must stay the same, which the US2
 deadline assertion and the malformed-id cases in the US18 tests check.
 
-##### Implementation status
+#### Implementation status
 
 Partially implemented. Since
 [`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
