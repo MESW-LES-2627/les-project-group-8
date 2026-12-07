@@ -598,9 +598,9 @@ The problem is adding phases without changing the actions that depend on them.
   and [`reveal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L161-L166)
   call one method of the state, such as `self.state().require_pick()`.
 
-No action names a concrete state or tests the deadline. The transitions are
-not code either: a Pool is locked once the clock passes its deadline, and a
-Bet is resolved once
+No action names a concrete state or tests the deadline. No code switches the
+state either: a Pool is locked once the clock passes its deadline, and a Bet
+is resolved once
 [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L125-L133)
 sets its Resolution. Neither goes back.
 
