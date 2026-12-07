@@ -1,5 +1,5 @@
-@startuml VisaoDoAplicativo
-' Conceptual product vision model; independent of the current database or MVP.
+@startuml domain-model
+' Conceptual domain model: the product vision, kept consistent with the glossary and the MVP's code.
 !pragma layout smetana
 top to bottom direction
 skinparam monochrome true
@@ -10,29 +10,39 @@ skinparam nodesep 45
 skinparam ranksep 65
 skinparam defaultFontName SansSerif
 hide circle
-title Prediction Pool Application Vision — Class Diagram
+hide empty members
+title PoolWithFriends — Domain Model
+
+class Account {
+  -email: String
+}
 
 class User {
   -name: String
-  -email: String
   +createPool(): Pool
-  +join(pool: Pool): Participation
+  +requestToJoin(pool: Pool): Membership
 }
 
 class Pool {
-  -title: String
+  -name: String
   -description: String
+  -listed: Boolean
   -recurring: Boolean
   +addRound(): Round
   +customizeTheme(): void
   +calculateScores(): void
 }
 
-class Participation {
-  -joinedAt: DateTime
-  /totalPoints: Decimal
-  +submitPick(bet: Bet): Pick
+class Membership {
+  -status: MembershipStatus
+  -requestedAt: DateTime
+  +makePick(bet: Bet): Pick
   +viewLeaderboard(): Leaderboard
+}
+
+enum MembershipStatus {
+  REQUESTED
+  MEMBER
 }
 
 class Round {
@@ -44,7 +54,7 @@ class Round {
 }
 
 abstract class Bet {
-  -prompt: String
+  -statement: String
   -maximumPoints: Decimal
   +validateAnswer(value: String): Boolean
 }
@@ -77,66 +87,83 @@ class Pick {
   -submittedAt: DateTime
   -numericalValue: Decimal [0..1]
   -textValue: String [0..1]
+  /correct: Boolean [0..1]
   /earnedPoints: Decimal
-  +update(): void
+  +change(): void
 }
 
-class Result {
-  -recordedAt: DateTime
+class Resolution {
+  -resolvedAt: DateTime
   -numericalValue: Decimal [0..1]
-  -textValue: String [0..1]
   +correct(): void
 }
 
 class Template {
   -name: String
   -description: String
-  +createPool(organizer: User): Pool
+  +createPool(creator: User): Pool
+}
+
+class Record {
+  /wins: Integer
+  /losses: Integer
 }
 
 class Leaderboard {
   -generatedAt: DateTime
-  +points(participation: Participation): Decimal
-  +position(participation: Participation): Integer
-  +positionChange(participation: Participation): Integer
+  +points(user: User): Decimal
+  +position(user: User): Integer
+  +positionChange(user: User): Integer
 }
 
 class Statistics {
-  +accuracy(participation: Participation): Decimal
+  +accuracy(user: User): Decimal
   +answerFrequency(bet: Bet): Map
-  +performanceByRound(participation: Participation): Map
+  +performanceByRound(user: User): Map
 }
 
-User "1" -- "0..*" Pool : organizes >
-User "1" -- "0..*" Participation : has >
-Pool "1" *-- "0..*" Participation : memberships
+Account "1" - "1" User : signs in as >
+User "1" <-- "0..*" Pool : creator
+User "1" <-- "0..*" Pool : decider
+User "1" -- "0..*" Membership : has >
+Pool "1" *-- "0..*" Membership : memberships
+Membership -[hidden]- MembershipStatus
+Template "0..1" -- "0..*" Pool : used to create >
+Template "0..1" *-- "1..*" Round : predefined rounds
 Pool "0..1" *-- "1..*" Round : rounds
-Round "1" *-- "1..*" Bet : bets
+Round "1" *-- "0..*" Bet : bets
 Bet <|-- MultipleChoiceBet
 Bet <|-- NumericalBet
 Bet <|-- OpenEndedBet
 Bet <|-- ListSelectionBet
-MultipleChoiceBet "0..1" *-- "2..*" Outcome : alternatives
+MultipleChoiceBet "0..1" *-- "2..10" Outcome : alternatives
 ListSelectionBet "0..1" *-- "1..*" Outcome : items
-Participation "1" *-- "0..*" Pick : picks
-Bet "1" -- "0..*" Pick : receives <
+User "1" -- "0..*" Pick : makes >
+Bet "1" -- "0..*" Pick : receives >
 Pick "0..*" -- "0..*" Outcome : selects >
-Bet "1" *-- "0..1" Result : correct answer
-Result "0..*" -- "0..*" Outcome : correct outcomes >
-User "1" -- "0..*" Result : records >
-Template "0..1" -- "0..*" Pool : used to create >
-Template "0..1" *-- "1..*" Round : predefined rounds
+Bet "1" *-- "0..1" Resolution : resolution
+Resolution "0..*" -- "0..*" Outcome : winning outcomes >
+Resolution "0..1" -- "0..*" Pick : judges >
+User "1" <-- "0..*" Record : of
+Pool "1..*" <-- "0..*" Record : over
+Record ..> Pick : counts
+Record ..> Resolution : compares
 Pool "1" -- "1..*" Leaderboard : leaderboards
 Round "0..1" -- "0..1" Leaderboard : optional scope
+Leaderboard ..> Record : ranks by
 Pool "1" -- "1" Statistics : metrics
-Leaderboard ..> Pick : calculated from
 Statistics ..> Pick : analyzes
-Statistics ..> Result : compares
+Statistics ..> Resolution : compares
 
-note left of Participation
-  One participation per user and pool.
-  Organizer and participant are roles;
-  the organizer may also participate.
+note right of Pool
+  The decider resolves the Bets;
+  today it is always the creator.
+end note
+
+note left of Membership
+  One per User and Pool. REQUESTED is a
+  pending Join request. The creator is
+  always a Member.
 end note
 
 note right of Round
@@ -144,6 +171,8 @@ note right of Round
   pool or template, never both.
   One-time pool: one round.
   Recurring pool: multiple rounds.
+  In the MVP a Pool has one round, whose
+  pickDeadline is the Pool's deadline.
 end note
 
 note left of Template
@@ -154,12 +183,14 @@ note left of Template
 end note
 
 note left of Pick
-  At most one pick per participation and bet.
-  Both must belong to the same pool.
+  At most one Pick per User and Bet.
+  It stays, and still counts, after its
+  User stops being a Member.
 end note
 
-note right of Result
-  Recorded by the pool organizer.
+note right of Resolution
+  Made by the Pool's decider. For an open-ended
+  Bet it judges each Pick correct or incorrect.
   Corrections trigger score recalculation.
 end note
 

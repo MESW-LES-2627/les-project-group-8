@@ -2,7 +2,7 @@
 
 The backend is a **modular monolith**: one Flask app, one deployment, split into modules by business area. The users, pools and picks modules separate routes, services, repositories and models. The resolutions and scores modules coordinate other modules' services and own no table, so they need no repository.
 
-The [Iteration 2 UML component diagram](diagrams/2/components.svg) shows the web
+The [UML component diagram](diagrams/components.svg) shows the web
 application, Flask API and separate Supabase Auth and data integrations. The
 SvelteKit server calls Auth directly; application-table access goes through Flask.
 
