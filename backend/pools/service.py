@@ -31,6 +31,10 @@ class PoolService:
             raise NotFoundError("Pool not found.")
         return pool
 
+    def read_pools(self, pool_ids: set[str], viewer_id: str | None) -> list[Pool]:
+        """The Pools among `pool_ids` the viewer may read; the rest are left out, as if unknown (US37)."""
+        return [pool for pool in self._repository.get_pools(pool_ids) if pool.readable_by(viewer_id)]
+
     def read_pool(self, pool_id, viewer_id: str | None) -> Pool:
         """The Pool, for a viewer allowed to read all of it; to anyone else it is unknown (US37)."""
         pool = self.get_pool(pool_id)

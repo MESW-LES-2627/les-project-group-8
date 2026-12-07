@@ -149,6 +149,10 @@ class Pool:
     def is_past_deadline(self, now: datetime) -> bool:
         return now >= self.deadline
 
+    def is_resolved(self, now: datetime) -> bool:
+        """Closed, with at least one Bet, and every Bet with a Resolution; only these can be Pool wins (US34)."""
+        return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+
     def state(self, now: datetime) -> PoolState:
         return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
 
