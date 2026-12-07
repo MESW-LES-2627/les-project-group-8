@@ -20,9 +20,8 @@ in the [glossary](../GLOSSARY.md)'s current terms: Question → Bet,
 Prediction → Pick, Result → Resolution, score → Record, Participant → Member,
 Participation → Membership, Organizer → Creator or Decider, and invitation →
 Join request ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
-Colours follow the course's EventStorming slides (Filipe Correia,
-*EventStorming*, MESW Object Oriented Design 2026-27); the legend marks what
-differs with an asterisk.
+The stickies' colours follow the course's EventStorming slides (Filipe Correia,
+*EventStorming*, MESW Object Oriented Design 2026-27).
 
 **Processes and responsibilities.** Each red contour is a subdomain:
 
@@ -53,10 +52,8 @@ Accounts and logs people in.
 [ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md) has it send
 sign-up and password emails through the team's Gmail account, which the app
 never calls itself, so Gmail stays off the board. No external system supplies
-results: the Decider resolves each Bet by hand.
-
-**Open questions.** Notifications are a hotspot: Iteration 0 planned reminders,
-but nothing decides yet how they would reach Members, by email or push.
+results: the Decider resolves each Bet by hand. Members get no notifications,
+so no notification system crosses the boundary either.
 
 **Outside the MVP.** The [vision](iterations/3/i03.d001-vision.md) leaves
 Templates, multiple Rounds and richer statistics for future work. In the MVP a
