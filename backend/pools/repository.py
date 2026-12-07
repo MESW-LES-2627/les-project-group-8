@@ -14,6 +14,7 @@ from .models import (
     NewPool,
     Outcome,
     Pool,
+    PoolChanges,
     Resolution,
     TextResolution,
     UserSummary,
@@ -104,6 +105,21 @@ class SupabasePoolRepository:
             .data
         )
         return _to_pool(row)
+
+    def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
+        """Save the fields `changes` sets and return the Pool, or None if it no longer accepts them.
+
+        A new deadline is saved only while the stored one is still after `now`,
+        so a Pool closed after it was read is never reopened (US45).
+        """
+        values: dict[str, object] = {}
+        if changes.deadline is not None:
+            values["deadline"] = changes.deadline.isoformat()
+        query = self._db.table("pools").update(values).eq("id", pool_id)
+        if "deadline" in values:
+            query = query.gt("deadline", now.isoformat())
+        rows = query.select(_POOL_COLUMNS).execute().data
+        return _to_pool(rows[0]) if rows else None
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""

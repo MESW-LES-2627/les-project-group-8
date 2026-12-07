@@ -22,6 +22,7 @@ from pools.models import (
     NewPool,
     Outcome,
     Pool,
+    PoolChanges,
     Resolution,
     TextResolution,
     UserSummary,
@@ -124,6 +125,15 @@ class FakePoolRepository:
         )
         self.pools.append(pool)
         return copy(pool)
+
+    def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        # Like the real update, a new deadline is saved only while the stored one is after `now`.
+        if pool is None or (changes.deadline is not None and pool.deadline <= now):
+            return None
+        if changes.deadline is not None:
+            pool.deadline = changes.deadline
+        return self.get_pool(pool_id)
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         # Like ON CONFLICT DO NOTHING on the (pool_id, user_id) key.
