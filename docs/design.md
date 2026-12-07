@@ -14,9 +14,10 @@ that also holds its draw.io source. To edit it, open it in
 [draw.io](https://app.diagrams.net) (*File → Open from → Device*) or in VS Code
 with the Draw.io Integration extension, and save it as `.drawio.svg` again.
 
-It redraws the board from our EventStorming at the start of the project,
-[as graded in Iteration 0](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png),
-in the [glossary](../GLOSSARY.md)'s current terms: Question → Bet,
+It redraws the
+[Iteration 0 board](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/docs/diagrams/Prediction-Pools-EventStorming-aligned.drawio.png)
+from our EventStorming at the start of the project, in the
+[glossary](../GLOSSARY.md)'s current terms: Question → Bet,
 Prediction → Pick, Result → Resolution, score → Record, Participant → Member,
 Participation → Membership, Organizer → Creator or Decider, and invitation →
 Join request ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
