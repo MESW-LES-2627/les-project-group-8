@@ -29,6 +29,16 @@ from pools.models import (
 from users.models import User
 
 
+class FakeClock:
+    """The app's clock in tests: the real time until a test sets `now`."""
+
+    def __init__(self):
+        self.now: datetime | None = None
+
+    def __call__(self) -> datetime:
+        return self.now if self.now is not None else datetime.now(timezone.utc)
+
+
 class FakeUserRepository:
     def __init__(self):
         self.users: dict[str, User] = {}

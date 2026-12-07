@@ -42,13 +42,13 @@ def record(client, pool, user):
     return response.get_json()["wins"], response.get_json()["losses"]
 
 
-def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_repo, monkeypatch, scenario):
+def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_repo, clock, scenario):
     # 33.1 Given a Pool reaches its deadline with text answers on two Bets
     pool, bet, decider, participants = scenario
     _, viewer = sign_in(user_repo, "Visitor")
     other_bet = text_bet(client, pool, decider, "Who scores last?")
     assert answer(client, {"id": pool}, other_bet, decider, "Private").status_code == 201
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     before_picks = client.get(f"/api/pools/{pool}/picks", headers=viewer)
     assert before_picks.status_code == 200
     assert all("is_correct" not in p for p in before_picks.get_json()["picks"])
@@ -79,11 +79,11 @@ def test_decider_publishes_judgements_at_the_deadline(client, user_repo, pool_re
     ], ids=["33.2-equivalent-correct-answers", "33.3-no-correct-answers"],
 )
 def test_classified_answers_count_once_in_records(
-    client, pool_repo, monkeypatch, scenario, correct_names, expected,
+    client, pool_repo, clock, scenario, correct_names, expected,
 ):
     # Given three Users answered and a fourth did not
     pool, bet, decider, participants = scenario
-    freeze_clock(monkeypatch, pool_repo, 1)
+    freeze_clock(clock, pool_repo, 1)
 
     # When the Decider classifies all submitted answers
     judgements = {pick: user.name in correct_names for user, pick in participants if pick}
@@ -110,7 +110,7 @@ def resolution_snapshot(client, pool, bet, decider, participants):
 
 @pytest.mark.parametrize("invalid", ["missing", "foreign", "non-boolean", "empty"])
 def test_invalid_judgements_leave_bet_and_records_unchanged(
-    client, pool_repo, monkeypatch, scenario, invalid,
+    client, pool_repo, clock, scenario, invalid,
 ):
     # 33.4 Given submitted judgements that do not classify each Pick on the target Bet
     pool, bet, decider, participants = scenario
@@ -125,7 +125,7 @@ def test_invalid_judgements_leave_bet_and_records_unchanged(
         judgements[carla] = 0
     elif invalid == "empty":
         judgements = {}
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     before = resolution_snapshot(client, pool, bet, decider, participants)
 
     # When the Decider tries to confirm
@@ -138,10 +138,10 @@ def test_invalid_judgements_leave_bet_and_records_unchanged(
 
 
 def test_capped_pick_response_does_not_allow_partial_resolution(
-    client, pool_repo, pick_repo, monkeypatch, scenario,
+    client, pool_repo, pick_repo, monkeypatch, clock, scenario,
 ):
     pool, bet, decider, participants = scenario
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     visible = {pick for _, pick in participants if pick}
     monkeypatch.setattr(pick_repo, "text_pick_ids_for_resolution", lambda _: (visible, len(visible) + 1))
     before = resolution_snapshot(client, pool, bet, decider, participants)
@@ -152,10 +152,10 @@ def test_capped_pick_response_does_not_allow_partial_resolution(
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
-def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, monkeypatch, scenario):
+def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, clock, scenario):
     # 33.5 Given the Pool is one microsecond before the deadline
     pool, bet, decider, participants = scenario
-    freeze_clock(monkeypatch, pool_repo, -1)
+    freeze_clock(clock, pool_repo, -1)
     before = reloaded_bet(client, pool, bet)
     judgements = {pick: True for _, pick in participants if pick}
 
@@ -165,7 +165,7 @@ def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, monkeypat
     # Then the Bet is unchanged, and the attempted resolution has no effect once the deadline arrives
     assert response.status_code == 400
     assert response.get_json()["error"] == "This bet cannot be resolved before the pool deadline."
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     stored_bet, picks, records = resolution_snapshot(client, pool, bet, decider, participants)
     assert stored_bet == before
     assert all("is_correct" not in pick for pick in picks["picks"])
@@ -176,11 +176,11 @@ def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, monkeypat
     "signed_in, status", [(False, 401), (True, 403)], ids=["signed-out", "non-decider"],
 )
 def test_only_the_decider_can_resolve(
-    client, user_repo, pool_repo, monkeypatch, scenario, signed_in, status,
+    client, user_repo, pool_repo, clock, scenario, signed_in, status,
 ):
     # 33.6 Given the deadline has passed and the caller is not the Decider
     pool, bet, decider, participants = scenario
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     headers = sign_in(user_repo, "Visitor")[1] if signed_in else {}
     before = resolution_snapshot(client, pool, bet, decider, participants)
     judgements = {pick: True for _, pick in participants if pick}
@@ -193,10 +193,10 @@ def test_only_the_decider_can_resolve(
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
-def test_published_judgements_cannot_be_changed(client, pool_repo, monkeypatch, scenario):
+def test_published_judgements_cannot_be_changed(client, pool_repo, clock, scenario):
     # 33.7 Given a Bet has already been resolved with mixed judgements
     pool, bet, decider, participants = scenario
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
     assert resolve(client, pool, bet, decider, judgements).status_code == 200
     before = resolution_snapshot(client, pool, bet, decider, participants)
@@ -211,11 +211,11 @@ def test_published_judgements_cannot_be_changed(client, pool_repo, monkeypatch, 
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
-def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatch, scenario):
+def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, clock, scenario):
     # 33.8 Given a closed Bet has no answers and a separate Bet already contributes to Records
     pool, answered_bet, decider, participants = scenario
     empty_bet = text_bet(client, pool, decider, "Who scores last?")["id"]
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     judgements = {pick: user.name == "Ana" for user, pick in participants if pick}
     assert resolve(client, pool, answered_bet, decider, judgements).status_code == 200
     before_bet, before_picks, before_records = resolution_snapshot(
@@ -236,9 +236,9 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, monkeypatc
     )
 
 
-def test_concurrent_confirmation_cannot_overwrite_the_first(client, pool_repo, monkeypatch, scenario):
+def test_concurrent_confirmation_cannot_overwrite_the_first(client, pool_repo, monkeypatch, clock, scenario):
     pool, bet, decider, participants = scenario
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     first = {pick: user.name == "Ana" for user, pick in participants if pick}
     second = {pick: not correct for pick, correct in first.items()}
     publish = pool_repo.resolve_text_bet

@@ -1,5 +1,6 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
+from shared.clock import Clock
 from shared.errors import AuthenticationError, ConflictError, NotFoundError
 from shared.validation import is_uuid
 from users.models import User
@@ -9,8 +10,9 @@ from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, Use
 
 
 class PoolService:
-    def __init__(self, repository):
+    def __init__(self, repository, clock: Clock):
         self._repository = repository
+        self._clock = clock
 
     def list_pools(self, query: PoolQuery, viewer_id: str | None) -> list[PoolListItem]:
         """Home's list (US39); it never holds a Pool the viewer may not read."""
@@ -20,7 +22,8 @@ class PoolService:
             member_id=viewer_id if query.scope is Scope.MINE else None,
             viewer_id=viewer_id,
         )
-        return [item for item in items if query.matches(item.pool, viewer_id)]
+        now = self._clock()
+        return [item for item in items if query.matches(item.pool, viewer_id, now)]
 
     def get_pool(self, pool_id) -> Pool:
         pool = self._repository.get_pool(str(pool_id)) if is_uuid(pool_id) else None
@@ -37,12 +40,12 @@ class PoolService:
 
     def create_pool(self, payload, creator: User) -> Pool:
         """`creator` is the logged-in User; they also become the decider."""
-        new_pool = parse_new_pool(payload, creator=UserSummary.of(creator))
+        new_pool = parse_new_pool(payload, creator=UserSummary.of(creator), now=self._clock())
         return self._repository.create_pool(new_pool)
 
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
-        return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator))
+        return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
         """The User's pending Join request, and whether this call created it.
@@ -53,7 +56,7 @@ class PoolService:
         """
         for _ in range(2):
             pool = self.get_pool(pool_id)
-            request = pool.request_join(by=user)
+            request = pool.request_join(by=user, now=self._clock())
             if request is None:
                 return next(item for item in pool.memberships if item.user.id == user.id), False
             saved = self._repository.add_join_request(pool.id, request)
@@ -71,7 +74,7 @@ class PoolService:
 
     def approve_request(self, pool_id, user_id, creator: User) -> Membership:
         pool = self.get_pool(pool_id)
-        approved = pool.approve(str(user_id), by=creator)
+        approved = pool.approve(str(user_id), by=creator, now=self._clock())
         saved = self._repository.approve_join_request(pool.id, approved.user.id)
         if saved is None:
             raise NotFoundError("Join request not found.")

@@ -43,10 +43,10 @@ class PoolQuery:
     status: StatusFilter = StatusFilter.ALL
     role: RoleFilter = RoleFilter.ALL
 
-    def matches(self, pool: Pool, viewer_id: str | None, now: datetime | None = None) -> bool:
+    def matches(self, pool: Pool, viewer_id: str | None, now: datetime) -> bool:
         return self._status_matches(pool, now) and self._role_matches(pool, viewer_id)
 
-    def _status_matches(self, pool: Pool, now: datetime | None) -> bool:
+    def _status_matches(self, pool: Pool, now: datetime) -> bool:
         # Closed means past the deadline (grilling Q16).
         if self.status is StatusFilter.ALL:
             return True

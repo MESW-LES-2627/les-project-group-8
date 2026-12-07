@@ -1,12 +1,12 @@
-"""Every test gets a fresh app wired to in-memory fake repositories (no Supabase needed)
-and a token verifier that trusts the test signing key."""
+"""Every test gets a fresh app wired to in-memory fake repositories (no Supabase needed),
+a token verifier that trusts the test signing key and a clock the test can set."""
 
 import pytest
 
 from app import create_app
 from shared.auth import TokenVerifier
 from tests.acceptance.steps import SIGNING_KEY
-from tests.fakes import FakePickRepository, FakePoolRepository, FakeUserRepository
+from tests.fakes import FakeClock, FakePickRepository, FakePoolRepository, FakeUserRepository
 
 
 @pytest.fixture
@@ -25,12 +25,18 @@ def pick_repo(user_repo):
 
 
 @pytest.fixture
-def client(user_repo, pool_repo, pick_repo):
+def clock():
+    return FakeClock()
+
+
+@pytest.fixture
+def client(user_repo, pool_repo, pick_repo, clock):
     app = create_app(
         user_repo=user_repo,
         pool_repo=pool_repo,
         pick_repo=pick_repo,
         token_verifier=TokenVerifier.for_public_key(SIGNING_KEY.public_key()),
+        clock=clock,
     )
     app.testing = True
     return app.test_client()
