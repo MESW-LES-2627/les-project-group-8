@@ -880,15 +880,15 @@ implementation; `PoolService` and `PickService` only use what they receive.*
   it, and the order of construction follows the dependencies: `PickService`
   needs `PoolService` first
   ([lines 47–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L53)).
-- *The contracts are implicit.* No interface declares what a repository must
-  offer: a fake matches the Supabase repository by having the same methods,
-  and nothing checks that until a test calls a missing one. The type hints
-  name concrete services (`pools: PoolService`).
+- *The contracts are implicit.* Python has no `interface` construct: an
+  object fits wherever its methods do, which is the language's usual style,
+  so no interface declares what a repository must offer. A fake matches the
+  Supabase repository by having the same methods, and nothing checks that
+  until a test calls a missing one. The type hints name concrete services
+  (`pools: PoolService`).
 - *The time travels through the calls.* The Pool's time-dependent methods take
   `now`, so each service and the pools routes pass it
   ([`now = clock()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/routes.py#L29)).
-- *Flask's `request` is not injected.* Routes and guards read the framework's
-  request, so they run only inside one.
 
 **Alternatives.**
 
