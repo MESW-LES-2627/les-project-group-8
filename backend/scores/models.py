@@ -85,6 +85,15 @@ class PlayedPool:
 
 
 @dataclass(frozen=True)
+class PlayedPools:
+    """A User and their played Pools; the User is named even when there are none to show."""
+
+    user_id: str
+    user_name: str
+    pools: tuple[PlayedPool, ...]
+
+
+@dataclass(frozen=True)
 class UserRecord:
     """A User's wins and losses over the resolved Bets in the selected Pools, and their Pool wins there."""
 

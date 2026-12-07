@@ -21,9 +21,11 @@ def close(pool_repo, *pools) -> None:
     pool_repo.pools = [replace(stored, deadline=passed) if stored.id in ids else stored for stored in pool_repo.pools]
 
 
-def played_pools(client, user, headers=None):
+def played_pools(client, user, headers=None) -> list[dict]:
+    """The Pools the Record page offers for `user`, to the viewer the headers sign in."""
     response = client.get(f"/api/users/{user.id}/record/pools", headers=headers or {})
-    return response.status_code, response.get_json()
+    assert response.status_code == 200
+    return response.get_json()["pools"]
 
 
 def played(pool, *, listed=True, viewer_played=False) -> dict:
@@ -40,7 +42,7 @@ def test_only_closed_pools_with_a_pick_are_listed_by_name(client, pool_repo, pic
 
     # When anyone lists his played Pools
     # Then they get A and B, ordered by name
-    assert played_pools(client, bruno) == (200, [played(pool_a), played(pool_b)])
+    assert played_pools(client, bruno) == [played(pool_a), played(pool_b)]
 
 
 def test_a_pool_counts_once_however_many_picks(client, pool_repo, pick_repo, people):
@@ -49,15 +51,22 @@ def test_a_pool_counts_once_however_many_picks(client, pool_repo, pick_repo, peo
     seed_record(client, pool_repo, pick_repo, bruno, pool, ana_headers, wins=2, losses=1)
     close(pool_repo, pool)
 
-    assert played_pools(client, bruno) == (200, [played(pool)])
+    assert played_pools(client, bruno) == [played(pool)]
 
 
-def test_a_user_without_a_pick_in_a_closed_pool_has_none(client, pool_repo, pick_repo, people):
+def test_a_user_without_a_pick_in_a_closed_pool_is_named_with_none(client, pool_repo, pick_repo, people):
     # 34.2 Given Bruno has a Pick only in an open Pool
     (_, ana_headers), (bruno, _), _ = people
     seed_pick(client, pool_repo, pick_repo, bruno, create_pool(client, ana_headers), ana_headers)
 
-    assert played_pools(client, bruno) == (200, [])
+    # When anyone lists his played Pools
+    response = client.get(f"/api/users/{bruno.id}/record/pools")
+
+    # Then he is named, so his Record page can say he has none
+    assert (response.status_code, response.get_json()) == (
+        200,
+        {"user": {"id": bruno.id, "name": "Bruno"}, "pools": []},
+    )
 
 
 @pytest.mark.parametrize("user_id", [str(uuid.uuid4()), "not-a-uuid"])
@@ -76,13 +85,13 @@ def test_an_unlisted_pool_shows_only_to_its_members(client, pool_repo, pick_repo
     close(pool_repo, pool)
 
     # Then its Member Ana sees it; Carla and a logged-out visitor do not
-    assert played_pools(client, bruno, ana_headers) == (200, [played(pool, listed=False)])
-    assert played_pools(client, bruno, carla_headers) == (200, [])
-    assert played_pools(client, bruno) == (200, [])
+    assert played_pools(client, bruno, ana_headers) == [played(pool, listed=False)]
+    assert played_pools(client, bruno, carla_headers) == []
+    assert played_pools(client, bruno) == []
 
     # And once Bruno leaves it, his own list leaves it out too (ADR 0008)
     assert client.delete(f"/api/pools/{pool['id']}/members/me", headers=bruno_headers).status_code == 204
-    assert played_pools(client, bruno, bruno_headers) == (200, [])
+    assert played_pools(client, bruno, bruno_headers) == []
 
 
 def test_viewer_played_marks_the_pools_played_together(client, pool_repo, pick_repo, people):
@@ -95,14 +104,11 @@ def test_viewer_played_marks_the_pools_played_together(client, pool_repo, pick_r
     close(pool_repo, pool_a, pool_b)
 
     # Then on Bruno's list, Carla played B with him; on his own, he played both
-    assert played_pools(client, bruno, carla_headers) == (
-        200,
-        [played(pool_a), played(pool_b, viewer_played=True)],
-    )
-    assert played_pools(client, bruno, bruno_headers) == (
-        200,
-        [played(pool_a, viewer_played=True), played(pool_b, viewer_played=True)],
-    )
+    assert played_pools(client, bruno, carla_headers) == [played(pool_a), played(pool_b, viewer_played=True)]
+    assert played_pools(client, bruno, bruno_headers) == [
+        played(pool_a, viewer_played=True),
+        played(pool_b, viewer_played=True),
+    ]
 
 
 def test_pool_wins_count_first_place_in_resolved_pools(client, pool_repo, pick_repo, people):
