@@ -568,15 +568,19 @@ duplicate the shared rules.
 
 Smells and refactorings use the names in Fowler's *Refactoring* (2nd ed., 2018),
 as listed in the [Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
-Evidence links point to commit
+Evidence for §§6.1–6.3 points to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
-on `staging`, so they keep showing the smell after it is fixed.
+on `staging`. Evidence for §§6.4–6.5 points to commit
+[`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72).
+These links keep showing the code as reviewed after it changes.
 
 | | Smell | Where | Refactoring | Status |
 | :- | :- | :- | :- | :- |
 | 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Not implemented |
+| 6.4 | Long Method | Pool page `load()` | Extract Method | Not implemented |
+| 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 
 #### 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -741,6 +745,72 @@ relies on, and its owner today is whichever copy changes first.
 depends on no module, as [rule 3](architecture.md#dependency-rules) requires.
 The risk is close to none. The strings must stay the same, which the US2
 deadline assertion and the malformed-id cases in the US18 tests check.
+
+##### Implementation status
+
+Not implemented.
+
+#### 6.4. Long Method — loading the Pool page
+
+##### Location and evidence
+
+The Pool page's `load()` handles a failed Pool request, returns a preview for a
+viewer who cannot read the full Pool, starts loading the Leaderboard, counts
+pending Join requests for the Creator, and loads Picks. It also clears the
+session when the Picks request returns `401` and suppresses `403` for that
+request. These responsibilities are interleaved with construction of the page
+data. [Pool page `load()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L118) · [Long Method](https://refactoring.guru/smells/long-method)
+
+##### Design consequences
+
+A change to one request requires following the preview exit, the shared session
+and the error handling for the other requests. For example, moving the
+Leaderboard request above the preview exit would send a request on a page that
+only needs enough information to ask to join. Moving it below an `await` can
+serialize requests that currently run in parallel.
+
+##### Possible refactoring
+
+Use [Extract Method](https://refactoring.guru/extract-method) to separate loading
+Picks and counting pending Join requests. Keep the preview exit and the order
+in which requests start in `load()`. Pass each helper the inputs it needs and
+preserve the existing page data and error behavior. The US37 preview test
+covers what the visitor sees. A focused loader test could also verify that a
+preview starts none of the Picks, Leaderboard or Join requests, and that a
+`401` while loading Picks clears the session. [US37 preview test](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/e2e/visibility.spec.ts#L47)
+
+##### Implementation status
+
+Not implemented.
+
+#### 6.5. Feature Envy — scoring knows how a Resolution determines correctness
+
+##### Location and evidence
+
+`scores._is_correct()` inspects the Resolution type and compares a choice
+answer with the winning Outcome. For free-text Picks, it reads `pick.is_correct`,
+which `PickService._all_picks()` fills from `TextResolution.judgements`.
+The scoring function therefore knows about both Resolution types and relies on
+the Pick service to interpret one of them first. [Scoring function](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/scores/models.py#L39) · [Pick service](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/picks/service.py#L71) · [Feature Envy](https://refactoring.guru/smells/feature-envy)
+
+##### Design consequences
+
+Changing how a Resolution represents correctness requires checking both
+modules. For example, if the Pick service stops populating `is_correct` when it
+loads a free-text Pick, that Pick can stop contributing to the Record even
+though its Resolution still contains a judgement. The counting code treats a
+missing judgement as neither a win nor a loss, so the resulting totals can
+look valid.
+
+##### Possible refactoring
+
+Use [Move Method](https://refactoring.guru/move-method) to put the correctness
+decision on `Bet`, delegating to its Resolution. Pass the Pick ID and answer,
+so `pools` does not need to import the `Pick` model. Both scoring and Pick
+annotation can ask the same question. Preserve the existing Pick response,
+the Reveal check, and the difference between `False` and `None`. The US33 tests
+check published judgements and Record totals. The US31 tests cover ordering,
+ties and the empty Leaderboard before the deadline. [US33 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us33_resolve_open_ended.py#L45) · [US31 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us31_leaderboard.py#L26)
 
 ##### Implementation status
 
