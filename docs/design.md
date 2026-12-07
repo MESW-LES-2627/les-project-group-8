@@ -55,12 +55,9 @@ Join request ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
   the Pool.
 - **Participation:** a User requests to join a Pool. The Creator approves the
   Join request, and can later remove the Member.
-- **Bets:** the Creator configures each Bet's answer type. On the board, Bets
-  belong to a Round and can carry maximum points. The Creator defines Outcomes
-  for multiple-choice Bets.
-- **Picks:** the choice path reaches *Make Pick* after *Outcomes defined*. The
-  free-text path reaches it directly after *Bet configured* and accepts a
-  written answer. A Member can change a Pick while Picks are open.
+- **Bets:** the Creator adds Bets to a Round, sets each Bet's type and maximum
+  points, and defines its Outcomes.
+- **Picks:** once a Bet has Outcomes, a Member makes a Pick and can change it.
 - **Resolution and scoring:** the Decider resolves each Bet and can correct the
   Resolution. Records, the Leaderboard and the statistics follow from it.
 
@@ -79,18 +76,15 @@ Accounts and logs people in. No external system supplies
 results: the Decider resolves each Bet by hand. Members get no notifications,
 so no notification system crosses the boundary either.
 
-**Scope of the board.** The board combines the workshop's future scenarios
-with the current product vocabulary. The [Iteration 3 model](#22-domain-model)
-shows the tagged release, where a Pool contains Bets directly, a Pick counts
-as a win or loss, and each Bet has at most one final Resolution. Templates,
-multiple Rounds, maximum points, richer statistics and corrections remain in
-the future vision. Join requests and Memberships arrived on `staging` after
-the `iter-3` tag.
+**Outside the MVP.** The [vision](iterations/3/i03.d001-vision.md) leaves
+Templates, multiple Rounds and richer statistics for future work. In the MVP a
+Pick counts as a win or a loss rather than points, and a Bet is resolved at most
+once, so maximum points and correcting a Resolution are outside it too. The
+board keeps them because they came out of the workshop.
 
-**From the board to the future model.** The aggregates and relationships on
-the board informed the [future model](#future-vision). In the current release,
-the Pool deadline covers all its Bets. The future model keeps the workshop's
-separate Round deadline so stages can close independently.
+**From the board to the domain model.** The aggregates became the main classes
+of the [domain model](#22-domain-model), and the flows between them its
+associations:
 
 - *Round added* comes before *Bet added to Round*, so a Pool owns its Rounds and
   each Round owns its Bets.
@@ -106,18 +100,23 @@ separate Round deadline so stages can close independently.
 
 ### 2.2. Domain model
 
-![PoolWithFriends domain model for Iteration 3](diagrams/domain-model.svg)
+![PoolWithFriends domain model](diagrams/domain-model.svg)
 
 [PlantUML source](diagrams/domain-model.puml)
 
-The primary diagram uses the [glossary on `iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/GLOSSARY.md)
-and represents the concepts in that release.
+The model describes the product of the [vision](iterations/3/i03.d001-vision.md)
+in the [glossary](../GLOSSARY.md)'s terms. Like the board, it keeps what is
+outside the MVP: Templates, multiple Rounds, numerical and list-selection Bets,
+points and Statistics.
 
 **Main concepts.**
 
 - A **User** signs in with an **Account** and can create **Pools**. A Pool
   starts empty and directly contains its **Bets**. The Pool's deadline applies
   to every Bet.
+- A **Membership** joins a User to a Pool, one per pair. While `REQUESTED` it is
+  a pending Join request; once the Creator approves it, the User is a Member
+  ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
 - A multiple-choice **Bet** has 2–10 ordered **Outcomes**. Each **Pick** on it
   selects exactly one Outcome from that Bet. An open-ended Bet has no Outcomes
   and each Pick contains a written answer. A User can make at most one Pick
@@ -139,32 +138,25 @@ and represents the concepts in that release.
   A third-party decider is outside the MVP
   ([Iteration 0 MVP](iterations/0/i00.d002-mvp.md)), but the role stays in the
   model.
-- **The deadline belongs to the Pool.** [ADR 0004](adr/0004-pools-contain-bets.md)
-  made a Pool a container for several Bets with one shared deadline. The
-  deadline determines when Picks close and when the Decider can resolve a Bet.
-  [§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) explains how the
-  code derives the Pool's phase.
+- **A Pick belongs to a User and a Bet, not to the Membership.** A Pick stays,
+  and still counts, after its User leaves or is removed
+  ([ADR 0008](adr/0008-picks-outlive-membership.md)).
+- **The deadline belongs to the Round.** `acceptsPicks(at)` compares a time with
+  it, so the deadline policy needs no stored lock;
+  [§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) derives the
+  Pool's phase the same way.
 - **A Resolution is separate from its Bet**, at most one per Bet, so an
   unresolved Bet simply has none.
 
-**Evolution.** In
+**Model and code.** In
 [Iteration 0's code](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/backend/pools/models.py#L41-L50),
 a Pool was a single question with its own deadline, two Outcomes, a decider and
-a winning Outcome. Iteration 3 models a collection of Bets and supports both
-multiple-choice and open-ended Bets.
-
-#### Future vision
-
-![PoolWithFriends future domain model](diagrams/domain-model-future.svg)
-
-[PlantUML source](diagrams/domain-model-future.puml)
-
-The vision diagram retains Rounds, Templates, numerical and list-selection
-Bets, points and Statistics. It also shows Membership and Join requests, which
-were implemented after `iter-3` ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
-When a Membership ends, the User's Picks remain attached to the User and the
-Bet and still count unless the Creator deletes them
-([ADR 0008](adr/0008-picks-outlive-membership.md)).
+a winning Outcome. Since [ADR 0004](adr/0004-pools-contain-bets.md), a Pool
+contains Bets, as in the model. The MVP's code has only what the MVP needs: no
+Rounds, so
+[the deadline is the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L141);
+only multiple-choice and open-ended Bets; and no Templates, points or
+Statistics.
 
 ## 3. High-level architecture
 
@@ -227,10 +219,10 @@ which is not implemented yet, so the diagram leaves it out.
 
 **Why these boundaries.**
 
-- **Session cookies are inaccessible to page scripts.** The browser stores and sends the
-  session in `HttpOnly` cookies. The SvelteKit server reads those cookies and
-  its server-side API client attaches the access token as a bearer token when
-  calling Flask.
+- **Session cookies are inaccessible to page scripts.** The browser stores and
+  sends the session in `HttpOnly` cookies. The SvelteKit server reads those
+  cookies and its server-side API client attaches the access token as a bearer
+  token when calling Flask.
 - **Flask is the only door to the application tables**
   ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)). Row-level
   security with no policies refuses every direct request made with Supabase's

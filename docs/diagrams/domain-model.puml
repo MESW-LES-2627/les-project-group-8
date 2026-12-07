@@ -1,88 +1,201 @@
 @startuml domain-model
-' Conceptual domain model for the iter-3 release.
+' Conceptual domain model: the product vision, kept consistent with the glossary and the MVP's code.
 !pragma layout smetana
 top to bottom direction
 skinparam monochrome true
 skinparam shadowing false
 skinparam classAttributeIconSize 0
-skinparam nodesep 35
-skinparam ranksep 45
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 65
 skinparam defaultFontName SansSerif
 hide circle
 hide empty members
-title PoolWithFriends — Domain Model (Iteration 3)
+title PoolWithFriends — Domain Model
 
 class Account {
-  email: String
+  -email: String
 }
+
 class User {
-  name: String
+  -name: String
+  +createPool(): Pool
+  +requestToJoin(pool: Pool): Membership
 }
+
 class Pool {
-  name: String
-  description: String
-  deadline: DateTime
+  -name: String
+  -description: String
+  -listed: Boolean
+  -recurring: Boolean
+  +addRound(): Round
+  +customizeTheme(): void
+  +calculateScores(): void
 }
+
+class Membership {
+  -status: MembershipStatus
+  -requestedAt: DateTime
+  +makePick(bet: Bet): Pick
+  +viewLeaderboard(): Leaderboard
+}
+
+enum MembershipStatus {
+  REQUESTED
+  MEMBER
+}
+
+class Round {
+  -name: String
+  -number: Integer
+  -pickDeadline: DateTime
+  +acceptsPicks(at: DateTime): Boolean
+  +calculateScores(): void
+}
+
 abstract class Bet {
-  statement: String
+  -statement: String
+  -maximumPoints: Decimal
+  +validateAnswer(value: String): Boolean
 }
+
 class MultipleChoiceBet {
-  presentation: Radio or Dropdown
+  +validateAnswer(value: String): Boolean
 }
-class OpenEndedBet
+
+class OpenEndedBet {
+  +validateAnswer(value: String): Boolean
+}
+
+class NumericalBet {
+  -unit: String
+  +validateAnswer(value: String): Boolean
+}
+
+class ListSelectionBet {
+  -minimumSelections: Integer
+  -maximumSelections: Integer
+  +validateAnswer(value: String): Boolean
+}
+
 class Outcome {
-  label: String
-  order: Integer
+  -label: String
+  -order: Integer
 }
+
 class Pick {
-  submittedAt: DateTime
-  writtenAnswer: String [0..1]
+  -submittedAt: DateTime
+  -numericalValue: Decimal [0..1]
+  -textValue: String [0..1]
+  /correct: Boolean [0..1]
+  /earnedPoints: Decimal
+  +change(): void
 }
-class Resolution
-class Judgement {
-  correct: Boolean
+
+class Resolution {
+  -resolvedAt: DateTime
+  -numericalValue: Decimal [0..1]
+  +correct(): void
 }
+
+class Template {
+  -name: String
+  -description: String
+  +createPool(creator: User): Pool
+}
+
 class Record {
   /wins: Integer
   /losses: Integer
 }
-class Leaderboard
 
-Account "1" -- "1" User : signs in as >
+class Leaderboard {
+  -generatedAt: DateTime
+  +points(user: User): Decimal
+  +position(user: User): Integer
+  +positionChange(user: User): Integer
+}
+
+class Statistics {
+  +accuracy(user: User): Decimal
+  +answerFrequency(bet: Bet): Map
+  +performanceByRound(user: User): Map
+}
+
+Account "1" - "1" User : signs in as >
 User "1" <-- "0..*" Pool : creator
 User "1" <-- "0..*" Pool : decider
-Pool "1" *-- "0..*" Bet : bets
+User "1" -- "0..*" Membership : has >
+Pool "1" *-- "0..*" Membership : memberships
+Membership -[hidden]- MembershipStatus
+Template "0..1" -- "0..*" Pool : used to create >
+Template "0..1" *-- "1..*" Round : predefined rounds
+Pool "0..1" *-- "1..*" Round : rounds
+Round "1" *-- "0..*" Bet : bets
 Bet <|-- MultipleChoiceBet
+Bet <|-- NumericalBet
 Bet <|-- OpenEndedBet
-MultipleChoiceBet "1" *-- "2..10" Outcome : ordered alternatives
+Bet <|-- ListSelectionBet
+MultipleChoiceBet "0..1" *-- "2..10" Outcome : alternatives
+ListSelectionBet "0..1" *-- "1..*" Outcome : items
 User "1" -- "0..*" Pick : makes >
 Bet "1" -- "0..*" Pick : receives >
-Pick "0..*" -- "0..1" Outcome : selects >
+Pick "0..*" -- "0..*" Outcome : selects >
 Bet "1" *-- "0..1" Resolution : resolution
-Resolution "0..1" -- "0..1" Outcome : winner >
-Resolution "1" *-- "0..*" Judgement : classifies Picks
-Judgement "0..1" -- "1" Pick : for >
+Resolution "0..*" -- "0..*" Outcome : winning outcomes >
+Resolution "0..1" -- "0..*" Pick : judges >
 User "1" <-- "0..*" Record : of
 Pool "1..*" <-- "0..*" Record : over
-Pool "1" -- "0..1" Leaderboard : after deadline
-Leaderboard ..> Record : ranks single-Pool Records
+Record ..> Pick : counts
+Record ..> Resolution : compares
+Pool "1" -- "1..*" Leaderboard : leaderboards
+Round "0..1" -- "0..1" Leaderboard : optional scope
+Leaderboard ..> Record : ranks by
+Pool "1" -- "1" Statistics : metrics
+Statistics ..> Pick : analyzes
+Statistics ..> Resolution : compares
 
 note right of Pool
-  The Pool starts empty and its deadline applies to every Bet.
-  At the deadline, Picks close and the Decider can resolve Bets.
-  In Iteration 3 the Creator is always the Decider.
+  The decider resolves the Bets;
+  today it is always the creator.
+end note
+
+note left of Membership
+  One per User and Pool. REQUESTED is a
+  pending Join request. The creator is
+  always a Member.
+end note
+
+note right of Round
+  {xor} Each round belongs to exactly one
+  pool or template, never both.
+  One-time pool: one round.
+  Recurring pool: multiple rounds.
+  In the MVP a Pool has one round, whose
+  pickDeadline is the Pool's deadline.
+end note
+
+note left of Template
+  Optional starting point with predefined rounds
+  and bets (e.g. Premier League or Oscars).
+  Creating a pool copies this structure;
+  the resulting pool can be customized independently.
 end note
 
 note left of Pick
   At most one Pick per User and Bet.
-  A multiple-choice Pick selects exactly one Outcome of its Bet.
-  An open-ended Pick has one written answer and no Outcome.
+  A multiple-choice Pick selects exactly one Outcome from its Bet.
+  An open-ended Pick contains one written answer and no Outcome.
+  It stays, and still counts, after its
+  User stops being a Member.
 end note
 
 note right of Resolution
-  A Resolution is final.
-  For multiple choice, it names exactly one Outcome of the Bet.
-  For free text, it has no winner and gives one Judgement
-  for every Pick on the Bet.
+  The Pool's Decider makes one final Resolution per Bet in the MVP.
+  For multiple choice, it names exactly one Outcome from that Bet.
+  For free text, it names no Outcome and classifies every submitted
+  Pick as correct or incorrect.
+  In the future vision, corrections trigger score recalculation.
 end note
+
 @enduml
