@@ -9,7 +9,7 @@ from shared.errors import ConflictError, ValidationError
 
 class PoolStatus(str, Enum):
     OPEN = "OPEN"
-    LOCKED = "LOCKED"
+    CLOSED = "CLOSED"
 
 
 class PicksNotRevealed(ConflictError):
@@ -60,8 +60,8 @@ class OpenPoolState(PoolState):
         pass
 
 
-class LockedPoolState(PoolState):
-    status = PoolStatus.LOCKED
+class ClosedPoolState(PoolState):
+    status = PoolStatus.CLOSED
 
     def reveal[T](self, picks: Callable[[], T]) -> T:
         return picks()
@@ -104,6 +104,6 @@ class ResolvedBetState(BetState):
 
 
 OPEN_POOL = OpenPoolState()
-LOCKED_POOL = LockedPoolState()
+CLOSED_POOL = ClosedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()

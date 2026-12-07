@@ -20,7 +20,7 @@ from .answers import (
     TextResolution,
 )
 from .states import (
-    LOCKED_POOL,
+    CLOSED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
     UNRESOLVED_BET,
@@ -154,7 +154,7 @@ class Pool:
         return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def state(self, now: datetime) -> PoolState:
-        return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
+        return CLOSED_POOL if self.is_past_deadline(now) else OPEN_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
