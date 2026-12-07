@@ -21,10 +21,8 @@ Prediction → Pick, Result → Resolution, score → Record, Participant → Me
 Participation → Membership, Organizer → Creator or Decider, and invitation →
 Join request ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)).
 Colours follow the course's EventStorming slides (Filipe Correia,
-*EventStorming*, MESW Object Oriented Design 2026-27). The legend marks with an
-asterisk what the slides don't use: red subdomain contours instead of grey ones,
-a red hotspot, a clock on the event that time triggers, and System as the actor
-of a command a policy issues.
+*EventStorming*, MESW Object Oriented Design 2026-27); the legend marks what
+differs with an asterisk.
 
 **Processes and responsibilities.** Each red contour is a subdomain:
 
