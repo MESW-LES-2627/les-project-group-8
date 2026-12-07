@@ -845,6 +845,8 @@ paths:
         or one still OPEN is rejected with an explanation and no Record. Public,
         like getLeaderboard (US32), except that an unlisted Pool the viewer is
         not a Member of counts as unknown, even when the viewer is that User (US37).
+        It also counts the User's Pool wins among the selected Pools that are
+        resolved (US34).
       operationId: getUserRecord
       security:
         - {}
@@ -901,6 +903,41 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Pool 'Champions League Final' is still open; its Record is not available before its deadline."
+
+  /users/{user_id}/record/pools:
+    get:
+      summary: List the Pools a User played, for their Record
+      description: >
+        The Pools past their deadline where the User has at least one Pick and
+        that the viewer can read, each once, ordered by name: the Pools the
+        Record page offers to select (US34). Having a Pick is what counts, not
+        being a Member. Public, like
+        getUserRecord: an unlisted Pool appears only to its Members, even when
+        the viewer is that User (US37). `listed` and `viewer_played` let the
+        page narrow the list to listed Pools or to Pools played together.
+      operationId: listPlayedPools
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: The User's played Pools that the viewer can read; empty when there are none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlayedPool'
+        '404':
+          description: Unknown User id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "User not found."
 
 components:
   securitySchemes:
@@ -1450,14 +1487,40 @@ components:
           type: string
           example: "Pool A"
 
+    PlayedPool:
+      description: A Pool the User played in, as the Record page's Pool picker offers it (US34).
+      allOf:
+        - $ref: '#/components/schemas/RecordPool'
+        - type: object
+          required:
+            - listed
+            - viewer_played
+          properties:
+            listed:
+              type: boolean
+              description: >
+                Anyone can read a listed Pool. An unlisted one is in the list
+                only because the viewer is its Member.
+            viewer_played:
+              type: boolean
+              description: >
+                The viewer also has at least one Pick in this Pool, so the two
+                played it together. Always false for a logged-out viewer, and
+                true for every Pool when the viewer is the User.
+
     UserRecord:
       type: object
-      description: A User's wins and losses over the resolved Bets in the selected Pools.
+      description: >
+        A User's wins and losses over the resolved Bets in the selected Pools,
+        and their Pool wins among those Pools. Accuracy is not sent: it is wins
+        divided by wins plus losses, and a Record with neither has none.
       required:
         - user
         - pools
         - wins
         - losses
+        - pools_resolved
+        - pools_won
       properties:
         user:
           $ref: '#/components/schemas/UserSummary'
@@ -1475,6 +1538,22 @@ components:
           type: integer
           minimum: 0
           example: 3
+        pools_resolved:
+          type: integer
+          minimum: 0
+          description: >
+            How many selected Pools are resolved (past their deadline, with at
+            least one Bet, every Bet with a Resolution) and have every Bet
+            revealed. Only these can be Pool wins.
+          example: 3
+        pools_won:
+          type: integer
+          minimum: 0
+          description: >
+            The User's Pool wins: how many of the Pools counted in
+            `pools_resolved` have the User first on their Leaderboard, alone or
+            tied. Never more than `pools_resolved`.
+          example: 2
 
     Pick:
       type: object
