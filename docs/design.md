@@ -604,6 +604,14 @@ is resolved once
 [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L125-L133)
 sets its Resolution. Neither goes back.
 
+The Pool's phase reaches the frontend as `status`, which
+[`Pool.status()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L155-L156)
+reads from its state
+([`pool_view_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/serializers.py#L54)).
+The page offers the resolve form only when it is `LOCKED`; for a Bet, it reads
+`resolution`
+([`ResolveControl`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/frontend/src/lib/components/ResolveControl.svelte#L19-L25)).
+
 **Mapping to the implementation.**
 
 | Pattern role | Concrete implementation | Explanation |
