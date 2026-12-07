@@ -10,7 +10,7 @@ from tests.acceptance.steps import create_bet, create_pool, join, pick_payload, 
 
 @pytest.mark.parametrize("offset", [-1, 0, 1], ids=["before", "at", "after"])
 def test_visibility_changes_exactly_at_deadline(
-    client, user_repo, pool_repo, monkeypatch, offset,
+    client, user_repo, pool_repo, clock, offset,
 ):
     ana, headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
@@ -25,14 +25,7 @@ def test_visibility_changes_exactly_at_deadline(
         )
         assert response.status_code == 201
 
-    deadline = pool_repo.pools[0].deadline
-
-    class Clock(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return deadline + timedelta(microseconds=offset)
-
-    monkeypatch.setattr("pools.models.datetime", Clock)
+    clock.now = pool_repo.pools[0].deadline + timedelta(microseconds=offset)
     response = client.get(f"/api/pools/{pool['id']}/picks", headers=headers)
     assert response.status_code == 200
     picks = response.get_json()["picks"]

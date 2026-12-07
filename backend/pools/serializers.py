@@ -6,7 +6,7 @@ from .listing import PoolListItem
 from .models import Bet, ChoiceResolution, Membership, Pool, Resolution, TextResolution, UserSummary
 
 
-def pool_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
+def pool_to_json(pool: Pool, now: datetime, viewer_id: str | None = None) -> dict:
     """The full Pool, with `viewer_id`'s membership; None means logged out."""
     return {
         "view": "full",
@@ -14,7 +14,7 @@ def pool_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
         "name": pool.name,
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
-        "status": pool.status().value,
+        "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
         "bets": [bet_to_json(bet) for bet in pool.bets],
@@ -25,7 +25,7 @@ def pool_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
     }
 
 
-def pool_list_item_to_json(item: PoolListItem, viewer_id: str | None = None) -> dict:
+def pool_list_item_to_json(item: PoolListItem, now: datetime, viewer_id: str | None = None) -> dict:
     """A Pool on home's list: what its card shows, with no Bets (US39)."""
     pool = item.pool
     return {
@@ -33,7 +33,7 @@ def pool_list_item_to_json(item: PoolListItem, viewer_id: str | None = None) -> 
         "name": pool.name,
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
-        "status": pool.status().value,
+        "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
@@ -41,17 +41,17 @@ def pool_list_item_to_json(item: PoolListItem, viewer_id: str | None = None) -> 
     }
 
 
-def pool_view_to_json(pool: Pool, viewer_id: str | None = None) -> dict:
+def pool_view_to_json(pool: Pool, now: datetime, viewer_id: str | None = None) -> dict:
     """The full Pool for a viewer who can read it, and its preview for anyone else (US37)."""
     if pool.readable_by(viewer_id):
-        return pool_to_json(pool, viewer_id)
+        return pool_to_json(pool, now, viewer_id)
     return {
         "view": "preview",
         "id": pool.id,
         "name": pool.name,
         "description": pool.description,
         "deadline": _utc_iso(pool.deadline),
-        "status": pool.status().value,
+        "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,

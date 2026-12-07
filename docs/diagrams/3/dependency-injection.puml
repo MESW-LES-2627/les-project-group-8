@@ -1,0 +1,56 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam classAttributeIconSize 0
+hide empty members
+
+title Dependency Injection — create_app chooses each service's collaborators
+
+class "create_app" as create_app <<Composition Root>> {
+  + create_app(user_repo, pool_repo, pick_repo, token_verifier, clock) : Flask
+}
+
+class "client fixture" as client_fixture <<Test composition>> {
+  + client(user_repo, pool_repo, pick_repo, clock)
+}
+
+package "pools" {
+  class PoolService {
+    + PoolService(repository, clock)
+  }
+  class SupabasePoolRepository {
+    + SupabasePoolRepository(client)
+  }
+}
+
+package "picks" {
+  class PickService {
+    + PickService(repository, pools, clock)
+  }
+}
+
+package "shared" {
+  interface Clock <<type>> {
+    + __call__() : datetime
+  }
+  class system_clock <<function>>
+}
+
+package "tests" {
+  class FakePoolRepository
+  class FakeClock {
+    + now : datetime
+  }
+}
+
+client_fixture ..> create_app : passes fakes and FakeClock
+create_app ..> PoolService : builds, injects repository and clock
+create_app ..> PickService : builds, injects repository, PoolService and clock
+PickService --> PoolService : pools
+PoolService --> SupabasePoolRepository : repository, in production
+PoolService --> FakePoolRepository : repository, in tests
+PoolService --> Clock : clock
+Clock <|.. system_clock : in production
+Clock <|.. FakeClock : in tests
+@enduml
