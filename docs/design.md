@@ -903,17 +903,17 @@ implementation; `PoolService` and `PickService` only use what they receive.*
 
 ### 6. Code smells and refactorings
 
-Smells and refactorings use the names in Fowler's *Refactoring* (2nd ed., 2018),
-as listed in the [Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
+Smells and refactorings use the names in the
+[Refactoring.Guru catalog](https://refactoring.guru/refactoring/catalog).
 Evidence links point to commit
 [`28e3f6d`](https://github.com/MESW-LES-2627/les-project-group-8/tree/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16)
 on `staging`, so they keep showing the smell after it is fixed.
 
 | | Smell | Where | Refactoring | Status |
 | :- | :- | :- | :- | :- |
-| 6.1 | Comments | `PickService.list_all_picks` | Rename Method | Implemented |
+| 6.1 | Comments | `PickService.list_all_picks` | Rename Method, Move Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
-| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Extract Method | Not implemented |
+| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Partially implemented |
 
 #### 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -962,12 +962,21 @@ and the comment goes. The callers stop reading `pool.state()` and only decide
 what an open Pool means for them, by handling that error: own Picks, an empty
 list or 409.
 
+For a comment that states a rule, the catalog's treatment is
+[Introduce Assertion](https://refactoring.guru/introduce-assertion). Its page
+prefers an exception when a user's action can cause the condition and the code
+can handle it. Here a request before the deadline causes it and each caller
+handles it, so the Pool raises an error instead of asserting.
+
 ##### Implementation status
 
 Implemented. The method is now `picks_after_deadline`, and it returns
 `pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before the deadline
 and the comment is gone. The callers catch that error instead of reading
-`picks_are_public`, which the Pool's States no longer have.
+`picks_are_public`, which the Pool's States no longer have. The repository's
+`list_all_picks` still ignores the deadline: `PickService.former_members`
+calls it at any time, and returns the Creator only a count per former Member
+(US38).
 
 #### 6.2. Data Class — `Pool`, `Bet` and `LeaderboardEntry`
 
@@ -976,7 +985,7 @@ and the comment is gone. The callers catch that error instead of reading
 [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L88-L101)
 and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/pools/models.py#L104-L123)
 are [Data Classes](https://refactoring.guru/smells/data-class): fields, a state
-lookup and `find_bet`. The [architecture](architecture.md#modules) describes
+lookup and `find_bet`. The [architecture](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/docs/architecture.md#modules) describes
 models as "plain dataclasses" on purpose. Every decision about them is made by
 services that read their fields, which is Feature Envy on the other side:
 
@@ -1015,8 +1024,7 @@ do something.
    State itself and delegates to the Bet. The Bet holds the answer strategy of
    [§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type),
    chosen once when the repository builds it, instead of `PickService`
-   choosing it on every call. The objects stay immutable: the methods return
-   what the repository saves.
+   choosing it on every call. The methods return what the repository saves.
 2. Move Method for the counting and ranking in `ScoreService` into the scores
    models, so a Leaderboard is built already ranked.
 
@@ -1027,7 +1035,7 @@ change. Resolving a text Bet needs that Bet's Pick ids from `picks`, so the
 service fetches them before calling `Pool.resolve`; checking that the response
 was not truncated stays in `PickService`. For the Bet to build answers,
 `ChoiceAnswer` and `TextAnswer` move from `picks` to `pools`, which avoids a
-`pools` ↔ `picks` cycle but changes the module argument in §5.1. The acceptance
+`pools` ↔ `picks` cycle. The acceptance
 tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 `tests/fakes.py` builds Bets differently.
 
@@ -1036,10 +1044,17 @@ tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
 Implemented, as a series of pull requests. The Bet holds its answer
 strategy ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
 `Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
-no service calls a State guard, and `Pool.reveal` guards every User's Picks
+no service calls a State guard, and `Pool.reveal` guards the Picks that
+`picks_after_deadline` returns
 ([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). The scores models
 count a Pool's Scores and build its Leaderboard already ranked, so a
 `LeaderboardEntry` gets its rank when it is created.
+
+Two things stay outside the objects. A Pick or a `LeaderboardEntry` gets
+`former_member` from its service after it is built, because it depends on the
+Pool's memberships. Code outside the Bet still branches on its answer type, as
+the disadvantages of
+[§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) list.
 
 #### 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
 
@@ -1072,13 +1087,17 @@ relies on, and its owner today is whichever copy changes first.
 
 ##### Possible refactoring
 
-[Extract Method](https://refactoring.guru/extract-method) into `shared/`:
-`is_uuid` next to the other input checks in `shared/validation.py`, and
-`utc_iso` in a new `shared/json.py`. Both modules import them. `shared/` still
+[Move Method](https://refactoring.guru/move-method) of one copy into `shared/`,
+removing the other: `is_uuid` next to the other input checks in
+`shared/validation.py`, and `utc_iso` in a new `shared/json.py`. Both modules
+import them. `shared/` still
 depends on no module, as [rule 3](architecture.md#dependency-rules) requires.
 The risk is close to none. The strings must stay the same, which the US2
 deadline assertion and the malformed-id cases in the US18 tests check.
 
 ##### Implementation status
 
-Not implemented.
+Partially implemented. Since
+[`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
+`is_uuid` is in `shared/validation.py`, called by `users`, `pools` and `picks`.
+`_utc_iso` still has two copies.
