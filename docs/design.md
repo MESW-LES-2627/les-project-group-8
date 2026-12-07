@@ -128,19 +128,11 @@ points and Statistics.
 [Iteration 0's code](https://github.com/MESW-LES-2627/les-project-group-8/blob/1b737ad504552c60869e3fe3a4e1461101d5aa08/backend/pools/models.py#L41-L50),
 a Pool was a single question with its own deadline, two Outcomes, a decider and
 a winning Outcome. Since [ADR 0004](adr/0004-pools-contain-bets.md), a Pool
-contains Bets.
-Where the model shows the vision, the MVP's code at
-[`ce99813`](https://github.com/MESW-LES-2627/les-project-group-8/tree/ce99813b30439c65a648cb67e2ef868829033d72)
-still differs:
-
-| Concept | Model | Code |
-| :- | :- | :- |
-| Deadline | `Round.pickDeadline` | [`Pool.deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L141): the Pool's one Round |
-| Answer options | `Outcome`s of a `MultipleChoiceBet` | [`Bet.options`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L107), 2–10 Outcomes |
-| Answer types | Four `Bet` subclasses | [Choice and text](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L30-L34) only |
-| Decider | `Pool` → `User`, as decider | [`Pool.decider`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L143), always the creator |
-| Winning result | `Resolution` | [`Bet.resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L111): a [winning Outcome](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L55-L58) or [a judgement per Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/answers.py#L62-L65) |
-| Rounds, Templates, points, Statistics | In the model | Not in the code |
+contains Bets, as in the model. The MVP's code has only what the MVP needs: no
+Rounds, so
+[the deadline is the Pool's](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/pools/models.py#L141);
+only multiple-choice and open-ended Bets; and no Templates, points or
+Statistics.
 
 ## Iteration 0
 
