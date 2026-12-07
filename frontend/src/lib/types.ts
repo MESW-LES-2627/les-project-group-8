@@ -31,6 +31,12 @@ export interface PlayedPool extends RecordPool {
 	viewer_played: boolean;
 }
 
+/** A User and the Pools they played that the viewer can read; the User is named even with none. */
+export interface PlayedPools {
+	user: UserSummary;
+	pools: PlayedPool[];
+}
+
 export interface UserRecord {
 	user: UserSummary;
 	pools: RecordPool[];

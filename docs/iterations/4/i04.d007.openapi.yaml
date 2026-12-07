@@ -923,13 +923,13 @@ paths:
         - $ref: '#/components/parameters/UserId'
       responses:
         '200':
-          description: The User's played Pools that the viewer can read; empty when there are none.
+          description: >
+            The User, so the page names them even with no Pools to show, and
+            their played Pools that the viewer can read.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PlayedPool'
+                $ref: '#/components/schemas/PlayedPools'
         '404':
           description: Unknown User id.
           content:
@@ -1507,6 +1507,21 @@ components:
                 The viewer also has at least one Pick in this Pool, so the two
                 played it together. Always false for a logged-out viewer, and
                 true for every Pool when the viewer is the User.
+
+    PlayedPools:
+      type: object
+      description: A User and the Pools they played that the viewer can read (US34).
+      required:
+        - user
+        - pools
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        pools:
+          type: array
+          description: Each Pool once, ordered by name; empty when there are none.
+          items:
+            $ref: '#/components/schemas/PlayedPool'
 
     UserRecord:
       type: object
