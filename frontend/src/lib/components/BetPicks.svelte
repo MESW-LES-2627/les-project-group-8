@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
+	import { recordHref } from '#lib/record.ts';
 	import type { Bet, Pick } from '#lib/types.ts';
 	import FormerMemberTag from './FormerMemberTag.svelte';
 
@@ -19,7 +20,7 @@
 			<ul class="mt-3 space-y-2">
 				{#each picks as pick (pick.id)}
 					<li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-						<span class="font-bold">{pick.user.name}{#if pick.former_member}<FormerMemberTag />{/if}</span>
+						<span class="font-bold"><a href={recordHref(pick.user.id)} class="hover:underline">{pick.user.name}</a>{#if pick.former_member}<FormerMemberTag />{/if}</span>
 						{#if isText}
 							<span class="min-w-0 wrap-anywhere">{pick.answer_text}</span>
 							{#if bet.resolution?.type === 'text' && pick.is_correct !== undefined}

@@ -6,6 +6,7 @@
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { formatDeadline } from '#lib/format.ts';
+	import { recordHref } from '#lib/record.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -35,7 +36,9 @@
 		<p class="mt-2 text-sm text-neutral-700">{pool.description}</p>
 	{/if}
 	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Deadline {formatDeadline(pool.deadline)}</p>
-	<p class="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">By {pool.creator.name}</p>
+	<p class="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">
+		By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
+	</p>
 	<MembershipPanel {pool} loggedIn={data.loggedIn} user={data.user} {loginHref} {form} />
 	{#if pool.view === 'preview'}
 		<!-- A non-Member of an unlisted Pool gets only enough to ask to join (US37). -->
@@ -64,11 +67,7 @@
 					Could not load leaderboard: {data.leaderboardLoadError}
 				</p>
 			{:else}
-				<Leaderboard
-					entries={data.leaderboard}
-					currentUserId={data.user?.id ?? null}
-					recordHref={(userId) => `/record/${userId}?pool=${pool.id}`}
-				/>
+				<Leaderboard entries={data.leaderboard} currentUserId={data.user?.id ?? null} {recordHref} />
 			{/if}
 		{/if}
 

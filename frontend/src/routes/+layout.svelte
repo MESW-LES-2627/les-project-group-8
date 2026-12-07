@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { recordHref } from '#lib/record.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
@@ -18,7 +19,7 @@
 			<div class="flex items-center gap-4">
 				{#if data.loggedIn}
 					{#if data.user}
-						<a href="/account" class="text-sm font-bold hover:underline">{data.user.name}</a>
+						<a href={recordHref(data.user.id)} class="text-sm font-bold hover:underline">{data.user.name}</a>
 					{/if}
 					<form method="POST" action="/logout">
 						<button

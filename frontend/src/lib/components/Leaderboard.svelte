@@ -5,7 +5,7 @@
 	let { entries, currentUserId, recordHref = null }: {
 		entries: LeaderboardEntry[];
 		currentUserId: string | null;
-		/** Where each participant's combined Record lives; no link without it. */
+		/** Where each participant's Record lives; no link without it. */
 		recordHref?: ((userId: string) => string) | null;
 	} = $props();
 </script>

@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, Pool, PoolQuery, PoolSummary, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -172,6 +172,14 @@ export function getUserRecord(userId: string, poolIds: string[], accessToken?: s
 		query.append('pool', poolId);
 	}
 	return request<UserRecord>(`/users/${encodeURIComponent(userId)}/record?${query}`, { accessToken });
+}
+
+/**
+ * The User and the closed Pools they played that the viewer can read, by name: what their Record
+ * page offers (US34). An unlisted Pool shows only to a viewer who is its Member (US37).
+ */
+export function listPlayedPools(userId: string, accessToken?: string): Promise<PlayedPools> {
+	return request<PlayedPools>(`/users/${encodeURIComponent(userId)}/record/pools`, { accessToken });
 }
 
 /** The User the access token belongs to. */
