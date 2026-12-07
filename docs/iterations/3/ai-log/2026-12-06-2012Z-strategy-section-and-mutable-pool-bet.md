@@ -7,9 +7,10 @@
 - **What we decided ourselves, and why:**
   - João asked for a shorter §5.1 without user stories, acceptance criteria, tests or Python details: motivated by answer types being an open set, and showing the choice of a strategy apart from its use, which the professor values.
   - He edited the rationale paragraph himself and dropped the book citation.
-  - He asked for §5.2 in the same direct form as §5.1.
+  - He asked for §5.2 in the same direct form as §5.1, with the frontend where the Pool's phase reaches it, and with the next iteration's early closing as a reason for more phases.
   - He chose to remove `frozen` and `replace` only from `Pool` and `Bet`, the Contexts of the patterns, and to keep the plain dataclasses frozen.
 - **Where it was wrong:**
   - Presented the costs of dropping `frozen` as consequences of mutability. João pointed out that they depend on how the code is written, which holds for all of them except aliasing and hashing.
+  - Described the Bet's in-memory switch to resolved as if the resolve request used it. Nothing reads it again in that request, and the page discards the response, reloads the Pool and reads `resolution` itself.
 - **How we checked:** `pytest` (289 passed, 4 skipped). Without `frozen` anywhere, the suite still passed, so nothing hashes or changes the domain objects today. With `Bet.resolve` changing the Bet but the fake unchanged, 11 resolution tests failed and 3 errored with 409, because the fake handed out the Bets it stored; returning copies fixed them. Each §5.1 link's line range was read back with `git show`, and each `#anchor` checked against the headings; the same for §5.2, where one range was off by a line and was fixed.
 - **Notes:** §6.2 still says that "the objects stay immutable"; left for João to decide.

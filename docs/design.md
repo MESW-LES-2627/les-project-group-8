@@ -567,9 +567,12 @@ allows depends on whether it has its Resolution:
 | Resolve a Bet | refused | allowed, if the Bet is unresolved |
 | Read every User's Picks | hidden | shown |
 
-Phases are an open set: each new one, such as a Pool its Creator cancels or
-one settled once every Bet is resolved, changes what the actions allow. Before this pattern, each service tested the
-phase itself, after its other checks
+Phases are an open set: the next iteration plans Pools that are open, locked,
+closed or resolved, Bets with their own times, and a Creator who closes, locks
+or reveals early
+([ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)). Each
+new phase changes what the actions allow. Before this pattern, each service
+tested the phase itself, after its other checks
 ([`resolve_bet` at `6227ce4`, lines 65–68](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/pools/service.py#L65-L68),
 [`save_pick` at `6227ce4`, lines 50–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/picks/service.py#L50-L53)).
 Growing that into one branch per phase means:
@@ -695,7 +698,8 @@ every call; their actions only call it.*
 - *A new phase leaves the actions unchanged.* It needs a `PoolStatus` value,
   one `PoolState` subclass and the condition in `Pool.state()` that returns
   it. `add_bet`, `request_join`, `approve`, `answer`, `resolve` and `reveal`
-  do not change.
+  do not change. Closing early sets the deadline to now, so the derived state
+  locks the Pool with no new code.
 - *One place per phase.* What an open Pool allows, and the error for each
   refusal, is one class.
 - *The state cannot disagree with the data.* It is derived from the deadline
