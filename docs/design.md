@@ -497,10 +497,10 @@ strategy; `Pool` and the services only use the Bet.*
 
 **Advantages.**
 
-- *A new answer type leaves the Bet and its users unchanged.* It needs an `AnswerType` value,
+- *A new answer type needs no new branch to choose its rules.* It needs an `AnswerType` value,
   one `AnswerStrategy` subclass with both methods and its entry in
   [`_STRATEGIES`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L144-L146).
-  `Pool`, `Bet` and the services do not change, so the shared rules are not
+  `Pool.answer` and `Pool.resolve` do not change, so the shared rules are not
   touched for each new type.
 - *One place per type.* Each type's rules for answers and Resolutions are one
   class, apart from the shared rules and from the other types.
@@ -525,7 +525,8 @@ strategy; `Pool` and the services only use the Bet.*
   ([`_is_correct`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/models.py#L39-L44)),
   storage
   ([`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/repository.py#L64-L77),
-  [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/repository.py#L262-L267))
+  [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/repository.py#L262-L267),
+  [`publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/service.py#L100-L108))
   and JSON
   ([`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/serializers.py#L90-L95),
   [`pick_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/routes.py#L62-L63))
@@ -639,12 +640,12 @@ classDiagram
         +deadline: datetime
         +bets: tuple~Bet~
         +state(now) PoolState
-        +add_bet(payload, by) NewBet
+        +add_bet(payload, by, now) NewBet
         +request_join(by, now) Membership
-        +approve(user_id, by) Membership
-        +answer(bet_id, payload, by) Answer
-        +resolve(bet_id, payload, by, pick_ids) Bet
-        +reveal(picks) T
+        +approve(user_id, by, now) Membership
+        +answer(bet_id, payload, by, now) Answer
+        +resolve(bet_id, payload, by, pick_ids, now) Bet
+        +reveal(picks, now) T
     }
     class Bet {
         <<Context>>
@@ -809,7 +810,7 @@ methods, as is usual in Python.
 | Role | Concrete implementation | Explanation |
 | --- | --- | --- |
 | Composition Root, the assembler [1], [2] | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65) | Builds the whole graph by hand [3]. The tests build their own app through it, passing other parts ([`client` fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/conftest.py#L32-L42)), which Flask's application factory is meant for [5]. |
-| Constructor Injection [1] | Services: [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/service.py#L12-L13), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/service.py#L13-L15), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L18-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/resolutions/service.py#L11-L14), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/scores/service.py#L16-L19) | Each receives its repository, the services it calls and the clock. |
+| Constructor Injection [1] | Services: [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/service.py#L12-L13), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/service.py#L13-L15), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L18-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/resolutions/service.py#L11-L14), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/scores/service.py#L16-L19) | Each receives the collaborators it uses: its repository, if it has one, and the services it calls. `PoolService`, `PickService` and `ResolutionService` also receive the clock. |
 | Constructor Injection [1] | Repositories: [`SupabaseUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/repository.py#L7-L8), [`SupabasePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/repository.py#L47-L48), [`SupabasePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/repository.py#L14-L15) | Each receives the Supabase client that [`get_supabase_client`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/db.py#L9-L15) builds from the environment. |
 | Constructor Injection [1] | [`TokenVerifier`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L30-L31) | Receives the function that finds a token's signing key: from the published keys ([`for_jwks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L38-L43)) or one test key ([`for_public_key`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L33-L36)). |
 | Constructor Injection [1], in a factory function | [`create_pools_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/routes.py#L22-L24) and the other `create_*_blueprint`, [`create_login_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L69), [`create_viewer_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L87) | Each receives its collaborators once, from `create_app`, and builds a Blueprint or a guard that keeps them in a closure. Fowler's forms are written for classes; we treat these factories as constructors, since they play that role. |
