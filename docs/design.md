@@ -799,6 +799,11 @@ calls the code that reads the environment. The domain receives the time as an
 argument: the services pass `now=self._clock()` to the Pool
 ([`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/models.py#L269-L278)), which holds no clock.
 
+Fowler's assembler injects an implementation of a Java interface [1]. Our
+repositories implement no declared interface, since Python has no `interface`
+construct: a fake fits where a Supabase repository does by having the same
+methods, as is usual in Python.
+
 **Mapping to the implementation.**
 
 | Role | Concrete implementation | Explanation |
@@ -875,19 +880,10 @@ implementation; `PoolService` and `PickService` only use what they receive.*
 
 **Disadvantages.**
 
-- *`create_app` grows with the app.* Every new service or collaborator edits
-  it, and the order of construction follows the dependencies: `PickService`
-  needs `PoolService` first
+- *The assembly is manual.* When a service gains a collaborator, its call in
+  `create_app` has to change and, if needed, the order of construction:
+  `PickService` needs `PoolService` first
   ([lines 47–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L53)).
-- *The contracts are implicit.* Python has no `interface` construct: an
-  object fits wherever its methods do, which is the language's usual style,
-  so no interface declares what a repository must offer. A fake matches the
-  Supabase repository by having the same methods, and nothing checks that
-  until a test calls a missing one. The type hints name concrete services
-  (`pools: PoolService`).
-- *The time travels through the calls.* The Pool's time-dependent methods take
-  `now`, so each service and the pools routes pass it
-  ([`now = clock()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/routes.py#L29)).
 
 **Alternatives.**
 
