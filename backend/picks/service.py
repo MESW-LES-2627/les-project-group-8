@@ -6,6 +6,7 @@ import uuid
 from pools.models import Pool, TextResolution
 from pools.service import PoolService
 from pools.states import PicksNotRevealed
+from shared.clock import Clock
 from shared.errors import NotFoundError, ValidationError
 from shared.validation import accept_only, is_uuid, require_json_object
 from users.models import User
@@ -14,9 +15,10 @@ from .models import FormerMember, Pick
 
 
 class PickService:
-    def __init__(self, repository, pools: PoolService):
+    def __init__(self, repository, pools: PoolService, clock: Clock):
         self._repository = repository
         self._pools = pools
+        self._clock = clock
 
     def list_picks(self, pool_id, user: User) -> list[Pick]:
         """Every User's Picks after the deadline; before it, only `user`'s own. Members only if unlisted."""
@@ -66,7 +68,7 @@ class PickService:
 
     def picks_after_deadline(self, pool: Pool) -> list[Pick]:
         """Every User's Picks in `pool`. Raises PicksNotRevealed before its deadline."""
-        return pool.reveal(lambda: self._all_picks(pool))
+        return pool.reveal(lambda: self._all_picks(pool), now=self._clock())
 
     def _all_picks(self, pool: Pool) -> list[Pick]:
         if not pool.bets:
@@ -103,7 +105,7 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        answer = pool.answer(bet_id, payload, by=user)
+        answer = pool.answer(bet_id, payload, by=user, now=self._clock())
         return self._repository.create_or_replace(bet_id, user.id, answer)
 
 

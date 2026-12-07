@@ -3,7 +3,6 @@
 import uuid
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
 
 import pytest
 
@@ -231,6 +230,7 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
     user_repo,
     pool_repo,
     pick_repo,
+    clock,
     seconds_after_deadline,
 ):
     _, headers = sign_in(user_repo)
@@ -258,24 +258,23 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
     pool_repo.pools[0] = replace(pool_repo.pools[0], deadline=deadline)
 
     # Cover the boundary and a passed deadline with a fixed clock.
-    with patch("pools.models.datetime") as clock:
-        clock.now.return_value = deadline + timedelta(seconds=seconds_after_deadline)
-        added = client.post(
-            f"/api/pools/{pool['id']}/bets",
-            json=bet_payload(),
+    clock.now = deadline + timedelta(seconds=seconds_after_deadline)
+    added = client.post(
+        f"/api/pools/{pool['id']}/bets",
+        json=bet_payload(),
+        headers=headers,
+    )
+    assert added.status_code == 400
+    assert added.get_json() == {"error": "Bets cannot be added after the pool's deadline."}
+    for bet in bets:
+        picked = client.post(
+            f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
+            json=pick_payload(bet["options"][1]["id"]),
             headers=headers,
         )
-        assert added.status_code == 400
-        assert added.get_json() == {"error": "Bets cannot be added after the pool's deadline."}
-        for bet in bets:
-            picked = client.post(
-                f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
-                json=pick_payload(bet["options"][1]["id"]),
-                headers=headers,
-            )
-            assert picked.status_code == 400
-            assert picked.get_json() == {"error": "Picks are closed for this pool."}
-        assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "LOCKED"
+        assert picked.status_code == 400
+        assert picked.get_json() == {"error": "Picks are closed for this pool."}
+    assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "LOCKED"
 
     assert len(pool_repo.get_pool(pool["id"]).bets) == 2
     assert len(pick_repo.picks) == 1

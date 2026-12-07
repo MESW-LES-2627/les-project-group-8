@@ -5,50 +5,42 @@ skinparam defaultFontName "Segoe UI"
 skinparam classAttributeIconSize 0
 hide empty members
 
-title Strategy pattern — a Bet parses its answer (US28)
+title Strategy pattern — a Bet parses its answer and its Resolution
 
 package "pools" {
-  class Bet <<Context>> {
-    + options : tuple[Outcome, ...]
-    + answer_strategy : AnswerStrategy
-    + answer_type() : AnswerType
-    + parse_answer(payload : dict) : Answer
-  }
-
-  interface AnswerStrategy <<Strategy>> {
-    + answer_type : AnswerType
-    + parse(payload : dict, bet : Bet) : Answer
-  }
-
-  class ChoiceAnswerStrategy <<ConcreteStrategy>> {
-    + parse(payload, bet) : ChoiceAnswer
-  }
-
-  class TextAnswerStrategy <<ConcreteStrategy>> {
-    + parse(payload, bet) : TextAnswer
-  }
-
-  class "answer_strategy_for(answer_type)" as Lookup <<function>>
-
-  class ChoiceAnswer {
-    + outcome_id : str
-  }
-  class TextAnswer {
-    + text : str
-  }
-
-  enum AnswerType {
-    CHOICE
-    TEXT
-  }
-
   class SupabasePoolRepository <<Client>> {
     + get_pool(pool_id) : Pool
   }
 
   class Pool {
     + bets : tuple[Bet, ...]
-    + answer(bet_id, payload) : Answer
+    + answer(bet_id, payload, by) : Answer
+    + resolve(bet_id, payload, by, pick_ids) : Bet
+  }
+
+  class Bet <<Context>> {
+    + options : tuple[Outcome, ...]
+    + answer_strategy : AnswerStrategy
+    + resolution : Resolution
+    + answer_type() : AnswerType
+    + parse_answer(payload) : Answer
+    + resolve(payload, pick_ids)
+  }
+
+  interface AnswerStrategy <<Strategy>> {
+    + answer_type : AnswerType
+    + parse_answer(payload, bet) : Answer
+    + parse_resolution(payload, bet, pick_ids) : Resolution
+  }
+
+  class ChoiceAnswerStrategy <<ConcreteStrategy>> {
+    + parse_answer(payload, bet) : ChoiceAnswer
+    + parse_resolution(payload, bet, pick_ids) : ChoiceResolution
+  }
+
+  class TextAnswerStrategy <<ConcreteStrategy>> {
+    + parse_answer(payload, bet) : TextAnswer
+    + parse_resolution(payload, bet, pick_ids) : TextResolution
   }
 }
 
@@ -58,19 +50,17 @@ package "picks" {
   }
 }
 
+package "resolutions" {
+  class ResolutionService {
+    + resolve_bet(pool_id, bet_id, payload, user) : Bet
+  }
+}
+
+SupabasePoolRepository ..> Bet : chooses, with answer_strategy_for(answer_type)
+PickService ..> Pool : answer(bet_id, payload, by)
+ResolutionService ..> Pool : resolve(bet_id, payload, by, pick_ids)
+Pool ..> Bet : uses, with parse_answer and resolve
 Bet o--> "1" AnswerStrategy : answer_strategy
 AnswerStrategy <|.. ChoiceAnswerStrategy
 AnswerStrategy <|.. TextAnswerStrategy
-AnswerStrategy --> AnswerType
-ChoiceAnswerStrategy ..> ChoiceAnswer : returns
-TextAnswerStrategy ..> TextAnswer : returns
-SupabasePoolRepository ..> Lookup : uses
-SupabasePoolRepository ..> Bet : builds with its strategy
-PickService ..> Pool : answer(bet_id, payload)
-Pool ..> Bet : parse_answer(payload)
-
-note right of Pool
-  Shared rules stay here: Bet in Pool,
-  deadline, unresolved Bet.
-end note
 @enduml

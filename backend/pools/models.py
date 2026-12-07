@@ -99,7 +99,7 @@ class NewBet:
     answer_type: AnswerType = AnswerType.CHOICE
 
 
-@dataclass(frozen=True)
+@dataclass
 class Bet:
     id: str
     pool_id: str
@@ -122,18 +122,18 @@ class Bet:
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
 
-    def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> "Bet":
-        """Return this Bet resolved by `payload`, or raise ValidationError.
+    def resolve(self, payload, pick_ids: Callable[[], set[str]]) -> None:
+        """Set this Bet's Resolution from `payload`, or raise ValidationError and leave it unresolved.
 
         `pick_ids` returns the ids of the text Picks to judge. Only the text
         strategy calls it, after the payload is checked.
         """
         payload = require_json_object(payload)
         accept_only(payload, "winning_outcome_id", "judgements")
-        return replace(self, resolution=self.answer_strategy.parse_resolution(payload, self, pick_ids))
+        self.resolution = self.answer_strategy.parse_resolution(payload, self, pick_ids)
 
 
-@dataclass(frozen=True)
+@dataclass
 class Pool:
     id: str
     name: str
@@ -146,30 +146,30 @@ class Pool:
     listed: bool = False
     memberships: tuple[Membership, ...] = ()
 
-    def is_past_deadline(self, now: datetime | None = None) -> bool:
-        return (now or datetime.now(timezone.utc)) >= self.deadline
+    def is_past_deadline(self, now: datetime) -> bool:
+        return now >= self.deadline
 
-    def state(self, now: datetime | None = None) -> PoolState:
+    def state(self, now: datetime) -> PoolState:
         return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
 
-    def status(self, now: datetime | None = None) -> PoolStatus:
+    def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
 
-    def reveal[T](self, picks: Callable[[], T]) -> T:
+    def reveal[T](self, picks: Callable[[], T], now: datetime) -> T:
         """Return `picks()`, every User's Picks, only once the deadline has passed.
 
         Raises PicksNotRevealed before it, without calling `picks` (US16).
         """
-        return self.state().reveal(picks)
+        return self.state(now).reveal(picks)
 
-    def add_bet(self, payload, by: User) -> NewBet:
+    def add_bet(self, payload, by: User, now: datetime) -> NewBet:
         """Return the Bet that `by` adds from `payload`, for the repository to save."""
         if by.id != self.creator.id:
             raise ForbiddenError("Only the pool's creator can add bets.")
-        self.state().require_bet_creation()
+        self.state(now).require_bet_creation()
         return parse_new_bet(payload)
 
     def membership_of(self, user_id: str | None) -> MembershipStatus:
@@ -224,7 +224,7 @@ class Pool:
             raise NotFoundError("Join request not found.")
         return membership
 
-    def request_join(self, by: User, now: datetime | None = None) -> Membership | None:
+    def request_join(self, by: User, now: datetime) -> Membership | None:
         """Return the Join request `by` makes, for the repository to save.
 
         None when one is already pending, so asking twice changes nothing.
@@ -235,7 +235,7 @@ class Pool:
         self.state(now).require_join()
         if status == MembershipStatus.REQUESTED:
             return None
-        return Membership(UserSummary.of(by), MembershipStatus.REQUESTED, now or datetime.now(timezone.utc))
+        return Membership(UserSummary.of(by), MembershipStatus.REQUESTED, now)
 
     def cancel_request(self, by: User) -> None:
         """Check `by` has a pending Join request to delete; allowed at any time."""
@@ -247,11 +247,11 @@ class Pool:
         requests = (item for item in self.memberships if item.status == MembershipStatus.REQUESTED)
         return tuple(sorted(requests, key=lambda item: (item.created_at, item.user.id)))
 
-    def approve(self, user_id: str, by: User) -> Membership:
+    def approve(self, user_id: str, by: User, now: datetime) -> Membership:
         """Return the membership the Creator grants, for the repository to save."""
         self._require_creator(by)
         request = self._pending_request(user_id)
-        self.state().require_join()
+        self.state(now).require_join()
         return replace(request, status=MembershipStatus.MEMBER)
 
     def reject(self, user_id: str, by: User) -> None:
@@ -266,19 +266,19 @@ class Pool:
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise NotFoundError("You are not a member of this pool.")
 
-    def answer(self, bet_id: str, payload: dict, by: User) -> Answer:
+    def answer(self, bet_id: str, payload: dict, by: User, now: datetime) -> Answer:
         """Return `by`'s answer in `payload` to one of this Pool's Bets, for the repository to save."""
         if self.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
         if bet is None:
             raise ValidationError("Field 'bet_id' must be the id of a bet in this pool.")
-        self.state().require_pick()
+        self.state(now).require_pick()
         bet.state.require_pick()
         return bet.parse_answer(payload)
 
-    def resolve(self, bet_id: str, payload, by: User, pick_ids: Callable[[], set[str]]) -> Bet:
-        """Return the Bet that `by` resolves from `payload`, for the repository to save.
+    def resolve(self, bet_id: str, payload, by: User, pick_ids: Callable[[], set[str]], now: datetime) -> Bet:
+        """Resolve the Bet that `by` names from `payload` and return it, for the repository to save.
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 404, 403, 409, then 400.
@@ -289,18 +289,19 @@ class Pool:
         if by.id != self.decider.id:
             raise ForbiddenError("Only the pool's decider can resolve its bets.")
         bet.state.require_resolution()
-        self.state().require_resolution()
-        return bet.resolve(payload, pick_ids)
+        self.state(now).require_resolution()
+        bet.resolve(payload, pick_ids)
+        return bet
 
 
-def parse_new_pool(payload, creator: UserSummary, now: datetime | None = None) -> NewPool:
+def parse_new_pool(payload, creator: UserSummary, now: datetime) -> NewPool:
     payload = require_json_object(payload)
     # The creator and decider come from the token, and Bets are added separately.
     accept_only(payload, "name", "description", "deadline", "listed")
     return NewPool(
         name=required_text(payload, "name", MAX_NAME_LENGTH),
         description=_description(payload.get("description", "")),
-        deadline=_future_deadline(payload.get("deadline"), now or datetime.now(timezone.utc)),
+        deadline=_future_deadline(payload.get("deadline"), now),
         creator=creator,
         decider=creator,
         listed=_listed(payload.get("listed", False)),

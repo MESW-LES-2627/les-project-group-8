@@ -1,6 +1,6 @@
 """US28: Create and answer an open-ended Bet."""
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
@@ -32,16 +32,9 @@ def picks(client, pool, headers):
     return response.get_json()["picks"]
 
 
-def freeze_clock(monkeypatch, pool_repo, offset):
+def freeze_clock(clock, pool_repo, offset):
     """Move the clock to the Pool's deadline plus `offset` microseconds."""
-    deadline = pool_repo.pools[0].deadline
-
-    class Clock(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return deadline + timedelta(microseconds=offset)
-
-    monkeypatch.setattr("pools.models.datetime", Clock)
+    clock.now = pool_repo.pools[0].deadline + timedelta(microseconds=offset)
 
 
 def test_creator_adds_a_text_bet_without_options(client, user_repo):
@@ -210,7 +203,7 @@ def test_replacing_an_answer_changes_only_mine(client, user_repo, pick_repo):
 
 @pytest.mark.parametrize("offset", [0, 1], ids=["at", "after"])
 def test_nothing_changes_at_or_after_the_deadline(
-    client, user_repo, pool_repo, pick_repo, monkeypatch, offset,
+    client, user_repo, pool_repo, pick_repo, clock, offset,
 ):
     # 28.7 Given Ana has an answer, Bruno has none, and the clock is at or after the deadline
     ana, ana_headers = sign_in(user_repo, name="Ana")
@@ -219,7 +212,7 @@ def test_nothing_changes_at_or_after_the_deadline(
     join(client, pool, ana_headers, bruno, bruno_headers)
     bet = text_bet(client, pool["id"], ana_headers)
     answer(client, pool, bet, ana_headers, "Ronaldo")
-    freeze_clock(monkeypatch, pool_repo, offset)
+    freeze_clock(clock, pool_repo, offset)
 
     # When Ana adds an open-ended Bet or replaces her answer, and Bruno submits one
     added = client.post(
@@ -254,7 +247,7 @@ def test_other_answers_stay_hidden_before_the_deadline(client, user_repo):
     assert [(pick["user"]["id"], pick["answer_text"]) for pick in visible] == [(ana.id, "Ronaldo")]
 
 
-def test_answers_are_revealed_from_the_deadline(client, user_repo, pool_repo, monkeypatch):
+def test_answers_are_revealed_from_the_deadline(client, user_repo, pool_repo, clock):
     # 28.9 Given Ana and Bruno have answers, and another Bet has none
     ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
@@ -268,7 +261,7 @@ def test_answers_are_revealed_from_the_deadline(client, user_repo, pool_repo, mo
     answer(client, pool, bet, ana_headers, "Mbappé")
 
     # When the clock reaches the deadline and another participant views the Pool
-    freeze_clock(monkeypatch, pool_repo, 0)
+    freeze_clock(clock, pool_repo, 0)
     visible = picks(client, pool, carla_headers)
 
     # Then both names and their latest answers are visible; the other Bet has none
@@ -302,11 +295,11 @@ def test_answer_cannot_be_saved_for_someone_else(client, user_repo, pick_repo):
     assert len(pick_repo.picks) == 1
 
 
-def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user_repo, pool_repo, monkeypatch):
+def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user_repo, pool_repo, clock):
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = text_bet(client, pool["id"], headers)
-    freeze_clock(monkeypatch, pool_repo, 1)
+    freeze_clock(clock, pool_repo, 1)
 
     response = client.post(
         f"/api/pools/{pool['id']}/bets/{bet['id']}/resolve",
@@ -318,12 +311,12 @@ def test_text_bet_cannot_be_resolved_by_selecting_a_winning_outcome(client, user
     assert pool_repo.pools[0].bets[0].resolution is None
 
 
-def test_unresolved_text_picks_count_as_neither_win_nor_loss(client, user_repo, pool_repo, monkeypatch):
+def test_unresolved_text_picks_count_as_neither_win_nor_loss(client, user_repo, pool_repo, clock):
     ana, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = text_bet(client, pool["id"], headers)
     answer(client, pool, bet, headers, "Ronaldo")
-    freeze_clock(monkeypatch, pool_repo, 1)
+    freeze_clock(clock, pool_repo, 1)
 
     response = client.get(f"/api/pools/{pool['id']}/leaderboard")
 

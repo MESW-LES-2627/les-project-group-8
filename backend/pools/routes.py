@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from shared.auth import LoginGuard, ViewerGuard
+from shared.clock import Clock
 from shared.validation import accept_only, require_json_object
 from users.models import User
 
@@ -19,13 +20,14 @@ from .service import PoolService
 
 
 def create_pools_blueprint(
-    service: PoolService, login_required: LoginGuard, viewer_optional: ViewerGuard
+    service: PoolService, login_required: LoginGuard, viewer_optional: ViewerGuard, clock: Clock
 ) -> Blueprint:
     blueprint = Blueprint("pools", __name__)
 
     def _list_pools_for(viewer_id: str | None):
         items = service.list_pools(parse_pool_query(request.args), viewer_id)
-        return jsonify([pool_list_item_to_json(item, viewer_id) for item in items])
+        now = clock()
+        return jsonify([pool_list_item_to_json(item, now, viewer_id) for item in items])
 
     @login_required
     def _list_my_pools(current_user: User):
@@ -44,13 +46,13 @@ def create_pools_blueprint(
     @blueprint.get("/pools/<pool_id>")
     @viewer_optional
     def get_pool(pool_id, viewer: User | None):
-        return jsonify(pool_view_to_json(service.get_pool(pool_id), viewer.id if viewer else None))
+        return jsonify(pool_view_to_json(service.get_pool(pool_id), clock(), viewer.id if viewer else None))
 
     @blueprint.post("/pools")
     @login_required
     def create_pool(current_user: User):
         pool = service.create_pool(request.get_json(silent=True), creator=current_user)
-        return jsonify(pool_to_json(pool, current_user.id)), 201
+        return jsonify(pool_to_json(pool, clock(), current_user.id)), 201
 
     @blueprint.post("/pools/<pool_id>/bets")
     @login_required
