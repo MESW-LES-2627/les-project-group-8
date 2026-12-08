@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { secondaryButtonClass } from '#lib/form.ts';
+	import { choiceInputClass, secondaryButtonClass } from '#lib/form.ts';
 	import { recordHref } from '#lib/record.ts';
 	import type { UserSummary } from '#lib/types.ts';
 
@@ -67,10 +67,10 @@
 					>
 						<input type="hidden" name="user_id" value={member.id} />
 						<label class="flex cursor-pointer items-center gap-1.5 text-[var(--text)]">
-							<input type="radio" name="picks" value="keep" checked class="border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] focus:ring-[var(--accent)]" /> Keep their picks
+							<input type="radio" name="picks" value="keep" checked class={choiceInputClass} /> Keep their picks
 						</label>
 						<label class="flex cursor-pointer items-center gap-1.5 text-[var(--text)]">
-							<input type="radio" name="picks" value="delete" class="border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] focus:ring-[var(--accent)]" /> Delete their picks
+							<input type="radio" name="picks" value="delete" class={choiceInputClass} /> Delete their picks
 						</label>
 						<span class="flex gap-2">
 							<button type="submit" disabled={submitting} class={secondaryButtonClass}>Confirm remove</button>

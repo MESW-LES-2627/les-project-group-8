@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { choiceInputClass, errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { POOL_DESCRIPTION_MAX, POOL_NAME_MAX, type PoolFieldErrors } from '#lib/pool.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import Form from './Form.svelte';
@@ -63,7 +63,7 @@
 				type="checkbox"
 				checked={form?.values?.listed ?? false}
 				aria-describedby="listed-hint"
-				class="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] focus:ring-[var(--accent)]"
+				class="mt-0.5 h-4 w-4 rounded {choiceInputClass}"
 			/>
 			<div>
 				<label for="listed" class="text-sm font-semibold text-[var(--text)]">Listed</label>
