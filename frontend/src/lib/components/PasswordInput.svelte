@@ -21,7 +21,7 @@
 	let showPassword = $state(false);
 </script>
 
-<div class="relative mt-1">
+<div class="relative mt-1.5">
 	<input
 		{id}
 		{name}
@@ -37,7 +37,7 @@
 		onclick={() => (showPassword = !showPassword)}
 		aria-label={showPassword ? 'Hide password' : 'Show password'}
 		aria-pressed={showPassword}
-		class="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3 text-neutral-500 transition hover:text-black focus:outline-none focus-visible:text-black"
+		class="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3 text-[var(--text-muted)] transition hover:text-[var(--text)] focus:outline-none focus-visible:text-[var(--accent)]"
 	>
 		{#if showPassword}
 			<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

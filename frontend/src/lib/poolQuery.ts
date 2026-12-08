@@ -10,7 +10,7 @@ const pick = <T extends string>(raw: string | null, allowed: T[], fallback: T): 
 	allowed.includes(raw as T) ? (raw as T) : fallback;
 
 /** The query home's URL asks for: My Pools by default when logged in, only Explore when logged out. */
-export function homeQuery(params: URLSearchParams, loggedIn: boolean): PoolQuery {
+export function homeQuery(params: Pick<URLSearchParams, 'get'>, loggedIn: boolean): PoolQuery {
 	const scope = loggedIn ? pick(params.get('tab'), SCOPES, 'mine') : 'explore';
 	return {
 		scope,

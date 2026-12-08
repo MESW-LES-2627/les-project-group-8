@@ -1,18 +1,45 @@
 <script lang="ts">
 	import type { PoolStatus } from '../types';
 
-	let { status }: { status: PoolStatus } = $props();
+	let {
+		status,
+		closingSoon = false
+	}: {
+		status: PoolStatus;
+		closingSoon?: boolean;
+	} = $props();
 
-	const styles: Record<PoolStatus, string> = {
-		OPEN: 'bg-black text-white',
-		LOCKED: 'bg-white text-black'
-	};
+	const variant = $derived(
+		status === 'LOCKED' ? 'closed' : closingSoon ? 'soon' : 'open'
+	);
+
+	const styles = {
+		open: 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]',
+		soon: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
+		closed: 'border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text-muted)]'
+	} as const;
+
+	const dotStyles = {
+		open: 'bg-[var(--accent)]',
+		soon: 'bg-[var(--warn)]',
+		closed: ''
+	} as const;
+
+	const labels = {
+		open: 'Picks open',
+		soon: 'Closing soon',
+		closed: 'Picks closed'
+	} as const;
 </script>
 
 <span
-	class="border border-black px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest {styles[
-		status
-	]}"
+	class={[
+		'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
+		styles[variant]
+	]}
 >
-	{status === 'OPEN' ? 'Picks open' : 'Picks closed'}
+	{#if variant !== 'closed'}
+		<span aria-hidden="true" class={['h-1.5 w-1.5 rounded-full', dotStyles[variant]]}></span>
+	{/if}
+	{labels[variant]}
 </span>

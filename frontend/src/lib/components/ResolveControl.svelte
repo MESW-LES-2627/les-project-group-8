@@ -17,16 +17,18 @@
 </script>
 
 {#if winner}
-	<p class="mt-5 border-t border-black pt-4 text-sm" role="status">
-		Resolved — winning outcome: <strong>{winner.label}</strong>
+	<p class="mt-5 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-muted)]" role="status">
+		Resolved — winning outcome: <strong class="text-[var(--accent)]">{winner.label}</strong>
 	</p>
 {:else if bet.resolution?.type === 'text'}
-	<p class="mt-5 border-t border-black pt-4 text-sm font-bold" role="status">Resolved</p>
+	<p class="mt-5 border-t border-[var(--border)] pt-4 text-sm font-semibold text-[var(--accent)]" role="status">
+		Resolved
+	</p>
 {:else if isDecider && locked && (!isText || !page.data.pickLoadError)}
 	<form
 		method="POST"
 		action="?/resolve"
-		class="mt-5 space-y-3 border-t border-black pt-4"
+		class="mt-5 space-y-3 border-t border-[var(--border)] pt-4"
 		use:enhance={() => {
 			submitting = true;
 			return async ({ update, result }) => {
@@ -41,7 +43,7 @@
 	>
 		<input type="hidden" name="bet_id" value={bet.id} />
 		{#if form?.error}
-			<p role="alert" class="text-sm">{form.error}</p>
+			<p role="alert" class="text-sm text-[var(--danger)]">{form.error}</p>
 		{/if}
 		{#if isText}
 			<input type="hidden" name="resolution_type" value="text" />
@@ -49,8 +51,8 @@
 				<fieldset class="space-y-3">
 					<legend class={labelClass}>Classify each answer</legend>
 					{#each answers as pick (pick.id)}
-						<label class="block text-sm wrap-anywhere">
-							<strong>{pick.user.name}</strong> — {pick.answer_text}
+						<label class="block text-sm text-[var(--text)] wrap-anywhere">
+							<strong>{pick.user.name}</strong> — <span class="text-[var(--text-muted)]">{pick.answer_text}</span>
 							<select name={`judgement:${pick.id}`} required class={inputClass}>
 								<option value="">Select a judgement</option>
 								<option value="correct" selected={form?.judgements?.[pick.id] === true}>Correct</option>
@@ -60,7 +62,9 @@
 					{/each}
 				</fieldset>
 			{/if}
-			<p class="text-sm text-neutral-600">Confirming finalizes the Resolution. Signed-in Users can see the judgements.</p>
+			<p class="text-sm text-[var(--text-muted)]">
+				Confirming finalizes the Resolution. Signed-in Users can see the judgements.
+			</p>
 		{:else}
 			<label for={`winner-${bet.id}`} class={labelClass}>Winning outcome</label>
 			<select id={`winner-${bet.id}`} name="winning_outcome_id" required class={inputClass}>
@@ -76,9 +80,9 @@
 	</form>
 {:else if form?.error}
 	<!-- The reload after a failed resolve can show that this User is no longer the decider. -->
-	<p role="alert" class="mt-5 border-t border-black pt-4 text-sm">{form.error}</p>
+	<p role="alert" class="mt-5 border-t border-[var(--border)] pt-4 text-sm text-[var(--danger)]">{form.error}</p>
 {/if}
 
 {#if bet.resolution && form?.error}
-	<p role="alert" class="mt-3 text-sm">{form.error}</p>
+	<p role="alert" class="mt-3 text-sm text-[var(--danger)]">{form.error}</p>
 {/if}

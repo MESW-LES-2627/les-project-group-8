@@ -38,6 +38,47 @@ export function formatShortDate(iso: string, timeZone?: string): string {
 	return formatter.format(date);
 }
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** Remaining time until `iso` (e.g. "02d 14h 22m left"), or null if already passed. */
+export function formatTimeLeft(iso: string, nowMs: number = Date.now()): string | null {
+	const target = new Date(iso).getTime();
+	if (Number.isNaN(target)) return null;
+	const diff = target - nowMs;
+	if (diff <= 0) return null;
+
+	const days = Math.floor(diff / DAY);
+	const hours = Math.floor((diff % DAY) / HOUR);
+	const minutes = Math.floor((diff % HOUR) / MINUTE);
+	const pad = (value: number) => String(value).padStart(2, '0');
+
+	if (days > 0) {
+		return `${pad(days)}d ${pad(hours)}h ${pad(minutes)}m left`;
+	}
+	if (hours > 0) {
+		return `${pad(hours)}h ${pad(minutes)}m left`;
+	}
+	return `${Math.max(1, minutes)}m left`;
+}
+
+/** True when the deadline is still ahead and within 24 hours. */
+export function isClosingSoon(iso: string, nowMs: number = Date.now()): boolean {
+	const target = new Date(iso).getTime();
+	if (Number.isNaN(target)) return false;
+	const diff = target - nowMs;
+	return diff > 0 && diff <= DAY;
+}
+
+/** 1–2 uppercase initials from a display name, for compact avatar badges. */
+export function initials(name: string): string {
+	const parts = name.trim().split(/\s+/).filter(Boolean);
+	if (parts.length === 0) return '?';
+	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 /** Converts an ISO timestamp to the local-time string expected by <input type="datetime-local">. */
 export function toLocalInput(iso: string): string {
 	const date = new Date(iso);
