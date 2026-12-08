@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PoolCard from '#lib/components/PoolCard.svelte';
 	import PoolFilters, { type PoolSort } from '#lib/components/PoolFilters.svelte';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -48,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>Pools · Pooling With Friends</title>
+	<title>{pageTitle('Pools')}</title>
 </svelte:head>
 
 <section

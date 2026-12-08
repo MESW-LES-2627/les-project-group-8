@@ -8,6 +8,7 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
 	import { recordHref } from '#lib/record.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,7 +20,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.pool ? `${data.pool.name} · Pooling With Friends` : 'Pool · Pooling With Friends'}</title>
+	<title>{pageTitle(data.pool?.name ?? 'Pool')}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl">

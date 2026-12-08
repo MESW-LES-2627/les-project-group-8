@@ -1,12 +1,13 @@
 <script lang="ts">
 	import PoolForm from '#lib/components/PoolForm.svelte';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>New pool · Pooling With Friends</title>
+	<title>{pageTitle('New pool')}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-2xl">

@@ -4,6 +4,7 @@
 	import RecordFilters from '#lib/components/RecordFilters.svelte';
 	import { secondaryButtonClass } from '#lib/form.ts';
 	import { recordHref } from '#lib/record.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -11,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.subject ? `${data.subject.name}'s record · Pooling With Friends` : 'Record · Pooling With Friends'}</title>
+	<title>{pageTitle(data.subject ? `${data.subject.name}'s record` : 'Record')}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl">

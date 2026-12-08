@@ -5,6 +5,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { homeHref, homeQuery } from '#lib/poolQuery.ts';
 	import { recordHref } from '#lib/record.ts';
+	import { PRODUCT_NAME } from '#lib/site.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
@@ -61,7 +62,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Pooling With Friends</title>
+	<title>{PRODUCT_NAME}</title>
 </svelte:head>
 
 <div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -82,7 +83,7 @@
 							<path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
 						</svg>
 					</span>
-					<span class="font-mono text-sm leading-tight font-bold sm:whitespace-nowrap">Pooling With Friends</span>
+					<span class="font-mono text-sm leading-tight font-bold sm:whitespace-nowrap">{PRODUCT_NAME}</span>
 				</a>
 
 				{#if hasUser}
@@ -318,7 +319,7 @@
 		<div
 			class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6"
 		>
-			<span class="font-mono text-xs text-[var(--text-subtle)]">Pooling With Friends</span>
+			<span class="font-mono text-xs text-[var(--text-subtle)]">{PRODUCT_NAME}</span>
 			<div class="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
 				<a href="/?tab=explore" class="hidden transition hover:text-[var(--text)] sm:inline">Explore</a>
 				{#if hasUser}
