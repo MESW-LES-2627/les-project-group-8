@@ -11,3 +11,14 @@
   - `pnpm check`: 0 errors and 0 warnings. `pnpm test`: 206 tests passed.
   - Screenshots of the three components on the dark theme and on `html.light`, before and after, shown to João.
   - `git merge-tree` of this branch with `joao/us45-frontend` merges with no conflicts. `PoolChooser` then imports from `#lib/form.ts` twice, once for each branch, which works but could be joined into one import.
+
+## Follow-up review and extraction (2026-12-08 20:30Z)
+
+- **Who:** Alef Keuffer.
+- **Tools:** Antigravity (Gemini 4 Neon) in T3 Code, `code-review` skill.
+- **Outcome:** Reviewed [PR #499](https://github.com/MESW-LES-2627/les-project-group-8/pull/499) and extracted the shared segmented-control Tailwind classes into [`segmented.ts`](../../../../frontend/src/lib/components/segmented.ts), used by [`RecordFilters`](../../../../frontend/src/lib/components/RecordFilters.svelte) and [`PoolFilters`](../../../../frontend/src/lib/components/PoolFilters.svelte).
+- **Delegated:** Two-axis code review (Standards and Spec) in parallel subagents, then extracting the duplicated segmented-control classes from `RecordFilters.svelte` and `PoolFilters.svelte` into `segmented.ts` and running verification.
+- **What we decided ourselves, and why:**
+  - **Extract the repeated segmented-control classes** flagged in the review's Standards check, keeping them in `segmented.ts` (separate from `#lib/form.ts`) without code comments and explaining the rationale in a PR comment instead.
+- **How we checked:**
+  - `pnpm check`: 0 errors and 0 warnings. `pnpm test`: 31 test files, 206 tests passed. `pnpm build`: succeeded.

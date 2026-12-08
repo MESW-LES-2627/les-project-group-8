@@ -2,6 +2,12 @@
 	// Home's tabs and filters (US39), as links: each choice is a URL, so it survives a reload.
 	import { homeHref } from '../poolQuery.ts';
 	import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter } from '../types';
+	import {
+		segmentedChipActiveClass,
+		segmentedChipClass,
+		segmentedChipInactiveClass,
+		segmentedNavClass
+	} from '#lib/components/segmented.ts';
 
 	export type PoolSort = 'default' | 'deadline-asc' | 'deadline-desc' | 'bets-desc' | 'name-asc';
 	export type PoolCounts = { open: number; closed: number; all: number };
@@ -61,7 +67,7 @@
 	<div class="flex flex-wrap items-center gap-3">
 		<nav
 			aria-label="Status"
-			class="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 sm:inline-flex sm:w-auto"
+			class={['grid w-full grid-cols-3 sm:inline-flex sm:w-auto', segmentedNavClass]}
 		>
 			{#each statuses as [status, label] (status)}
 				<a
@@ -69,10 +75,9 @@
 					aria-label={label}
 					aria-current={query.status === status ? 'true' : undefined}
 					class={[
-						'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition',
-						query.status === status
-							? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs'
-							: 'text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
+						'inline-flex items-center justify-center gap-1.5',
+						segmentedChipClass,
+						query.status === status ? segmentedChipActiveClass : segmentedChipInactiveClass
 					]}
 				>
 					<span>{label}</span>
@@ -92,10 +97,7 @@
 		</nav>
 
 		{#if query.scope === 'mine'}
-			<nav
-				aria-label="Role"
-				class="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1"
-			>
+			<nav aria-label="Role" class={['inline-flex flex-wrap', segmentedNavClass]}>
 				{#each roles as [role, label] (role)}
 					<a
 						href={homeHref(query, { role })}
