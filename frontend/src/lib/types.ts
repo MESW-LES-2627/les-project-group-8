@@ -23,11 +23,29 @@ export interface RecordPool {
 	name: string;
 }
 
+/** A Pool the User played in, as the Record's Pool picker offers it (US34). */
+export interface PlayedPool extends RecordPool {
+	/** Anyone reads a listed Pool; an unlisted one is here only for its Members. */
+	listed: boolean;
+	/** The viewer also has a Pick here: false when logged out, true on their own Record. */
+	viewer_played: boolean;
+}
+
+/** A User and the Pools they played that the viewer can read; the User is named even with none. */
+export interface PlayedPools {
+	user: UserSummary;
+	pools: PlayedPool[];
+}
+
 export interface UserRecord {
 	user: UserSummary;
 	pools: RecordPool[];
 	wins: number;
 	losses: number;
+	/** Selected Pools that are resolved with every Bet revealed; only these can be Pool wins. */
+	pools_resolved: number;
+	/** Pool wins: the resolved Pools where the User is first on the Leaderboard, alone or tied. */
+	pools_won: number;
 }
 
 export interface Outcome {

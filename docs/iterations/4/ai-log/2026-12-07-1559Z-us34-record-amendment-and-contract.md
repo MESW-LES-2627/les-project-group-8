@@ -1,0 +1,13 @@
+# Amend US34 and write its contract
+
+- **Who:** João Cerqueira.
+- **Tools:** Claude Code (Claude Opus 5.5) in the desktop app, its built-in browser, `gh` 2.102.1, Redocly CLI 2.87.0.
+- **Outcome:** US34 ([#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289)) and its Tasks ([#290](https://github.com/MESW-LES-2627/les-project-group-8/issues/290)–[#293](https://github.com/MESW-LES-2627/les-project-group-8/issues/293)) amended into a Record page reached from a User's name, with Accuracy, Pool wins and filters. The Contract Task #290 is done in this branch: the played-Pools endpoint and the two Pool-win fields in the [iteration 4 OpenAPI](../i04.d007.openapi.yaml), with matching types, and Accuracy and Pool win in the [glossary](../../../../GLOSSARY.md).
+- **Delegated:** The AI read US34, US32, its Tasks, the ADRs and the grilling records, and compared them with João's design. It checked staging through the public API and the built-in browser, then drafted and applied the amended issue texts. It also wrote the contract, the types, the glossary terms and this entry.
+- **What we decided ourselves, and why:** João wants a User's Record reached from their name, with his own from the header. It opens on all their played Pools, with a Pool filter as an option rather than a required first step. On another User's Record, it shows only Pools that are listed or shared, with a filter for each. Accuracy and Pool wins go into US34 rather than a new story. João also asked whether Pool wins should be a User attribute. They are not: the Record computes them for each request, because the number depends on the selection and on which Pools the viewer can read.
+- **Where it was wrong:** The AI first read "Pools we share" as hiding listed Pools from another User's Record. João meant listed Pools plus the unlisted ones both play in, which the US37 rule already gives. The AI then wrote that #291 fixes the picker, as if it were done. On staging, João saw every listed closed Pool offered for any User. The AI confirmed that #291 and #292 had not started, and that the page reads the Pool list without a token. The amended [#292](https://github.com/MESW-LES-2627/les-project-group-8/issues/292) now requires the viewer's token.
+- **How we checked:**
+  - Staging's `GET /api/pools` returned only listed Pools, and the picker for a User with Picks in one Pool offered 19.
+  - After the edits, each issue body matched its draft.
+  - Redocly lint: valid, with the same 2 warnings as before the change. `pnpm check`: 0 errors. The Record loader tests passed.
+- **Notes:** Two things are still open. Should first place in a Pool with no wins count as a Pool win? And the Task estimates on the board (1/2/2/2) are from before the amendment.

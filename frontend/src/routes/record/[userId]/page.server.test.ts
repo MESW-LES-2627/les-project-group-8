@@ -37,7 +37,9 @@ const sampleRecord: UserRecord = {
 	user: { id: 'user-1', name: 'Bruno' },
 	pools: [{ id: 'pool-1', name: 'Champions League Final' }],
 	wins: 2,
-	losses: 1
+	losses: 1,
+	pools_resolved: 1,
+	pools_won: 1
 };
 
 function loadRecord(
