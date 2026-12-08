@@ -14,11 +14,11 @@
 	]);
 </script>
 
-<dl class="mt-6 grid grid-cols-2 border-t border-l border-black sm:grid-cols-4">
+<dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
 	{#each figures as [label, value] (label)}
-		<div class="border-r border-b border-black p-4">
-			<dt class="font-mono text-[10px] uppercase tracking-widest text-neutral-500">{label}</dt>
-			<dd class="mt-1 text-3xl font-bold tracking-tight">{value}</dd>
+		<div class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+			<dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">{label}</dt>
+			<dd class="mt-1 text-3xl font-bold tracking-tight text-[var(--text)]">{value}</dd>
 		</div>
 	{/each}
 </dl>
