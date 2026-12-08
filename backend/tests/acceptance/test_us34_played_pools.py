@@ -11,8 +11,18 @@ from tests.acceptance.steps import create_bet, create_pool, join, seed_pick, see
 
 @pytest.fixture
 def people(user_repo):
-    """Ana creates the Pools; Bruno and Carla play in them."""
-    return sign_in(user_repo, "Ana"), sign_in(user_repo, "Bruno"), sign_in(user_repo, "Carla")
+    """Ana creates the Pools; Bruno and Carla play in them.
+
+    Equal Records sort by user_id ascending, so Bruno's id is after Carla's.
+    A rank that crowns only the first row then omits him from their tie.
+    """
+    carla_id = "10000000-0000-4000-8000-000000000001"
+    bruno_id = "20000000-0000-4000-8000-000000000002"
+    return (
+        sign_in(user_repo, "Ana"),
+        sign_in(user_repo, "Bruno", user_id=bruno_id),
+        sign_in(user_repo, "Carla", user_id=carla_id),
+    )
 
 
 def close(pool_repo, *pools) -> None:
