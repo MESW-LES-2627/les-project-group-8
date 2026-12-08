@@ -1,5 +1,6 @@
 import { test as base, expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, signUp, waitForHydration } from './account.ts';
+import { emailCount, linkInEmail } from './mail.ts';
 import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pickOutcome, resolve, resolveText, SCORER, WINNER, type NewBet } from './pool.ts';
 
 // One test per Done user story with a UI, titled `USn …`: stories.yml turns each recording
@@ -619,4 +620,22 @@ test('US34 See a User’s Record over the Pools they played', async ({ record, b
 	await expect(page.getByText('Your record')).toBeVisible();
 	await expect(page.getByRole('definition')).toHaveText(['1 of 1', '100%', '1', '0']);
 	await expect(page.getByRole('link', { name: 'Edit account' })).toBeVisible();
+});
+
+test('US57 Reset my password', async ({ record, browser }) => {
+	const { ana } = people();
+	await offCamera(browser, ana, async () => {}); // an Account whose password Ana forgot
+	const page = await record();
+	await open(page, '/login');
+	await page.getByRole('link', { name: 'Forgot password?' }).click();
+	await waitForHydration(page);
+	const before = await emailCount(ana.email);
+	await page.getByLabel('Email').fill(ana.email);
+	await page.getByRole('button', { name: 'Send reset link' }).click();
+	await expect(page.getByText('If an Account exists for that address, we sent a link.')).toBeVisible();
+	await open(page, await linkInEmail(ana.email, before)); // the link in the email
+	await page.getByLabel('New password').fill('a-new-password');
+	await page.getByRole('button', { name: 'Save new password' }).click();
+	await page.waitForURL('/');
+	await expect(page.getByRole('banner').getByText(ana.name, { exact: true })).toBeVisible();
 });
