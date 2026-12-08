@@ -145,6 +145,19 @@ describe('record/[userId] load', () => {
 		expect(result.filter).toBeNull();
 	});
 
+	it('does not treat a refused token as the viewer’s own Record', async () => {
+		listPlayedPools.mockRejectedValueOnce(new MockApiError('Your session expired.', 401));
+		const { locals, run } = loadRecord('', { access_token: 'expired-token' }, bruno);
+
+		const result = await run();
+
+		expect(locals.session).toBeNull();
+		expect(listPlayedPools).toHaveBeenNthCalledWith(1, bruno.id, 'expired-token');
+		expect(listPlayedPools).toHaveBeenLastCalledWith(bruno.id, undefined);
+		expect(getUserRecord).toHaveBeenCalledWith(bruno.id, ['A', 'B', 'U'], undefined);
+		expect(result).toMatchObject({ isOwn: false, filter: null, subject: bruno });
+	});
+
 	it('surfaces a refused Record without dropping the session', async () => {
 		getUserRecord.mockRejectedValueOnce(new MockApiError('Pool not found.', 404));
 		const { locals, run } = loadRecord('?pool=missing', { access_token: 'token' });

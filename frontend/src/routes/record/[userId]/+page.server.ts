@@ -39,7 +39,8 @@ export async function load({ params, url, locals, cookies, parent }) {
 		loadError = messageOf(err, 'Could not load the record.');
 	}
 
-	const isOwn = viewer !== null && viewer.id === params.userId;
+	// A refused token is cleared above, so this follows the session that survived the read, as the filter does.
+	const isOwn = viewer !== null && locals.session !== null && viewer.id === params.userId;
 	// The filters compare with the viewer's own Pools, so only another User's Record, read logged in, has them.
 	const filter = viewer !== null && locals.session !== null && !isOwn ? recordFilter(url.searchParams) : null;
 	const pools = filterPools(played?.pools ?? [], filter ?? 'all');
