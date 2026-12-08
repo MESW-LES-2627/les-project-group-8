@@ -78,6 +78,13 @@ class SupabasePoolRepository:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
         return _to_pool(rows[0]) if rows else None
 
+    def get_pools(self, pool_ids: set[str]) -> list[Pool]:
+        """The Pools with these ids, in one read and in no set order; unknown ids are left out."""
+        if not pool_ids:
+            return []
+        rows = self._db.table("pools").select(_POOL_COLUMNS).in_("id", sorted(pool_ids)).execute().data
+        return [_to_pool(row) for row in rows]
+
     def create_pool(self, new_pool: NewPool) -> Pool:
         pool_id = self._db.table("pools").insert({
             "name": new_pool.name,

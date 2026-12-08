@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { recordHref } from '#lib/record.ts';
 	import type { FormerMember } from '#lib/types.ts';
 
 	// Former Members whose Picks still count (US38): the Creator can delete them, at any time.
@@ -39,7 +40,7 @@
 			{#each formerMembers as former (former.user.id)}
 				<li class="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
 					<span class="min-w-0 flex-1 basis-40 text-sm wrap-anywhere">
-						<strong>{former.user.name}</strong>
+						<strong><a href={recordHref(former.user.id)} class="hover:underline">{former.user.name}</a></strong>
 						<span class="ml-2 font-mono text-[10px] uppercase tracking-widest text-neutral-500">{count(former.picks)}</span>
 					</span>
 					{#if confirming === former.user.id}

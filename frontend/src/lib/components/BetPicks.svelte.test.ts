@@ -47,6 +47,7 @@ describe('BetPicks', () => {
 		const items = screen.getByRole('listitem');
 		await expect.element(items.nth(0)).toHaveTextContent('Ana Porto Winner');
 		await expect.element(items.nth(1)).toHaveTextContent('Bruno Benfica'); // exact text: no Winner tag
+		await expect.element(screen.getByRole('link', { name: 'Bruno' })).toHaveAttribute('href', '/record/b'); // 34.11
 		await expect.element(items.nth(2)).not.toBeInTheDocument();
 	});
 

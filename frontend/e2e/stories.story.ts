@@ -393,6 +393,7 @@ test('US30 Rename my User', async ({ record }) => {
 	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
 	const header = page.getByRole('banner');
 	await header.getByRole('link', { name: 'Ana Silva', exact: true }).click();
+	await page.getByRole('link', { name: 'Edit account' }).click();
 	await waitForHydration(page);
 	await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 	await page.getByLabel('Name').fill('Ana Pereira');
@@ -554,24 +555,45 @@ test('US32 See a record over several pools', async ({ record }) => {
 	await open(page, summerDerby);
 	await resolve(page, WINNER.statement, 'Home');
 
+	// US34 opens the Record on every played Pool; choosing one narrows it.
 	await (await leaderboard(page)).getByRole('link', { name: 'Ana Silva', exact: true }).click();
 	await waitForHydration(page);
-	const recordRegion = page.getByRole('region', { name: "Ana Silva's record" });
-	await expect(recordRegion).toBeVisible();
-	await expect(recordRegion.getByRole('table', { name: 'Combined record' }).locator('tbody td')).toHaveText([
-		'0',
-		'1'
-	]);
-
-	await page.getByRole('button', { name: /Pools? selected|Select Pools/ }).click();
-	await page.getByRole('checkbox', { name: 'Winter cup' }).check();
+	await expect(page.getByRole('definition')).toHaveText(['2 of 2', '50%', '1', '1']);
+	await page.getByText('Choose Pools').click();
+	await page.getByRole('checkbox', { name: 'Summer derby' }).uncheck();
 	await page.getByRole('button', { name: 'Show record' }).click();
-	await expect(recordRegion.getByRole('table', { name: 'Combined record' }).locator('tbody td')).toHaveText([
-		'1',
-		'1'
-	]);
-	const selectedPools = recordRegion.getByText(/^Selected pools: /);
-	await expect(selectedPools).toContainText('Winter cup');
-	await expect(selectedPools).toContainText('Summer derby');
-	await recordRegion.scrollIntoViewIfNeeded();
+	await expect(page.getByRole('definition')).toHaveText(['1 of 1', '100%', '1', '0']);
+	await page.getByRole('region', { name: 'Over 1 Pool' }).scrollIntoViewIfNeeded();
+});
+
+test('US34 See a User’s Record over the Pools they played', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const cupFinal = await poolWith(page, 'Cup final', [WINNER]);
+	await pickOutcome(page, WINNER.statement, 'Home');
+	// Ben plays the Cup final with Ana, and wins a league of his own that she never played.
+	await offCamera(browser, ben, async (benPage) => {
+		await join(benPage, cupFinal);
+		await pickOutcome(benPage, WINNER.statement, 'Away');
+		const league = await poolWith(benPage, 'Spring league', [WINNER]);
+		await pickOutcome(benPage, WINNER.statement, 'Home');
+		await closePool(league);
+		await open(benPage, league);
+		await resolve(benPage, WINNER.statement, 'Home');
+	});
+	await closePool(cupFinal);
+	await open(page, cupFinal);
+	await resolve(page, WINNER.statement, 'Home');
+
+	await (await leaderboard(page)).getByRole('link', { name: ben.name, exact: true }).click();
+	await waitForHydration(page);
+	await expect(page.getByRole('definition')).toHaveText(['1 of 2', '50%', '1', '1']);
+	await page.getByRole('navigation', { name: 'Pools to count' }).getByRole('link', { name: 'Played together' }).click();
+	await expect(page.getByRole('definition')).toHaveText(['0 of 1', '0%', '0', '1']);
+
+	await page.getByRole('banner').getByRole('link', { name: ana.name, exact: true }).click();
+	await expect(page.getByText('Your record')).toBeVisible();
+	await expect(page.getByRole('definition')).toHaveText(['1 of 1', '100%', '1', '0']);
+	await expect(page.getByRole('link', { name: 'Edit account' })).toBeVisible();
 });

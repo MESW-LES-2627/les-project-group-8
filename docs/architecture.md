@@ -266,7 +266,13 @@ orders by wins descending and losses ascending, sharing competition ranks for
 equal Records (1, 2, 2, 4). `GET /api/users/{user_id}/record?pool=…` applies the
 same counting to one User over the Pools the caller selects: unknown Pools and
 Pools still OPEN are rejected (404/409), a repeated Pool counts once, and the
-response names each selected Pool (US32).
+response names each selected Pool (US32). It also counts the User's Pool wins:
+among the selected Pools that `Pool.is_resolved()` accepts, those whose
+Leaderboard has the User first, alone or tied. `GET /api/users/{user_id}/record/pools`
+lists the Pools the page offers to select (US34): `PickService` finds the Pools
+the User has Picks in, `PoolService.read_pools()` loads them in one read and drops
+those the viewer cannot read, and `ScoreService` keeps the closed ones, marking
+those the viewer has Picks in too.
 
 `resolutions/` follows the same shape (US17, US33). It owns
 `POST /api/pools/{pool_id}/bets/{bet_id}/resolve` because resolving a free-text

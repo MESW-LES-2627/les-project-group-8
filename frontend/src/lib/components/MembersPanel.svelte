@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { recordHref } from '#lib/record.ts';
 	import type { UserSummary } from '#lib/types.ts';
 
 	// The Pool's Members for every reader (US38); the Creator can Remove anyone but themselves,
@@ -41,7 +42,7 @@
 			<li class="px-3 py-2">
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<span class="min-w-0 flex-1 basis-40 text-sm font-bold wrap-anywhere">
-						{member.name}{#if member.id === creatorId}{' '}<span class="font-normal text-neutral-500">(creator)</span>{/if}
+						<a href={recordHref(member.id)} class="hover:underline">{member.name}</a>{#if member.id === creatorId}{' '}<span class="font-normal text-neutral-500">(creator)</span>{/if}
 					</span>
 					{#if canManage && member.id !== creatorId && confirming !== member.id}
 						<button

@@ -85,6 +85,9 @@ class FakePoolRepository:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
         return self._with_current_names(pool) if pool is not None else None
 
+    def get_pools(self, pool_ids: set[str]) -> list[Pool]:
+        return [self._with_current_names(pool) for pool in self.pools if pool.id in pool_ids]
+
     def _with_current_names(self, pool: Pool) -> Pool:
         """A copy of `pool` and its Bets, as the real read builds new objects.
 
@@ -194,9 +197,15 @@ class FakePoolRepository:
 
 
 class FakePickRepository:
-    def __init__(self, users: FakeUserRepository):
+    def __init__(self, users: FakeUserRepository, pools: FakePoolRepository):
         self._users = users
+        self._pools = pools
         self.picks: dict[tuple[str, str], Pick] = {}
+
+    def pool_ids_with_picks(self, user_id: str) -> set[str]:
+        """Like the real read, which joins each Pick to its Bet for the Pool id."""
+        pool_of_bet = {bet.id: pool.id for pool in self._pools.pools for bet in pool.bets}
+        return {pool_of_bet[pick.bet_id] for pick in self.picks.values() if pick.user_id == user_id}
 
     def get(
         self,

@@ -20,9 +20,10 @@ FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 def sign_in(
     user_repo,
     name="Ana",
+    user_id: str | None = None,
 ) -> tuple[User, dict]:
     """Seed a User and return it with auth headers carrying a valid token for it."""
-    user = User(id=str(uuid.uuid4()), name=name)
+    user = User(id=user_id or str(uuid.uuid4()), name=name)
     user_repo.add(user)
     return user, bearer(token_for(user.id))
 
