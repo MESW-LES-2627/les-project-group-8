@@ -1,9 +1,11 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
+import { validateDeadline } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
 	cancelJoinRequest,
+	closePicking,
 	createBet,
 	getLeaderboard,
 	getPool,
@@ -12,7 +14,8 @@ import {
 	listPicks,
 	requestToJoin,
 	resolveBet,
-	savePick
+	savePick,
+	updatePool
 } from '#lib/server/api.ts';
 import { membershipAction, NO_USER } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
@@ -205,6 +208,35 @@ export async function load({
 /** After logging in, come back to the Pool itself, not to the action's URL. */
 const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
 
+type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
+
+/** Saves one of the Creator's changes to the Pool (US45); a refusal shows on Manage pool. */
+async function changePool(
+	action: 'updatePool' | 'closePicking',
+	event: PoolEvent,
+	call: (accessToken: string) => Promise<unknown>
+) {
+	const { locals, cookies, url } = event;
+	const back = new URL(poolPath(event), url);
+	if (!locals.session) {
+		redirect(303, loginPath(back));
+	}
+	try {
+		await call(locals.session.access_token);
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 401) {
+			await endSession(locals, cookies);
+			redirect(303, loginPath(back));
+		}
+		if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+			redirect(303, '/no-user');
+		}
+		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
+		return fail(status, { action, error: err instanceof Error ? err.message : 'Could not change the pool.' });
+	}
+	return { action, saved: true };
+}
+
 export const actions = {
 	join: (event) => membershipAction('join', event, poolPath(event), (token) => requestToJoin(event.params.id, token)),
 
@@ -212,6 +244,17 @@ export const actions = {
 		membershipAction('cancelRequest', event, poolPath(event), (token) => cancelJoinRequest(event.params.id, token)),
 
 	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
+
+	updatePool: async (event) => {
+		const values = { deadline: readField(await event.request.formData(), 'deadline').trim() };
+		const { error: deadlineError, iso: deadline } = validateDeadline(values.deadline);
+		if (!deadline) {
+			return fail(400, { action: 'updatePool' as const, fields: { deadline: deadlineError }, values });
+		}
+		return changePool('updatePool', event, (token) => updatePool(event.params.id, { deadline }, token));
+	},
+
+	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {

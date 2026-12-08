@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { errorClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
+	import { choiceInputClass, errorClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { AnswerType, BetPresentation } from '#lib/types.ts';
 	import Form from './Form.svelte';
 
@@ -69,7 +69,7 @@
 						name="answer_type"
 						value="choice"
 						bind:group={answerType}
-						class="border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--accent)] focus:ring-[var(--accent)]"
+						class={choiceInputClass}
 					/>
 					Multiple choice
 				</label>
@@ -79,7 +79,7 @@
 						name="answer_type"
 						value="text"
 						bind:group={answerType}
-						class="border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--accent)] focus:ring-[var(--accent)]"
+						class={choiceInputClass}
 					/>
 					Free text
 				</label>
@@ -149,7 +149,7 @@
 							name="presentation"
 							value="radio"
 							bind:group={presentation}
-							class="border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--accent)] focus:ring-[var(--accent)]"
+							class={choiceInputClass}
 						/>
 						Radio buttons
 					</label>
@@ -159,7 +159,7 @@
 							name="presentation"
 							value="dropdown"
 							bind:group={presentation}
-							class="border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--accent)] focus:ring-[var(--accent)]"
+							class={choiceInputClass}
 						/>
 						Dropdown
 					</label>

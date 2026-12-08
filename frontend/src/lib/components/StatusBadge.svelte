@@ -10,7 +10,7 @@
 	} = $props();
 
 	const variant = $derived(
-		status === 'LOCKED' ? 'closed' : closingSoon ? 'soon' : 'open'
+		status === 'CLOSED' ? 'closed' : closingSoon ? 'soon' : 'open'
 	);
 
 	const styles = {
@@ -26,9 +26,9 @@
 	} as const;
 
 	const labels = {
-		open: 'Picks open',
+		open: 'Open',
 		soon: 'Closing soon',
-		closed: 'Picks closed'
+		closed: 'Closed'
 	} as const;
 </script>
 

@@ -1,12 +1,24 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
+from datetime import datetime
+
 from shared.clock import Clock
 from shared.errors import AuthenticationError, ConflictError, NotFoundError
 from shared.validation import is_uuid
 from users.models import User
 
 from .listing import PoolListItem, PoolQuery, Scope
-from .models import Bet, Membership, MembershipStatus, Pool, TextResolution, UserSummary, parse_new_pool
+from .models import (
+    Bet,
+    Membership,
+    MembershipStatus,
+    Pool,
+    PoolChanges,
+    TextResolution,
+    UserSummary,
+    parse_new_pool,
+)
+from .states import PoolClosed
 
 
 class PoolService:
@@ -50,6 +62,23 @@ class PoolService:
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
+
+    def update_pool(self, pool_id, payload, editor: User) -> Pool:
+        """Edit Pool (US45): today only the deadline, earlier or later, while the Pool is open."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(pool, pool.changes_from(payload, by=editor, now=now), now)
+
+    def close_picking(self, pool_id, creator: User) -> Pool:
+        """Close picking now (US45): the deadline becomes `now`, so the Pool is Closed."""
+        pool, now = self.get_pool(pool_id), self._clock()
+        return self._save(pool, pool.close_picking(by=creator, now=now), now)
+
+    def _save(self, pool: Pool, changes: PoolChanges, now: datetime) -> Pool:
+        # The deadline may pass, or another request close the Pool, after it was read.
+        saved = self._repository.update_pool(pool.id, changes, now)
+        if saved is None:
+            raise PoolClosed()
+        return saved
 
     def request_join(self, pool_id, user: User) -> tuple[Membership, bool]:
         """The User's pending Join request, and whether this call created it.

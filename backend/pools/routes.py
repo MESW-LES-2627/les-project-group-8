@@ -54,6 +54,19 @@ def create_pools_blueprint(
         pool = service.create_pool(request.get_json(silent=True), creator=current_user)
         return jsonify(pool_to_json(pool, clock(), current_user.id)), 201
 
+    @blueprint.patch("/pools/<pool_id>")
+    @login_required
+    def update_pool(pool_id, current_user: User):
+        pool = service.update_pool(pool_id, request.get_json(silent=True), editor=current_user)
+        return jsonify(pool_to_json(pool, clock(), current_user.id))
+
+    @blueprint.post("/pools/<pool_id>/close")
+    @login_required
+    def close_picking(pool_id, current_user: User):
+        _require_empty_body()
+        pool = service.close_picking(pool_id, creator=current_user)
+        return jsonify(pool_to_json(pool, clock(), current_user.id))
+
     @blueprint.post("/pools/<pool_id>/bets")
     @login_required
     def create_bet(pool_id, current_user: User):

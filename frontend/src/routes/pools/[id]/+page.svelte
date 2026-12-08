@@ -5,6 +5,7 @@
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
+	import ManagePool from '#lib/components/ManagePool.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isClosingSoon } from '#lib/format.ts';
 	import { recordHref } from '#lib/record.ts';
@@ -134,6 +135,11 @@
 			</section>
 
 			{#if data.user?.id === pool.creator.id}
+				<ManagePool
+					deadline={pool.deadline}
+					status={pool.status}
+					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
+				/>
 				<section
 					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
 					aria-labelledby="add-bet-heading"

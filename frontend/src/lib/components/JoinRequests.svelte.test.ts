@@ -31,7 +31,7 @@ describe('JoinRequests', () => {
 	});
 
 	it('keeps requests listed after the deadline, with Approve disabled (35.9)', async () => {
-		const screen = await render(JoinRequests, { requests, poolStatus: 'LOCKED' });
+		const screen = await render(JoinRequests, { requests, poolStatus: 'CLOSED' });
 		await expect.element(screen.getByRole('button', { name: 'Approve Bruno' })).toBeDisabled();
 		await expect.element(screen.getByRole('button', { name: 'Reject Bruno' })).toBeEnabled();
 		await expect

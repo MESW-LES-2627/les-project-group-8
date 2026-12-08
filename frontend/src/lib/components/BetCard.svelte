@@ -4,7 +4,7 @@
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
-	import { inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
 	import type { Bet, BetStatus, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
@@ -117,7 +117,7 @@
 									value={option.id}
 									required
 									checked={selected === option.id}
-									class="border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] focus:ring-[var(--accent)]"
+									class={choiceInputClass}
 								/>
 								<span>{option.label}</span>
 								{#if pick?.outcome_id === option.id}

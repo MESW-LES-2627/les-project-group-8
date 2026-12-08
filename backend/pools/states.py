@@ -9,7 +9,7 @@ from shared.errors import ConflictError, ValidationError
 
 class PoolStatus(str, Enum):
     OPEN = "OPEN"
-    LOCKED = "LOCKED"
+    CLOSED = "CLOSED"
 
 
 class PicksNotRevealed(ConflictError):
@@ -17,6 +17,13 @@ class PicksNotRevealed(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("Picks are hidden until the pool's deadline.")
+
+
+class PoolClosed(ConflictError):
+    """The deadline was to move, or close now, after it passed: a Closed Pool never reopens (US45)."""
+
+    def __init__(self) -> None:
+        super().__init__("This pool is closed, and a closed pool never reopens.")
 
 
 class PoolState(ABC):
@@ -40,6 +47,10 @@ class PoolState(ABC):
     def require_join(self) -> None:
         """Join requests and their approval happen only before the deadline (US35)."""
 
+    @abstractmethod
+    def require_deadline_change(self) -> None:
+        """The deadline moves, or closes now, only before it passes (US45, ADR 0009)."""
+
 
 class OpenPoolState(PoolState):
     status = PoolStatus.OPEN
@@ -59,9 +70,12 @@ class OpenPoolState(PoolState):
     def require_join(self) -> None:
         pass
 
+    def require_deadline_change(self) -> None:
+        pass
 
-class LockedPoolState(PoolState):
-    status = PoolStatus.LOCKED
+
+class ClosedPoolState(PoolState):
+    status = PoolStatus.CLOSED
 
     def reveal[T](self, picks: Callable[[], T]) -> T:
         return picks()
@@ -77,6 +91,9 @@ class LockedPoolState(PoolState):
 
     def require_join(self) -> None:
         raise ConflictError("Join requests are closed for this pool.")
+
+    def require_deadline_change(self) -> None:
+        raise PoolClosed()
 
 
 class BetState(ABC):
@@ -104,6 +121,6 @@ class ResolvedBetState(BetState):
 
 
 OPEN_POOL = OpenPoolState()
-LOCKED_POOL = LockedPoolState()
+CLOSED_POOL = ClosedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()

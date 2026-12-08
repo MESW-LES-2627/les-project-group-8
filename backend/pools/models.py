@@ -20,7 +20,7 @@ from .answers import (
     TextResolution,
 )
 from .states import (
-    LOCKED_POOL,
+    CLOSED_POOL,
     OPEN_POOL,
     RESOLVED_BET,
     UNRESOLVED_BET,
@@ -92,6 +92,17 @@ class NewPool:
 
 
 @dataclass(frozen=True)
+class PoolChanges:
+    """What the Creator changes in a Pool, for the repository to save; None keeps the current value.
+
+    Later stories add their fields: US46 the lock time, US48 the Pick
+    visibility, US49 the name, description and Listed.
+    """
+
+    deadline: datetime | None = None
+
+
+@dataclass(frozen=True)
 class NewBet:
     statement: str
     options: tuple[str, ...]
@@ -154,7 +165,7 @@ class Pool:
         return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def state(self, now: datetime) -> PoolState:
-        return LOCKED_POOL if self.is_past_deadline(now) else OPEN_POOL
+        return CLOSED_POOL if self.is_past_deadline(now) else OPEN_POOL
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
@@ -175,6 +186,38 @@ class Pool:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return parse_new_bet(payload)
+
+    def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
+        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45).
+
+        The checks run in this order because it decides the status code of a
+        request that breaks several rules: 403, 400 for the body, 409, then 400
+        for a value. Only a change to the deadline meets a Closed Pool, which
+        never reopens (ADR 0009).
+        """
+        self._require_editor(by)
+        payload = require_json_object(payload)
+        accept_only(payload, "deadline")
+        if not payload:
+            raise ValidationError("Send at least one field to change.")
+        deadline = None
+        if "deadline" in payload:
+            self.state(now).require_deadline_change()
+            deadline = _future_deadline(payload["deadline"], now)
+        return PoolChanges(deadline=deadline)
+
+    def close_picking(self, by: User, now: datetime) -> PoolChanges:
+        """Return the deadline moved to `now`, for the repository to save (US45).
+
+        No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
+        """
+        self._require_editor(by)
+        self.state(now).require_deadline_change()
+        return PoolChanges(deadline=now)
+
+    def _require_editor(self, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can edit the pool.")
 
     def membership_of(self, user_id: str | None) -> MembershipStatus:
         """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""

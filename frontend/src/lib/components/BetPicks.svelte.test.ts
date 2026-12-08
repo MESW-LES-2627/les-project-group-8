@@ -36,7 +36,7 @@ const heading = { name: "Everyone's picks" };
 describe('BetPicks', () => {
 	beforeEach(() => {
 		page.data = {
-			pool: { status: 'LOCKED' },
+			pool: { status: 'CLOSED' },
 			user: { id: 'a', name: 'Ana' },
 			picks: [pick('a', 'Ana', 'o1'), pick('b', 'Bruno', 'o2'), pick('c', 'Carla', 'o1', 'b2')]
 		};

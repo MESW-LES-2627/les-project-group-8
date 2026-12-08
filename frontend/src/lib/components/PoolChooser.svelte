@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { choiceInputClass } from '#lib/form.ts';
 	import type { RecordFilter } from '#lib/record.ts';
 	import type { PlayedPool } from '#lib/types.ts';
 
@@ -24,7 +25,7 @@
 			<legend class="sr-only">Pools</legend>
 			{#each pools as pool (pool.id)}
 				<label class="flex items-center gap-3 text-sm">
-					<input type="checkbox" name="pool" value={pool.id} bind:group={chosen} class="accent-black" />
+					<input type="checkbox" name="pool" value={pool.id} bind:group={chosen} class="rounded {choiceInputClass}" />
 					<span>{pool.name}</span>
 				</label>
 			{/each}

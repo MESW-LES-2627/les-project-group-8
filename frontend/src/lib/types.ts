@@ -1,4 +1,5 @@
-export type PoolStatus = 'OPEN' | 'LOCKED';
+/** `CLOSED` is past the deadline, including a Pool its Creator closed early (ADR 0009). */
+export type PoolStatus = 'OPEN' | 'CLOSED';
 export type BetStatus = PoolStatus | 'RESOLVED';
 export type BetPresentation = 'radio' | 'dropdown';
 /** What kind of answer a Bet accepts; presentation only applies to choice Bets. */
@@ -156,6 +157,12 @@ export interface CreatePoolInput {
 	deadline: string;
 	/** Defaults to false: a new Pool is unlisted. */
 	listed?: boolean;
+}
+
+/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45). */
+export interface UpdatePoolInput {
+	/** UTC ISO, in the future; refused once the Pool is closed. */
+	deadline?: string;
 }
 
 export type CreateBetInput =

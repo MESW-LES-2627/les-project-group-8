@@ -274,7 +274,7 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
         )
         assert picked.status_code == 400
         assert picked.get_json() == {"error": "Picks are closed for this pool."}
-    assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "LOCKED"
+    assert client.get(f"/api/pools/{pool['id']}").get_json()["status"] == "CLOSED"
 
     assert len(pool_repo.get_pool(pool["id"]).bets) == 2
     assert len(pick_repo.picks) == 1

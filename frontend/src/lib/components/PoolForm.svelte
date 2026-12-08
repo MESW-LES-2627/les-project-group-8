@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { localInputToIso, toLocalInput } from '#lib/format.ts';
-	import { errorClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
+	import { choiceInputClass, errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { POOL_DESCRIPTION_MAX, POOL_NAME_MAX, type PoolFieldErrors } from '#lib/pool.ts';
+	import DeadlineInput from './DeadlineInput.svelte';
 	import Form from './Form.svelte';
 
 	type FormState = {
@@ -16,43 +16,6 @@
 	};
 
 	let { form = null }: { form?: FormState | null } = $props();
-
-	const HOUR = 60 * 60 * 1000;
-	const DAY = 24 * HOUR;
-	const WEEK = 7 * DAY;
-
-	let deadlineInput: HTMLInputElement | undefined = $state();
-
-	function setPreset(offsetMs: number) {
-		if (!deadlineInput) {
-			return;
-		}
-		const date = new Date(Date.now() + offsetMs);
-		const pad = (value: number) => String(value).padStart(2, '0');
-		deadlineInput.value = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-			date.getDate()
-		)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-	}
-
-	// Default to one day from now; leave a submitted value untouched on failure.
-	$effect(() => {
-		if (deadlineInput && !deadlineInput.value) {
-			setPreset(DAY);
-		}
-	});
-
-	// The input holds a local time; post it as UTC ISO, read in the User's zone, not the server's.
-	$effect(() => {
-		const formElement = deadlineInput?.form;
-		if (!formElement) {
-			return;
-		}
-		const postDeadlineAsUtc = (event: FormDataEvent) => {
-			event.formData.set('deadline', localInputToIso(String(event.formData.get('deadline'))) ?? '');
-		};
-		formElement.addEventListener('formdata', postDeadlineAsUtc);
-		return () => formElement.removeEventListener('formdata', postDeadlineAsUtc);
-	});
 </script>
 
 <Form error={form?.error} class="space-y-5">
@@ -89,31 +52,7 @@
 		</div>
 
 		<div>
-			<label for="deadline" class={labelClass}>Deadline</label>
-			<input
-				id="deadline"
-				name="deadline"
-				type="datetime-local"
-				required
-				bind:this={deadlineInput}
-				value={toLocalInput(form?.values?.deadline ?? '')}
-				class={inputClass}
-				aria-invalid={form?.fields?.deadline ? 'true' : undefined}
-			/>
-			<div class="mt-2.5 flex flex-wrap gap-2">
-				<button type="button" onclick={() => setPreset(HOUR)} class={secondaryButtonClass}>
-					+1 hour
-				</button>
-				<button type="button" onclick={() => setPreset(DAY)} class={secondaryButtonClass}>
-					+1 day
-				</button>
-				<button type="button" onclick={() => setPreset(WEEK)} class={secondaryButtonClass}>
-					+1 week
-				</button>
-			</div>
-			{#if form?.fields?.deadline}
-				<p class={errorClass}>{form.fields.deadline}</p>
-			{/if}
+			<DeadlineInput value={form?.values?.deadline} error={form?.fields?.deadline} />
 		</div>
 
 		<!-- Unticked by default: a new Pool is unlisted (US37, ADR 0011). -->
@@ -124,7 +63,7 @@
 				type="checkbox"
 				checked={form?.values?.listed ?? false}
 				aria-describedby="listed-hint"
-				class="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] focus:ring-[var(--accent)]"
+				class="mt-0.5 h-4 w-4 rounded {choiceInputClass}"
 			/>
 			<div>
 				<label for="listed" class="text-sm font-semibold text-[var(--text)]">Listed</label>

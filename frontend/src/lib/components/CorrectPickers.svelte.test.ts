@@ -30,7 +30,7 @@ const heading = { name: 'Correct pickers — Porto' };
 describe('CorrectPickers', () => {
 	beforeEach(() => {
 		page.data = {
-			pool: { status: 'LOCKED' },
+			pool: { status: 'CLOSED' },
 			user: { id: 'u1', name: 'Ana' },
 			picks: [pick('a', 'Ana', 'o1'), pick('b', 'Bruno', 'o2'), pick('c', 'Carla', 'o1', 'b2')]
 		};
