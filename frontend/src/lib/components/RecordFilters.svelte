@@ -10,17 +10,20 @@
 		['listed', 'Listed'],
 		['together', 'Played together']
 	];
-	const chip =
-		'border border-black px-3 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white';
-	const chipOn = 'bg-black text-white';
+	const chip = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition';
+	const chipOn = 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs';
+	const chipOff = 'text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]';
 </script>
 
-<nav aria-label="Pools to count" class="mt-6 flex flex-wrap gap-2">
+<nav
+	aria-label="Pools to count"
+	class="mt-6 flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1"
+>
 	{#each filters as [value, label] (value)}
 		<a
 			href={recordHref(userId, value)}
 			aria-current={filter === value ? 'true' : undefined}
-			class={[chip, filter === value && chipOn]}>{label}</a
+			class={[chip, filter === value ? chipOn : chipOff]}>{label}</a
 		>
 	{/each}
 </nav>

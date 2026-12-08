@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { RecordFilter } from '#lib/record.ts';
 	import type { PlayedPool } from '#lib/types.ts';
+	import { submitClass } from '#lib/form.ts';
 
 	// Narrows a Record to some of the Pools on offer, folded away until wanted (US34). It never asks
 	// for a Record of no Pools (34.12).
@@ -14,9 +15,13 @@
 	});
 </script>
 
-<details class="mt-6 border border-black">
-	<summary class="cursor-pointer px-3 py-2 text-[10px] font-bold uppercase tracking-widest">Choose Pools</summary>
-	<form method="GET" class="border-t border-black p-4">
+<details class="group mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+	<summary
+		class="cursor-pointer rounded-2xl px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] transition group-open:text-[var(--text)] hover:text-[var(--text)]"
+	>
+		Choose Pools
+	</summary>
+	<form method="GET" class="border-t border-[var(--border)] p-4">
 		{#if filter !== 'all'}
 			<input type="hidden" name="show" value={filter} />
 		{/if}
@@ -30,15 +35,9 @@
 			{/each}
 		</fieldset>
 		<div class="mt-4 flex flex-wrap items-center gap-3">
-			<button
-				type="submit"
-				disabled={chosen.length === 0}
-				class="border border-black bg-black px-4 py-2 text-sm font-bold text-white hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
-			>
-				Show record
-			</button>
+			<button type="submit" disabled={chosen.length === 0} class={submitClass}>Show record</button>
 			{#if chosen.length === 0}
-				<p class="text-sm text-neutral-600">Choose at least one Pool.</p>
+				<p class="text-sm text-[var(--text-muted)]">Choose at least one Pool.</p>
 			{/if}
 		</div>
 	</form>
