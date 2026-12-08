@@ -109,7 +109,7 @@ test('US6 Set a deadline in my local time', async ({ record }) => {
 	const page = await record({ timezoneId: 'America/New_York' });
 	await signUp(page, people().ana);
 	await createPool(page, 'Weekend derby', 'Closes at 12:30 in New York.'); // 2030-06-15T12:30 local
-	await expect(page.getByText('Deadline 15 Jun 2030, 16:30 UTC')).toBeVisible();
+	await expect(page.getByText('Deadline 15 Jun 2030, 12:30')).toBeVisible();
 });
 
 test('US7 Share a pool link', async ({ record, browser }) => {

@@ -5,7 +5,7 @@
 	import MembershipPanel from '#lib/components/MembershipPanel.svelte';
 	import Leaderboard from '#lib/components/Leaderboard.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { formatDeadline } from '#lib/format.ts';
+	import LocalTime from '#lib/components/LocalTime.svelte';
 	import { recordHref } from '#lib/record.ts';
 	import type { PageProps } from './$types';
 
@@ -35,7 +35,7 @@
 	{#if pool.description}
 		<p class="mt-2 text-sm text-neutral-700">{pool.description}</p>
 	{/if}
-	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Deadline {formatDeadline(pool.deadline)}</p>
+	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">Deadline <LocalTime iso={pool.deadline} /></p>
 	<p class="mt-1 text-[11px] uppercase tracking-wide text-neutral-500">
 		By <a href={recordHref(pool.creator.id)} class="hover:underline">{pool.creator.name}</a>
 	</p>

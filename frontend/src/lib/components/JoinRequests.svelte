@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
-	import { formatDeadline } from '#lib/format.ts';
+	import LocalTime from '#lib/components/LocalTime.svelte';
 	import type { JoinRequest, PoolStatus } from '#lib/types.ts';
 
 	// The Join requests panel the Creator sees on the Members page (US35): Approve before the deadline, Reject at any time.
@@ -43,7 +43,7 @@
 					<span class="min-w-0 flex-1 basis-40 text-sm wrap-anywhere">
 						<strong>{request.user.name}</strong>
 						<span class="ml-2 font-mono text-[10px] uppercase tracking-widest text-neutral-500">
-							Asked {formatDeadline(request.created_at)}
+							Asked <LocalTime iso={request.created_at} />
 						</span>
 					</span>
 					<span class="flex shrink-0 gap-2">

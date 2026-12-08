@@ -1,18 +1,41 @@
-const deadlineFormatter = new Intl.DateTimeFormat('en-GB', {
-	timeZone: 'UTC',
+const DEADLINE_OPTIONS: Intl.DateTimeFormatOptions = {
 	year: 'numeric',
 	month: 'short',
 	day: '2-digit',
 	hour: '2-digit',
 	minute: '2-digit',
 	hourCycle: 'h23'
-});
+};
 
-/** Formats an ISO timestamp in UTC so server and browser render the same string. */
-export function formatDeadline(iso: string): string {
+const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+	month: 'short',
+	day: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+	hourCycle: 'h23'
+};
+
+const deadlineFormatter = new Intl.DateTimeFormat('en-GB', DEADLINE_OPTIONS);
+const shortDateFormatter = new Intl.DateTimeFormat('en-US', SHORT_DATE_OPTIONS);
+
+/** Formats an ISO timestamp in the viewer's local time zone (or an explicit `timeZone`). */
+export function formatDeadline(iso: string, timeZone?: string): string {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return iso;
-	return `${deadlineFormatter.format(date)} UTC`;
+	const formatter = timeZone
+		? new Intl.DateTimeFormat('en-GB', { ...DEADLINE_OPTIONS, timeZone })
+		: deadlineFormatter;
+	return formatter.format(date);
+}
+
+/** Short local date and time for compact card labels, e.g. "Dec 6, 21:35". */
+export function formatShortDate(iso: string, timeZone?: string): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return iso;
+	const formatter = timeZone
+		? new Intl.DateTimeFormat('en-US', { ...SHORT_DATE_OPTIONS, timeZone })
+		: shortDateFormatter;
+	return formatter.format(date);
 }
 
 /** Converts an ISO timestamp to the local-time string expected by <input type="datetime-local">. */
