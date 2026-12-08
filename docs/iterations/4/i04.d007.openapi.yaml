@@ -846,7 +846,7 @@ paths:
         like getLeaderboard (US32), except that an unlisted Pool the viewer is
         not a Member of counts as unknown, even when the viewer is that User (US37).
         It also counts the User's Pool wins among the selected Pools that are
-        resolved (US34).
+        resolved and have every Bet revealed (US34).
       operationId: getUserRecord
       security:
         - {}

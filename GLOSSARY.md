@@ -97,5 +97,5 @@ The share of a Record that is wins: wins divided by wins plus losses, as a whole
 _Avoid_: Win rate, hit rate, score
 
 **Pool win**:
-A Resolved Pool, every Bet of it revealed, where a User is first on the Leaderboard, alone or tied. A Record over several Pools counts the User's Pool wins out of its Resolved Pools.
+A Resolved Pool, every Bet of it revealed, where a User is first on the Leaderboard, alone or tied. A Record over several Pools counts the User's Pool wins out of the selected Pools that are resolved and have every Bet revealed.
 _Avoid_: Victory, title, championship
