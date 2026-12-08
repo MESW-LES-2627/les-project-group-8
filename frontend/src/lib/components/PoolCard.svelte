@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { formatDeadline } from '../format';
 	import type { PoolSummary } from '../types';
+	import LocalTime from './LocalTime.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 
 	let { pool }: { pool: PoolSummary } = $props();
@@ -19,7 +19,7 @@
 	{/if}
 
 	<p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-neutral-500">
-		Deadline {formatDeadline(pool.deadline)}
+		Deadline <LocalTime iso={pool.deadline} />
 	</p>
 
 	<p class="mt-4 text-sm">{pool.bet_count} {pool.bet_count === 1 ? 'bet' : 'bets'}</p>
