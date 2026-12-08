@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { NAME_MAX, PASSWORD_MIN } from '#lib/account.ts';
 	import Form from '#lib/components/Form.svelte';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import type { PageProps } from './$types';
 
@@ -36,15 +37,13 @@
 
 		<div>
 			<label for="password" class={labelClass}>Password</label>
-			<input
+			<PasswordInput
 				id="password"
 				name="password"
-				type="password"
 				autocomplete="new-password"
 				required
 				minlength={PASSWORD_MIN}
-				class={inputClass}
-				aria-invalid={form?.fields?.password ? 'true' : undefined}
+				ariaInvalid={form?.fields?.password ? 'true' : undefined}
 			/>
 			{#if form?.fields?.password}<p class={errorClass}>{form.fields.password}</p>{/if}
 		</div>

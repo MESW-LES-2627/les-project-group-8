@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Form from '#lib/components/Form.svelte';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import type { PageProps } from './$types';
 
@@ -32,14 +33,7 @@
 
 		<div>
 			<label for="password" class={labelClass}>Password</label>
-			<input
-				id="password"
-				name="password"
-				type="password"
-				autocomplete="current-password"
-				required
-				class={inputClass}
-			/>
+			<PasswordInput id="password" name="password" autocomplete="current-password" required />
 		</div>
 
 		<div class="flex items-center gap-4 border-t border-black pt-5">
