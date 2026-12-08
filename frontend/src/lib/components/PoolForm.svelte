@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { localInputToIso, toLocalInput } from '#lib/format.ts';
-	import { errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { errorClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import { POOL_DESCRIPTION_MAX, POOL_NAME_MAX, type PoolFieldErrors } from '#lib/pool.ts';
 	import Form from './Form.svelte';
 
@@ -100,26 +100,14 @@
 				class={inputClass}
 				aria-invalid={form?.fields?.deadline ? 'true' : undefined}
 			/>
-			<div class="mt-2 flex flex-wrap gap-2">
-				<button
-					type="button"
-					onclick={() => setPreset(HOUR)}
-					class="border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white"
-				>
+			<div class="mt-2.5 flex flex-wrap gap-2">
+				<button type="button" onclick={() => setPreset(HOUR)} class={secondaryButtonClass}>
 					+1 hour
 				</button>
-				<button
-					type="button"
-					onclick={() => setPreset(DAY)}
-					class="border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white"
-				>
+				<button type="button" onclick={() => setPreset(DAY)} class={secondaryButtonClass}>
 					+1 day
 				</button>
-				<button
-					type="button"
-					onclick={() => setPreset(WEEK)}
-					class="border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-widest hover:bg-black hover:text-white"
-				>
+				<button type="button" onclick={() => setPreset(WEEK)} class={secondaryButtonClass}>
 					+1 week
 				</button>
 			</div>
@@ -129,29 +117,29 @@
 		</div>
 
 		<!-- Unticked by default: a new Pool is unlisted (US37, ADR 0011). -->
-		<div class="flex items-start gap-3">
+		<div class="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-4">
 			<input
 				id="listed"
 				name="listed"
 				type="checkbox"
 				checked={form?.values?.listed ?? false}
 				aria-describedby="listed-hint"
-				class="mt-0.5 h-4 w-4 accent-black"
+				class="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--accent)] focus:ring-[var(--accent)]"
 			/>
 			<div>
-				<label for="listed" class="text-sm font-bold">Listed</label>
-				<p id="listed-hint" class="text-xs text-neutral-600">
+				<label for="listed" class="text-sm font-semibold text-[var(--text)]">Listed</label>
+				<p id="listed-hint" class="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">
 					Anyone can find and read a listed pool. An unlisted one is read only by its members; others with
 					the link can ask to join.
 				</p>
 			</div>
 		</div>
 
-		<div class="flex items-center gap-4 border-t border-black pt-5">
+		<div class="flex items-center gap-4 border-t border-[var(--border)] pt-5">
 			<button type="submit" disabled={submitting} class={submitClass}>
 				{submitting ? 'Creating…' : 'Create pool'}
 			</button>
-			<a href="/" class="text-sm underline">Cancel</a>
+			<a href="/" class="text-sm text-[var(--text-muted)] transition hover:text-[var(--text)]">Cancel</a>
 		</div>
 	{/snippet}
 </Form>

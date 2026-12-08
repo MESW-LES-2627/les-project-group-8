@@ -25,7 +25,7 @@ export async function signUp(page: Page, account = newAccount()): Promise<{ emai
 	await page.goto('/signup');
 	await waitForHydration(page);
 	await page.getByLabel('Email').fill(account.email);
-	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByLabel('Name').fill(account.name);
 	await page.getByRole('button', { name: 'Sign up' }).click();
 	await page.waitForURL('/');
@@ -36,7 +36,7 @@ export async function signUp(page: Page, account = newAccount()): Promise<{ emai
 export async function logIn(page: Page, email: string): Promise<void> {
 	await waitForHydration(page);
 	await page.getByLabel('Email').fill(email);
-	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Log in' }).click();
 }
 
