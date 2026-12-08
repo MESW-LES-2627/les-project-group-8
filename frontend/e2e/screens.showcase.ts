@@ -1,9 +1,11 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
-import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, resolve, resolveText, SCORER, WINNER } from './pool.ts';
+import { addBet, addTextBet, answerText, betCard, closePool, createPool, GOALS, join, pick, pinJoinRequestTime, resolve, resolveText, SCORER, WINNER } from './pool.ts';
 
-// Fixed names, fixed deadlines, a frozen clock and one zone: two runs of the same code give
-// identical images. run.sh gives each run an empty database, so the fixed emails are free.
+// Fixed names, fixed deadlines, a frozen browser clock and one zone: two runs of the same code
+// give identical images. Server-generated timestamps rendered in the UI (such as Join requests'
+// `created_at`) must be pinned via `db` too, because `page.clock` does not freeze Postgres `now()`.
+// run.sh gives each run an empty database, so the fixed emails are free.
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 test.beforeEach(async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));
@@ -32,7 +34,12 @@ async function pickAs(
 }
 
 /** Logs `account` in, in a browser of its own, and asks to join the Pool at `path` (US35). */
-async function askAs(browser: Browser, account: typeof ANA, path: string): Promise<void> {
+async function askAs(
+	browser: Browser,
+	account: typeof ANA,
+	path: string,
+	requestedAt = '2026-06-01T11:30:00Z'
+): Promise<void> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	await page.goto('/login');
@@ -45,6 +52,7 @@ async function askAs(browser: Browser, account: typeof ANA, path: string): Promi
 	if (await ask.count()) {
 		await ask.click();
 		await expect(page.getByText('Your request to join is pending.')).toBeVisible();
+		await pinJoinRequestTime(path, account.name, requestedAt);
 	}
 	await context.close();
 }

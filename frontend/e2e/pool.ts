@@ -133,3 +133,23 @@ export async function closePool(path: string): Promise<void> {
 		.eq('id', path.split('/').pop()!);
 	if (error) throw error;
 }
+
+/**
+ * Pins `created_at` on `userName`'s pending Join request for the Pool at `path`: Postgres stamps
+ * `DEFAULT now()` on insert, which varies between the base and PR runs of `screenshots.yml`.
+ */
+export async function pinJoinRequestTime(
+	path: string,
+	userName: string,
+	createdAt = '2026-06-01T11:30:00Z'
+): Promise<void> {
+	const { data: user, error: userError } = await db.from('users').select('id').eq('name', userName).single();
+	if (userError) throw userError;
+	const { error } = await db
+		.from('memberships')
+		.update({ created_at: createdAt })
+		.eq('pool_id', path.split('/').pop()!)
+		.eq('user_id', user.id)
+		.eq('status', 'requested');
+	if (error) throw error;
+}
