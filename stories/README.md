@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 022fea42c8dd29ce446008f7b051187d72829bae.
+One GIF per user story, recorded from `frontend/e2e/stories.story.ts` at 6175ad9efb00ac81d6f6312a4b2e35cf5e0ff516.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
@@ -118,6 +118,10 @@ Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each 
 ## US33: Resolve an open-ended Bet
 
 ![US33](US33.gif)
+
+## US34: See a User’s Record over the Pools they played
+
+![US34](US34.gif)
 
 ## US35: Request to join and leave a Pool
 
