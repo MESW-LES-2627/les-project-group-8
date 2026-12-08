@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>No User for this account · LES</title>
+	<title>No User for this account · Pooling With Friends</title>
 </svelte:head>
 
 <!-- Where Flask's 403 sends people: the token is valid, but its Account has no User. -->

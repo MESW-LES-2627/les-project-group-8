@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>Your account · LES</title>
+	<title>Your account · Pooling With Friends</title>
 </svelte:head>
 
 <div class="mx-auto max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">

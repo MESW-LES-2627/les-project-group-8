@@ -61,7 +61,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>LES</title>
+	<title>Pooling With Friends</title>
 </svelte:head>
 
 <div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -82,7 +82,7 @@
 							<path d="M5.5 8.5v3M14.5 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
 						</svg>
 					</span>
-					<span class="font-mono text-sm font-bold tracking-[0.16em]">LES</span>
+					<span class="font-mono text-sm leading-tight font-bold sm:whitespace-nowrap">Pooling With Friends</span>
 				</a>
 
 				{#if hasUser}
@@ -142,7 +142,7 @@
 				{/if}
 			</div>
 
-			<div class="flex items-center gap-2.5">
+			<div class="flex shrink-0 items-center gap-2.5">
 				<button
 					type="button"
 					onclick={focusSearch}
@@ -318,7 +318,7 @@
 		<div
 			class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6"
 		>
-			<span class="font-mono text-xs text-[var(--text-subtle)]">LES — prediction pools</span>
+			<span class="font-mono text-xs text-[var(--text-subtle)]">Pooling With Friends</span>
 			<div class="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
 				<a href="/?tab=explore" class="hidden transition hover:text-[var(--text)] sm:inline">Explore</a>
 				{#if hasUser}

@@ -48,7 +48,7 @@
 </script>
 
 <svelte:head>
-	<title>Pools · LES</title>
+	<title>Pools · Pooling With Friends</title>
 </svelte:head>
 
 <section

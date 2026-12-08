@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.pool ? `${data.pool.name} · LES` : 'Pool · LES'}</title>
+	<title>{data.pool ? `${data.pool.name} · Pooling With Friends` : 'Pool · Pooling With Friends'}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl">

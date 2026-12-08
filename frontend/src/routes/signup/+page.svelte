@@ -9,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign up · LES</title>
+	<title>Sign up · Pooling With Friends</title>
 </svelte:head>
 
 <div class="mx-auto max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">

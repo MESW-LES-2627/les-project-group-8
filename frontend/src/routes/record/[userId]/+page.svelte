@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.subject ? `${data.subject.name}'s record · LES` : 'Record · LES'}</title>
+	<title>{data.subject ? `${data.subject.name}'s record · Pooling With Friends` : 'Record · Pooling With Friends'}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl">

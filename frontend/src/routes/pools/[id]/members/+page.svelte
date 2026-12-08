@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.pool ? `Members · ${data.pool.name} · LES` : 'Members · LES'}</title>
+	<title>{data.pool ? `Members · ${data.pool.name} · Pooling With Friends` : 'Members · Pooling With Friends'}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl">

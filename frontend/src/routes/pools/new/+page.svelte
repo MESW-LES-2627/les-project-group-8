@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>New pool · LES</title>
+	<title>New pool · Pooling With Friends</title>
 </svelte:head>
 
 <div class="mx-auto max-w-2xl">
