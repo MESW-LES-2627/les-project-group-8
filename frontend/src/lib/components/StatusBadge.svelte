@@ -26,9 +26,9 @@
 	} as const;
 
 	const labels = {
-		open: 'Picks open',
+		open: 'Open',
 		soon: 'Closing soon',
-		closed: 'Picks closed'
+		closed: 'Closed'
 	} as const;
 </script>
 

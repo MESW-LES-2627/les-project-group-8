@@ -78,7 +78,7 @@ test('US2 Create a two-option pool', async ({ record }) => {
 	await signUp(page, people().ana);
 	const penalties: NewBet = { statement: 'Will it go to penalties?', options: ['Yes', 'No'], presentation: 'Radio buttons' };
 	await poolWith(page, 'Weekend derby', [penalties]);
-	await expect(page.getByText('Picks open')).toBeVisible();
+	await expect(page.getByText('Open', { exact: true })).toBeVisible();
 	await expect(page.getByText('By Ana Silva')).toBeVisible();
 	await expect(betCard(page, penalties.statement).getByRole('radio')).toHaveCount(2);
 });
@@ -90,8 +90,8 @@ test('US3 See the pools', async ({ record }) => {
 	await createPool(page, 'Autumn cup', 'The newest one, still open.');
 	await open(page, '/');
 	const card = (name: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { name }) });
-	await expect(card('Spring league').getByText('Picks closed')).toBeVisible();
-	await expect(card('Autumn cup').getByText('Picks open')).toBeVisible();
+	await expect(card('Spring league').getByText('Closed', { exact: true })).toBeVisible();
+	await expect(card('Autumn cup').getByText('Open', { exact: true })).toBeVisible();
 	// Other stories' Pools share the list, so only the order of these two is checked.
 	const names = await page.getByRole('article').getByRole('heading').allTextContents();
 	expect(names.indexOf('Autumn cup')).toBeLessThan(names.indexOf('Spring league'));
@@ -141,10 +141,10 @@ test('US9 See a pool’s status on its page', async ({ record }) => {
 	const page = await record();
 	await signUp(page, people().ana);
 	const path = await poolWith(page, 'Weekend derby', [WINNER]);
-	await expect(page.getByText('Picks open')).toBeVisible();
+	await expect(page.getByText('Open', { exact: true })).toBeVisible();
 	await closePool(path);
 	await open(page, path);
-	await expect(page.getByText('Picks closed', { exact: true })).toBeVisible();
+	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
 	await resolve(page, WINNER.statement, 'Home');
 });
 
@@ -244,7 +244,7 @@ test('US18 Resolve only as the decider', async ({ record, browser }) => {
 	const page = await record();
 	await signUp(page, ben);
 	await open(page, path);
-	await expect(page.getByText('Picks closed', { exact: true })).toBeVisible();
+	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Resolve bet' })).toHaveCount(0);
 });
 
@@ -537,6 +537,29 @@ test('US39 See My Pools and Explore on home', async ({ record, browser }) => {
 	await page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' }).click();
 	await expect(heading('Open league')).toBeVisible();
 	await expect(heading('This season')).toHaveCount(0);
+});
+
+test('US45 Change the deadline and close picking early', async ({ record, browser }) => {
+	const { ana, ben } = people();
+	const page = await record();
+	await signUp(page, ana);
+	const path = await poolWith(page, 'Weekend derby', [WINNER]);
+	await offCamera(browser, ben, async (other) => {
+		await join(other, path);
+		await pickOutcome(other, WINNER.statement, 'Away');
+	});
+	await open(page, path);
+	const manage = page.getByRole('region', { name: 'Manage pool' });
+	await manage.getByRole('button', { name: 'Edit pool' }).click();
+	await manage.getByLabel('Deadline').fill('2030-06-20T20:00');
+	await manage.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Deadline 20 Jun 2030, 20:00')).toBeVisible();
+	await manage.getByRole('button', { name: 'Close picking now' }).click();
+	await page.getByRole('form', { name: 'Close picking now?' }).getByRole('button', { name: 'Confirm close' }).click();
+	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
+	const picks = betCard(page, WINNER.statement).getByRole('region', { name: "Everyone's picks" });
+	await picks.scrollIntoViewIfNeeded();
+	await expect(picks).toContainText(ben.name);
 });
 
 test('US32 See a record over several pools', async ({ record }) => {

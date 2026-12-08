@@ -23,27 +23,34 @@ export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors
 		errors.description = `Description must be at most ${POOL_DESCRIPTION_MAX} characters.`;
 	}
 
-	let deadline = '';
-	if (!values.deadline) {
-		errors.deadline = 'Choose a deadline.';
-	} else {
-		const date = new Date(values.deadline);
-		if (Number.isNaN(date.getTime())) {
-			errors.deadline = 'Deadline is not a valid date.';
-		} else if (!/(Z|[+-]\d\d:\d\d)$/i.test(values.deadline)) {
-			// Without a zone, Date reads it in the server's zone, not the User's.
-			errors.deadline = 'Deadline must include a time zone.';
-		} else if (date.getTime() <= Date.now()) {
-			errors.deadline = 'Deadline must be in the future.';
-		} else {
-			deadline = date.toISOString();
-		}
+	const deadline = validateDeadline(values.deadline);
+	if (deadline.error) {
+		errors.deadline = deadline.error;
 	}
 
-	if (Object.keys(errors).length > 0) {
+	if (Object.keys(errors).length > 0 || !deadline.iso) {
 		return { errors };
 	}
-	return { errors, input: { ...values, deadline } };
+	return { errors, input: { ...values, deadline: deadline.iso } };
+}
+
+/** Checks a deadline posted with its time zone, for a new Pool or a moved one (US45); `iso` is set only when it is valid. */
+export function validateDeadline(value: string): { error?: string; iso?: string } {
+	if (!value) {
+		return { error: 'Choose a deadline.' };
+	}
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		return { error: 'Deadline is not a valid date.' };
+	}
+	// Without a zone, Date reads it in the server's zone, not the User's.
+	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
+		return { error: 'Deadline must include a time zone.' };
+	}
+	if (date.getTime() <= Date.now()) {
+		return { error: 'Deadline must be in the future.' };
+	}
+	return { iso: date.toISOString() };
 }
 
 export function getWinningOutcomeId(bet: Bet): string | null {

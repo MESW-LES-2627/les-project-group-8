@@ -1,5 +1,5 @@
 import { API_URL } from '$app/env/private';
-import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UserRecord, UserSummary } from '#lib/types.ts';
+import type { Bet, ResolveBetInput, CreateBetInput, CreatePoolInput, FormerMember, JoinRequest, LeaderboardEntry, Membership, Pick, PickAnswer, PlayedPools, Pool, PoolQuery, PoolSummary, PoolView, UpdatePoolInput, UserRecord, UserSummary } from '#lib/types.ts';
 
 const TIMEOUT_MS = 15_000;
 
@@ -206,6 +206,16 @@ export function createPool(
 		body: input,
 		accessToken
 	});
+}
+
+/** The Creator's changes to an open Pool; a field left out keeps its value (US45). */
+export function updatePool(poolId: string, input: UpdatePoolInput, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, ''), { method: 'PATCH', body: input, accessToken });
+}
+
+/** The Creator closes picking now: the deadline becomes this moment, and the Pool never reopens (ADR 0009). */
+export function closePicking(poolId: string, accessToken: string): Promise<Pool> {
+	return request<Pool>(poolPath(poolId, '/close'), { method: 'POST', accessToken });
 }
 
 export function createBet(
