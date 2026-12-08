@@ -35,6 +35,9 @@
 			<div>
 				<label for="password" class={labelClass}>Password</label>
 				<PasswordInput id="password" name="password" autocomplete="current-password" />
+				<p class="mt-2 text-xs">
+					<a href="/forgot-password" class="font-semibold text-[var(--accent)] hover:underline">Forgot password?</a>
+				</p>
 			</div>
 
 			<div class="flex items-center gap-4 border-t border-[var(--border)] pt-5">

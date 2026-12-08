@@ -58,6 +58,8 @@ async function screen(page: Page, path: string, name: string): Promise<void> {
 test('every screen', async ({ page, browser }) => {
 	test.slow(); // three sign-ups and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
+	await screen(page, '/forgot-password', 'forgot-password.png');
+	await screen(page, '/reset-password', 'reset-password.png');
 	await screen(page, '/no-user', 'no-user.png');
 	await signUp(page, ANA);
 	await screen(page, '/account', 'account.png');
