@@ -2,13 +2,14 @@
 	import { NAME_MAX } from '#lib/account.ts';
 	import Form from '#lib/components/Form.svelte';
 	import { inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>Your account · LES</title>
+	<title>{pageTitle('Your account')}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">

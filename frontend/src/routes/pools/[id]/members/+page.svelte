@@ -4,6 +4,7 @@
 	import JoinRequests from '#lib/components/JoinRequests.svelte';
 	import MembersPanel from '#lib/components/MembersPanel.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -12,7 +13,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.pool ? `Members · ${data.pool.name} · LES` : 'Members · LES'}</title>
+	<title>{pageTitle('Members', data.pool?.name)}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl">

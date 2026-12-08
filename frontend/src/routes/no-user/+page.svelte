@@ -1,5 +1,9 @@
+<script lang="ts">
+	import { pageTitle } from '#lib/site.ts';
+</script>
+
 <svelte:head>
-	<title>No User for this account · LES</title>
+	<title>{pageTitle('No User for this account')}</title>
 </svelte:head>
 
 <!-- Where Flask's 403 sends people: the token is valid, but its Account has no User. -->

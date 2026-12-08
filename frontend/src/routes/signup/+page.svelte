@@ -3,13 +3,14 @@
 	import Form from '#lib/components/Form.svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { errorClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>Sign up · LES</title>
+	<title>{pageTitle('Sign up')}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
