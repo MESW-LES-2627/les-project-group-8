@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { validatePassword } from '#lib/account.ts';
+import { RESET_WINDOW_SECONDS, validatePassword } from '#lib/account.ts';
 import { readField } from '#lib/form.ts';
 import { authFailureStatus, canResetPassword, RESET_DONE_COOKIE } from '#lib/server/session.ts';
 
@@ -43,16 +43,24 @@ export const actions = {
 			);
 		}
 
-		// Sign out the Account's other sessions while keeping this browser logged in (US57, Q6).
-		await locals.supabase.auth.signOut({ scope: 'others' });
-
+		// The password is saved, so this session must not show the form again, whatever happens next.
 		if (locals.sessionId) {
 			cookies.set(RESET_DONE_COOKIE, locals.sessionId, {
 				httpOnly: true,
 				path: '/reset-password',
-				maxAge: 60 * 60,
+				// Outlives the reset window the session is in, after which the form is gone anyway.
+				maxAge: RESET_WINDOW_SECONDS,
 				sameSite: 'lax'
 			});
+		}
+
+		// Sign out the Account's other sessions while keeping this browser logged in (US57, Q6).
+		const { error: signOutError } = await locals.supabase.auth.signOut({ scope: 'others' });
+		if (signOutError) {
+			return failure(
+				authFailureStatus(signOutError),
+				'Your new password is saved, but your other sessions could not be logged out. Log out on your other devices.'
+			);
 		}
 
 		redirect(303, '/');

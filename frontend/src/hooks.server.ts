@@ -2,7 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '$app/env/private';
 import { createServerClient } from '@supabase/ssr';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { isRecoveryClaims } from '#lib/account.ts';
+import { inResetWindow, recoveryStartedAt } from '#lib/account.ts';
 import { clearSessionCookies } from '#lib/server/session.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -45,7 +45,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			clearSessionCookies(event.cookies);
 			event.locals.session = null;
 		} else if (!error && data?.claims) {
-			event.locals.recovery = isRecoveryClaims(data.claims);
+			event.locals.recovery = inResetWindow(recoveryStartedAt(data.claims));
 			event.locals.sessionId =
 				typeof data.claims.session_id === 'string' ? data.claims.session_id : null;
 		}

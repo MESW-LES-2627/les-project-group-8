@@ -15,15 +15,32 @@ export function validatePassword(password: string): string | null {
 	return null;
 }
 
+/** How long after opening a reset link its session may still choose a new password (US57, 57.8). */
+export const RESET_WINDOW_SECONDS = 60 * 60;
+
 /**
- * True when verified JWT claims came from a Supabase password-recovery link (`verifyOtp` with
- * `type: 'recovery'`). Supabase's `amr` claim may be either `string[]` or `{ method: string }[]`.
+ * When the verified JWT claims' session was started by a password-reset link (`verifyOtp` with
+ * `type: 'recovery'`), in Unix seconds; null for any other session. Supabase keeps the `amr` entry,
+ * with its first timestamp, through every refresh, so this dates the link, not the latest token.
  */
-export function isRecoveryClaims(claims: { amr?: unknown } | null | undefined): boolean {
-	if (!Array.isArray(claims?.amr)) return false;
-	return claims.amr.some((entry) =>
-		typeof entry === 'string'
-			? entry === 'recovery'
-			: typeof entry === 'object' && entry !== null && 'method' in entry && entry.method === 'recovery'
-	);
+export function recoveryStartedAt(claims: { amr?: unknown } | null | undefined): number | null {
+	if (!Array.isArray(claims?.amr)) return null;
+	for (const entry of claims.amr) {
+		if (
+			typeof entry === 'object' &&
+			entry !== null &&
+			'method' in entry &&
+			entry.method === 'recovery' &&
+			'timestamp' in entry &&
+			typeof entry.timestamp === 'number'
+		) {
+			return entry.timestamp;
+		}
+	}
+	return null;
+}
+
+/** True while a session from a reset link, started at `startedAt`, may still choose a new password. */
+export function inResetWindow(startedAt: number | null, now = Date.now() / 1000): boolean {
+	return startedAt !== null && now - startedAt < RESET_WINDOW_SECONDS;
 }

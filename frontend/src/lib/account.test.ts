@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isRecoveryClaims, PASSWORD_MIN, validatePassword } from './account.ts';
+import {
+	inResetWindow,
+	PASSWORD_MIN,
+	recoveryStartedAt,
+	RESET_WINDOW_SECONDS,
+	validatePassword
+} from './account.ts';
 
 describe('validatePassword', () => {
 	it('refuses passwords shorter than PASSWORD_MIN', () => {
@@ -13,22 +19,33 @@ describe('validatePassword', () => {
 	});
 });
 
-describe('isRecoveryClaims', () => {
-	it('returns true when amr includes an object recovery entry', () => {
-		expect(isRecoveryClaims({ amr: [{ method: 'recovery', timestamp: 1700000000 }] })).toBe(true);
+describe('recoveryStartedAt', () => {
+	it('returns the timestamp of the recovery amr entry', () => {
+		const claims = { amr: [{ method: 'recovery', timestamp: 1700000000 }] };
+		expect(recoveryStartedAt(claims)).toBe(1700000000);
 	});
 
-	it('returns true when amr includes a string recovery entry', () => {
-		expect(isRecoveryClaims({ amr: ['recovery'] })).toBe(true);
+	it('returns null for other or malformed amr claims', () => {
+		expect(recoveryStartedAt({ amr: [{ method: 'password', timestamp: 1700000000 }] })).toBeNull();
+		expect(recoveryStartedAt({ amr: [{ method: 'recovery' }] })).toBeNull();
+		expect(recoveryStartedAt({ amr: ['recovery'] })).toBeNull();
+		expect(recoveryStartedAt({ amr: [null] })).toBeNull();
+		expect(recoveryStartedAt({ amr: 'recovery' })).toBeNull();
+		expect(recoveryStartedAt({})).toBeNull();
+		expect(recoveryStartedAt(null)).toBeNull();
+	});
+});
+
+describe('inResetWindow', () => {
+	const now = 1700000000;
+
+	it('is open for an hour after the reset link was opened', () => {
+		expect(inResetWindow(now, now)).toBe(true);
+		expect(inResetWindow(now - RESET_WINDOW_SECONDS + 1, now)).toBe(true);
 	});
 
-	it('returns false for non-recovery or missing amr claims', () => {
-		expect(isRecoveryClaims({ amr: [{ method: 'password', timestamp: 1700000000 }] })).toBe(false);
-		expect(isRecoveryClaims({ amr: ['password'] })).toBe(false);
-		expect(isRecoveryClaims({ amr: [null] })).toBe(false);
-		expect(isRecoveryClaims({ amr: 'recovery' })).toBe(false);
-		expect(isRecoveryClaims({})).toBe(false);
-		expect(isRecoveryClaims(null)).toBe(false);
-		expect(isRecoveryClaims(undefined)).toBe(false);
+	it('is closed after that hour, and for sessions not from a reset link', () => {
+		expect(inResetWindow(now - RESET_WINDOW_SECONDS, now)).toBe(false);
+		expect(inResetWindow(null, now)).toBe(false);
 	});
 });

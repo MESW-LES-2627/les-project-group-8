@@ -184,3 +184,26 @@ describe('reset-password action', () => {
 		});
 	});
 });
+
+describe('reset-password action when other sessions cannot be logged out', () => {
+	it('keeps the saved password, marks the session reset, and says so', async () => {
+		const { locals } = makeLocals({ signOutResult: { error: { message: 'Network down.' } } });
+		const { cookies, set } = makeCookies();
+		const event = {
+			request: requestWithPassword('new-secret-123'),
+			locals,
+			cookies
+		} as unknown as Parameters<typeof actions.default>[0];
+
+		const result: unknown = await actions.default(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(502);
+			expect(result.data).toEqual({
+				error: 'Your new password is saved, but your other sessions could not be logged out. Log out on your other devices.',
+				fields: {}
+			});
+		}
+		expect(set).toHaveBeenCalledOnce();
+	});
+});
