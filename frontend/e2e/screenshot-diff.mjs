@@ -2,6 +2,7 @@
 // Row-aligned diff of two screenshots, for the Diff column of screenshots.yml's PR comment.
 // Like a text diff aligns lines, it aligns rows, vertically only: content that only moved is not red.
 // Usage: node e2e/screenshot-diff.mjs before.png after.png diff.png
+// It exits with 3 and writes nothing when the two images have the same pixels: the screen did not change.
 // It exits with 2 and writes nothing when under half the before image's rows match, or the widths differ:
 // use Playwright's diff then.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -68,6 +69,15 @@ const added = tint([0, 255, 0], 0.5);
 const removed = tint([255, 0, 0], 0.5);
 
 /**
+ * Whether two screenshots have the same size and pixels, whatever their PNG encoding.
+ * @param {Image} before
+ * @param {Image} after
+ */
+export function sameImage(before, after) {
+	return before.width === after.width && before.height === after.height && Buffer.from(before.data).equals(Buffer.from(after.data));
+}
+
+/**
  * The row-aligned diff of two screenshots, or null when under half the before image's rows match or the widths differ.
  * @param {Image} before
  * @param {Image} after
@@ -118,7 +128,9 @@ export function diffImage(before, after) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const [before, after, out] = process.argv.slice(2);
-	const diff = diffImage(pngjs.PNG.sync.read(readFileSync(before)), pngjs.PNG.sync.read(readFileSync(after)));
+	const [was, is] = [before, after].map((file) => pngjs.PNG.sync.read(readFileSync(file)));
+	if (sameImage(was, is)) process.exit(3);
+	const diff = diffImage(was, is);
 	if (!diff) process.exit(2);
 	writeFileSync(out, pngjs.PNG.sync.write(diff));
 }

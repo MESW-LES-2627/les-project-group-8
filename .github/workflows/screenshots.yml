@@ -2,8 +2,8 @@ name: Screenshots
 
 # Before/after screenshots of every screen a PR changes, in one PR comment edited on each push,
 # in a desktop and in a mobile viewport (screens named `-mobile`), each in a run of its own.
-# The PR's showcase specs (frontend/e2e/*.showcase.ts) run against its base, then against the
-# PR itself: Playwright's toHaveScreenshot compares them. A visual change never fails this
+# The PR's showcase specs (frontend/e2e/*.showcase.ts) capture its base and the PR itself in two
+# parallel jobs; `publish` compares their images pixel by pixel. A visual change never fails this
 # workflow, only a crash of the PR's showcase specs. Not a required check.
 on:
   pull_request:
@@ -21,9 +21,16 @@ permissions:
   pull-requests: write # the comment
 
 jobs:
-  screenshots:
+  capture:
+    name: capture-${{ matrix.side }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, pr]
+    # If the base cannot be captured, the comment shows the PR's screens only.
+    continue-on-error: ${{ matrix.side == 'base' }}
     defaults:
       run:
         working-directory: frontend
@@ -37,6 +44,16 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'base' && github.event.pull_request.base.sha || '' }}
+
+      # The base's app with the PR's showcase specs and config.
+      - name: Use the PR's showcase specs
+        if: matrix.side == 'base'
+        run: |
+          git fetch --depth=1 origin ${{ github.sha }}
+          rm -rf e2e
+          git checkout FETCH_HEAD -- e2e playwright.config.ts
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
@@ -62,58 +79,67 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: |
+          pip install -r ../backend/requirements.txt
+          pnpm install --frozen-lockfile
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      # The base's app with the PR's showcase specs and config, in a second worktree.
-      - name: Check out the base
-        run: |
-          git fetch --depth=1 origin ${{ github.event.pull_request.base.sha }}
-          git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
-          rm -rf "$RUNNER_TEMP/base/frontend/e2e"
-          cp -R e2e playwright.config.ts "$RUNNER_TEMP/base/frontend/"
+      # Captures only, never compares: a failure here is a crash, not a visual change.
+      - name: Capture
+        run: SHOWCASE="desktop mobile" pnpm test:e2e --update-snapshots=all
 
-      # Its screens become the expected images. If this fails, the comment shows the PR's only.
-      - name: Capture the base
+      - name: Upload the screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: showcase-${{ matrix.side }}
+          path: frontend/showcase/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: capture
+    # After a base failure too; a PR crash leaves no showcase-pr artifact, so this fails.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0 # keep in sync with frontend-ci.yml
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # keep in sync with frontend-ci.yml
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies # pngjs, for e2e/screenshot-diff.mjs
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the PR's screens
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-pr
+          path: ${{ runner.temp }}/pr
+
+      - name: Download the base's screens
         id: base
         continue-on-error: true
-        working-directory: ${{ runner.temp }}/base/frontend
-        run: |
-          pip install -r ../backend/requirements.txt
-          pnpm install --frozen-lockfile
-          pnpm exec playwright install chromium
-          SHOWCASE=desktop pnpm test:e2e --update-snapshots=all
-          SHOWCASE=mobile pnpm test:e2e --update-snapshots=all
-
-      - name: Capture the PR
-        env:
-          BASE_CAPTURED: ${{ steps.base.outcome == 'success' }}
-        run: |
-          pip install -r ../backend/requirements.txt
-          if [ "$BASE_CAPTURED" = true ]; then
-            cp -R "$RUNNER_TEMP/base/frontend/showcase" .
-          fi
-          # A changed screen fails its test, a new one is written: neither is a crash.
-          # No results.json means Playwright never ran: the error above is the cause.
-          # shortcut: tells a visual change from a crash by Playwright's error text; check it on a Playwright upgrade.
-          for viewport in desktop mobile; do
-            rm -f results.json # a stale one would hide a failed start on this pass
-            PLAYWRIGHT_JSON_OUTPUT_NAME=results.json SHOWCASE=$viewport \
-              pnpm test:e2e --update-snapshots=missing --reporter=list,json || { [ -f results.json ] && node -e '
-                const visual = /pixels \(ratio [\d.]+ of all image pixels\) are different|Expected an image \d+px by \d+px, received/;
-                const errors = (suite) => [
-                  ...(suite.suites ?? []).flatMap(errors),
-                  ...(suite.specs ?? []).flatMap((s) => s.tests.flatMap((t) => t.results.flatMap((r) => r.errors)))
-                ];
-                const report = require("./results.json");
-                const crashes = [...report.errors, ...report.suites.flatMap(errors)].filter((e) => !visual.test(e.message ?? ""));
-                crashes.forEach((e) => console.error(e.message));
-                process.exit(crashes.length ? 1 : 0);
-              '; } || exit 1
-          done
+        uses: actions/download-artifact@v4
+        with:
+          name: showcase-base
+          path: ${{ runner.temp }}/base
 
       - name: Publish
         env:
@@ -128,27 +154,19 @@ jobs:
         run: |
           out=$RUNNER_TEMP/shots
           mkdir -p "$out"
-          # Changed screens: Playwright's expected and actual images, and a row-aligned diff
-          # (e2e/screenshot-diff.mjs), or Playwright's diff image when too few rows match.
-          for actual in $(find test-results -name '*-actual.png'); do
-            name=$(basename "$actual" -actual.png)
-            dir=$(dirname "$actual")
-            # Playwright names these after the screenshot, without the -mobile of its file in showcase/.
-            screen=$name
-            [[ $dir == test-results/mobile/* ]] && screen=$name-mobile
-            # A new screen has an actual but no expected; the loop below publishes it from showcase/.
-            [ -e "$dir/$name-expected.png" ] || continue
-            cp "$dir/$name-expected.png" "$out/$screen-before.png"
-            cp "$actual" "$out/$screen-after.png"
-            node e2e/screenshot-diff.mjs "$out/$screen-before.png" "$out/$screen-after.png" "$out/$screen-diff.png" \
-              || cp "$dir/$name-diff.png" "$out/$screen-diff.png" 2> /dev/null || true
-          done
-          # New screens, or every screen when the base could not be captured.
-          for shot in showcase/*.png; do
+          for shot in "$RUNNER_TEMP"/pr/*.png; do
             name=$(basename "$shot" .png)
-            if [ "$BASE_CAPTURED" != true ] || [ ! -e "$RUNNER_TEMP/base/frontend/showcase/$name.png" ]; then
+            before=$RUNNER_TEMP/base/$name.png
+            # New screens, or every screen when the base could not be captured.
+            if [ "$BASE_CAPTURED" != true ] || [ ! -e "$before" ]; then
               cp "$shot" "$out/$name-after.png"
+              continue
             fi
+            # A row-aligned diff (e2e/screenshot-diff.mjs), none when too few rows match.
+            node e2e/screenshot-diff.mjs "$before" "$shot" "$out/$name-diff.png" && status=0 || status=$?
+            [ "$status" = 3 ] && continue # same pixels: unchanged
+            cp "$before" "$out/$name-before.png"
+            cp "$shot" "$out/$name-after.png"
           done
 
           if ls "$out"/*.png > /dev/null 2>&1; then

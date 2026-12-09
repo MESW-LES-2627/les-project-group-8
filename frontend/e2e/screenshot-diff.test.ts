@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffImage } from './screenshot-diff.mjs';
+import { diffImage, sameImage } from './screenshot-diff.mjs';
 
 // A grey image, one array of grey levels per row: [[0, 40]] is one row, a black and a dark grey pixel.
 function image(rows: number[][]) {
@@ -59,5 +59,16 @@ describe('diffImage', () => {
 
 		expect(diffImage(before, image([[200, 200], [160, 160], [40, 40]]))).toBeNull();
 		expect(diffImage(before, image([[200, 200], [40, 40], [80, 80]]))).not.toBeNull();
+	});
+});
+
+describe('sameImage', () => {
+	it('is true only for images with the same size and pixels', () => {
+		const before = image([[0, 0], [40, 40]]);
+
+		expect(sameImage(before, image([[0, 0], [40, 40]]))).toBe(true);
+		expect(sameImage(before, image([[0, 0], [40, 41]]))).toBe(false);
+		expect(sameImage(before, image([[0, 0], [40, 40], [40, 40]]))).toBe(false);
+		expect(sameImage(before, image([[0, 0, 0], [40, 40, 40]]))).toBe(false);
 	});
 });
