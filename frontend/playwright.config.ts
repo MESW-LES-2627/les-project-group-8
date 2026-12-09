@@ -13,6 +13,7 @@ const PORT = 4173;
 // SHOWCASE=1 (or desktop) runs the showcase specs instead: screenshots of each screen for the PR visual
 // diff (screenshots.yml), not checks, so the e2e suite never runs them. SHOWCASE=mobile takes
 // them in a phone viewport: its own run, so it gets an empty database too and the same screens.
+// SHOWCASE="desktop mobile" takes both: e2e/run.sh runs Playwright once per viewport.
 const showcase = !!process.env.SHOWCASE;
 const mobile = process.env.SHOWCASE === 'mobile';
 // STORIES=1 runs the story specs: one recording per user story, for the GIF gallery (stories.yml).
@@ -50,7 +51,8 @@ export default defineConfig({
 		{
 			// Vite directly, not `pnpm preview`: pnpm puts scripts in their own process group,
 			// which Playwright's shutdown misses, and CI then hangs on the surviving vite/workerd.
-			command: `vite build && vite preview --port ${PORT} --strictPort`,
+			// e2e/run.sh builds once before it, for every viewport.
+			command: `vite preview --port ${PORT} --strictPort`,
 			url: `http://localhost:${PORT}`,
 			env: { API_URL: `http://127.0.0.1:${API_PORT}` },
 			timeout: 120_000
