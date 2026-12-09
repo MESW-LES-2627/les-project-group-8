@@ -119,14 +119,17 @@ test('45.6 only the Creator sees Manage pool, and the API refuses anyone else', 
 
 	// Ben posts both form actions anyway, as a crafted request would.
 	const outcomes = await ben.page.evaluate(() => {
-		const post = (action: string, deadline?: string) => {
+		const post = (action: string, fields: Record<string, string> = {}) => {
 			const body = new FormData();
-			if (deadline) body.set('deadline', deadline);
+			for (const [key, value] of Object.entries(fields)) body.set(key, value);
 			return fetch(`?/${action}`, { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } })
 				.then((response) => response.json())
 				.then((result: { type: string; status?: number }) => [result.type, result.status]);
 		};
-		return Promise.all([post('updatePool', '2031-01-20T12:30:00.000Z'), post('closePicking')]);
+		return Promise.all([
+			post('updatePool', { name: 'Hijacked pool', deadline: '2031-01-20T12:30:00.000Z' }),
+			post('closePicking')
+		]);
 	});
 	expect(outcomes).toEqual([
 		['failure', 403],
