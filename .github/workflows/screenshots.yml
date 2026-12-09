@@ -17,24 +17,20 @@ concurrency:
 
 # shortcut: a fork PR's token is read-only, so its push and comment fail; use pull_request_target if forks ever open PRs.
 permissions:
-  contents: write # the screenshots branch
-  pull-requests: write # the comment
+  contents: read
 
 jobs:
-  capture:
-    name: capture-${{ matrix.side }}
+  capture-base:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        side: [base, pr]
     # If the base cannot be captured, the comment shows the PR's screens only.
-    continue-on-error: ${{ matrix.side == 'base' }}
+    continue-on-error: true
+    env:
+      SIDE: base
     defaults:
       run:
         working-directory: frontend
-    steps:
+    steps: &capture
       # Supabase's ports (supabase/config.toml) sit in Linux's ephemeral range (32768-60999): an outbound
       # connection can take one and fail `supabase start` with "address already in use". First step, so no
       # connection holds one yet; working-directory `.` because frontend/ is not checked out yet.
@@ -45,11 +41,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.side == 'base' && github.event.pull_request.base.sha || '' }}
+          ref: ${{ env.SIDE == 'base' && github.event.pull_request.base.sha || '' }}
 
       # The base's app with the PR's showcase specs and config.
       - name: Use the PR's showcase specs
-        if: matrix.side == 'base'
+        if: env.SIDE == 'base'
         run: |
           git fetch --depth=1 origin ${{ github.sha }}
           rm -rf e2e
@@ -94,16 +90,30 @@ jobs:
       - name: Upload the screens
         uses: actions/upload-artifact@v4
         with:
-          name: showcase-${{ matrix.side }}
+          name: showcase-${{ env.SIDE }}
           path: frontend/showcase/
           if-no-files-found: error
           retention-days: 1
 
-  publish:
-    needs: capture
-    # After a base failure too; a PR crash leaves no showcase-pr artifact, so this fails.
-    if: ${{ !cancelled() }}
+  # The same steps as capture-base, in parallel; a failure here is a PR crash and fails the workflow.
+  capture-pr:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SIDE: pr
+    defaults:
+      run:
+        working-directory: frontend
+    steps: *capture
+
+  publish:
+    needs: [capture-base, capture-pr]
+    # After a base failure too, but not after a PR crash: there is nothing to publish then.
+    if: ${{ !cancelled() && needs.capture-pr.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the screenshots branch
+      pull-requests: write # the comment
     timeout-minutes: 10
     defaults:
       run:
