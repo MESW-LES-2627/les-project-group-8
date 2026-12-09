@@ -121,6 +121,7 @@ test('every screen', async ({ page, browser }) => {
 		.getByRole('link', { name: ANA.name, exact: true });
 	if (await anaRecord.count()) {
 		await anaRecord.click();
+		await page.waitForURL(/\/record\//);
 		await waitForHydration(page);
 		await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
 	}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -12,6 +13,11 @@
 
 	let mobileMenuOpen = $state(false);
 	let theme = $state<'dark' | 'light'>('dark');
+
+	// e2e/account.ts waits for this before filling forms, which hydration would reset.
+	onMount(() => {
+		document.documentElement.dataset.hydrated = 'true';
+	});
 
 	$effect(() => {
 		theme = document.documentElement.classList.contains('light') ? 'light' : 'dark';
