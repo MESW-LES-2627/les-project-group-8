@@ -22,7 +22,7 @@ Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain
 
 ### Visual captures
 
-A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`; a PR that adds a user-facing route adds it to `frontend/e2e/screens.showcase.ts`.
+A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).
 
 ## Course evaluation
 

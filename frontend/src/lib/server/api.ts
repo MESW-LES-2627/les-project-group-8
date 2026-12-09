@@ -123,6 +123,14 @@ export function approveJoinRequest(poolId: string, userId: string, accessToken: 
 	});
 }
 
+/** Approves every pending Join request on a Pool before its Pick lock (US49). */
+export function approveAllJoinRequests(poolId: string, accessToken: string): Promise<Membership[]> {
+	return request<Membership[]>(poolPath(poolId, '/requests/approve'), {
+		method: 'POST',
+		accessToken
+	});
+}
+
 export async function rejectJoinRequest(poolId: string, userId: string, accessToken: string): Promise<void> {
 	await request(poolPath(poolId, `/requests/${encodeURIComponent(userId)}`), { method: 'DELETE', accessToken });
 }
@@ -208,7 +216,7 @@ export function createPool(
 	});
 }
 
-/** The Creator's changes to an open Pool; a field left out keeps its value (US45). */
+/** The Creator's changes to a Pool; a field left out keeps its value (US45, US49). */
 export function updatePool(poolId: string, input: UpdatePoolInput, accessToken: string): Promise<Pool> {
 	return request<Pool>(poolPath(poolId, ''), { method: 'PATCH', body: input, accessToken });
 }

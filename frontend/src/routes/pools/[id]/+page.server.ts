@@ -1,6 +1,6 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
-import { validateDeadline } from '#lib/pool.ts';
+import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
@@ -210,19 +210,25 @@ const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id
 
 type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
 
-/** Saves one of the Creator's changes to the Pool (US45); a refusal shows on Manage pool. */
+function requirePoolSession(event: PoolEvent) {
+	if (!event.locals.session) {
+		redirect(303, loginPath(new URL(poolPath(event), event.url)));
+	}
+	return event.locals.session;
+}
+
+/** Saves one of the Creator's changes to the Pool (US45, US49); a refusal shows on Manage pool. */
 async function changePool(
 	action: 'updatePool' | 'closePicking',
 	event: PoolEvent,
-	call: (accessToken: string) => Promise<unknown>
+	call: (accessToken: string) => Promise<unknown>,
+	values?: PoolFormValues
 ) {
+	const session = requirePoolSession(event);
 	const { locals, cookies, url } = event;
 	const back = new URL(poolPath(event), url);
-	if (!locals.session) {
-		redirect(303, loginPath(back));
-	}
 	try {
-		await call(locals.session.access_token);
+		await call(session.access_token);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 401) {
 			await endSession(locals, cookies);
@@ -232,7 +238,11 @@ async function changePool(
 			redirect(303, '/no-user');
 		}
 		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
-		return fail(status, { action, error: err instanceof Error ? err.message : 'Could not change the pool.' });
+		return fail(status, {
+			action,
+			error: err instanceof Error ? err.message : 'Could not change the pool.',
+			...(values ? { values } : {})
+		});
 	}
 	return { action, saved: true };
 }
@@ -246,12 +256,13 @@ export const actions = {
 	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
 
 	updatePool: async (event) => {
-		const values = { deadline: readField(await event.request.formData(), 'deadline').trim() };
-		const { error: deadlineError, iso: deadline } = validateDeadline(values.deadline);
-		if (!deadline) {
-			return fail(400, { action: 'updatePool' as const, fields: { deadline: deadlineError }, values });
+		requirePoolSession(event);
+		const values = readPoolForm(await event.request.formData());
+		const { errors, input } = validatePoolUpdate(values);
+		if (!input) {
+			return fail(400, { action: 'updatePool' as const, ...poolFormError(errors, values) });
 		}
-		return changePool('updatePool', event, (token) => updatePool(event.params.id, { deadline }, token));
+		return changePool('updatePool', event, (token) => updatePool(event.params.id, input, token), values);
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),

@@ -18,6 +18,7 @@ from .models import (
     Resolution,
     TextResolution,
     UserSummary,
+    oldest_first,
 )
 
 _BET_COLUMNS = (
@@ -113,6 +114,12 @@ class SupabasePoolRepository:
         so a Pool closed after it was read is never reopened (US45).
         """
         values: dict[str, object] = {}
+        if changes.name is not None:
+            values["name"] = changes.name
+        if changes.description is not None:
+            values["description"] = changes.description
+        if changes.listed is not None:
+            values["listed"] = changes.listed
         if changes.deadline is not None:
             values["deadline"] = changes.deadline.isoformat()
         query = self._db.table("pools").update(values).eq("id", pool_id)
@@ -149,6 +156,19 @@ class SupabasePoolRepository:
             .data
         )
         return _to_membership(rows[0]) if rows else None
+
+    def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
+        """Turns every pending request into a membership, oldest first."""
+        rows = (
+            self._db.table("memberships")
+            .update({"status": MembershipStatus.MEMBER.value})
+            .eq("pool_id", pool_id)
+            .eq("status", MembershipStatus.REQUESTED.value)
+            .select(_MEMBERSHIP_COLUMNS)
+            .execute()
+            .data
+        )
+        return oldest_first(_to_membership(row) for row in rows)
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
         """Deletes the row only while it still has `status`; False if there was none."""

@@ -8,14 +8,27 @@ vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
 vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
 
 const deadline = '2030-06-15T12:30:00.000Z';
-const openPool = { deadline, status: 'OPEN' as const };
+const openPool = {
+	name: 'Weekend derby',
+	description: 'Match picks',
+	listed: true,
+	deadline,
+	status: 'OPEN' as const
+};
 
 describe('ManagePool', () => {
-	it('keeps Edit pool folded until asked, then offers the current deadline', async () => {
+	it('keeps Edit pool folded until asked, then offers the current pool details and deadline', async () => {
 		const screen = await render(ManagePool, openPool);
+		await expect.element(screen.getByLabelText('Name')).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Description (optional)')).not.toBeInTheDocument();
 		await expect.element(screen.getByLabelText('Deadline')).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Listed')).not.toBeInTheDocument();
+
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await expect.element(screen.getByLabelText('Name')).toHaveValue('Weekend derby');
+		await expect.element(screen.getByLabelText('Description (optional)')).toHaveValue('Match picks');
 		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(toLocalInput(deadline));
+		await expect.element(screen.getByLabelText('Listed')).toBeChecked();
 	});
 
 	it('disables Save while saving, then folds Edit pool and says it saved (45.1)', async () => {
@@ -57,13 +70,55 @@ describe('ManagePool', () => {
 		await expect.element(confirm).not.toBeInTheDocument();
 	});
 
-	it('shows a Closed Pool’s deadline read-only, with no way to reopen it (45.5)', async () => {
-		const screen = await render(ManagePool, { deadline, status: 'CLOSED' });
+	it('shows a Closed Pool’s deadline read-only, with no way to reopen it, while allowing details edits (45.5, 49.1)', async () => {
+		const screen = await render(ManagePool, {
+			name: 'Weekend derby',
+			description: 'Match picks',
+			listed: false,
+			deadline,
+			status: 'CLOSED'
+		});
 		await expect.element(screen.getByRole('button', { name: 'Close picking now' })).not.toBeInTheDocument();
 		await screen.getByRole('button', { name: 'Edit pool' }).click();
 		await expect.element(screen.getByText(formatDeadline(deadline))).toBeVisible();
 		await expect.element(screen.getByText('A closed pool never reopens.')).toBeVisible();
 		await expect.element(screen.getByLabelText('Deadline')).not.toBeInTheDocument();
+		await expect.element(screen.getByLabelText('Name')).toHaveValue('Weekend derby');
+		await expect.element(screen.getByLabelText('Description (optional)')).toHaveValue('Match picks');
+		await expect.element(screen.getByLabelText('Listed')).not.toBeChecked();
+		await expect.element(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+	});
+
+	it('shows the create form errors and keeps edited values when name or description is refused', async () => {
+		const screen = await render(ManagePool, openPool);
+		await screen.getByRole('button', { name: 'Edit pool' }).click();
+		await screen.getByRole('button', { name: 'Save changes' }).click();
+		await finishSubmit('failure', () =>
+			screen.rerender({
+				form: {
+					action: 'updatePool',
+					error: 'Please fix the errors below.',
+					fields: {
+						name: 'Name cannot be empty.',
+						description: 'Description must be at most 500 characters.'
+					},
+					values: {
+						name: '',
+						description: 'Too long',
+						listed: false,
+						deadline
+					}
+				}
+			})
+		);
+		await expect.element(screen.getByRole('alert')).toHaveTextContent('Please fix the errors below.');
+		await expect.element(screen.getByLabelText('Name')).toHaveValue('');
+		await expect.element(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(screen.getByText('Name cannot be empty.')).toBeVisible();
+		await expect.element(screen.getByLabelText('Description (optional)')).toHaveValue('Too long');
+		await expect.element(screen.getByLabelText('Description (optional)')).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(screen.getByText('Description must be at most 500 characters.')).toBeVisible();
+		await expect.element(screen.getByLabelText('Listed')).not.toBeChecked();
 	});
 
 	it('shows why the API refused a change', async () => {

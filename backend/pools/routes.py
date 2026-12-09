@@ -97,6 +97,13 @@ def create_pools_blueprint(
         service.reject_request(pool_id, user_id, creator=current_user)
         return "", 204
 
+    @blueprint.post("/pools/<pool_id>/requests/approve")
+    @login_required
+    def approve_all_requests(pool_id, current_user: User):
+        _require_empty_body()
+        memberships = service.approve_all_requests(pool_id, creator=current_user)
+        return jsonify([membership_to_json(str(pool_id), item) for item in memberships])
+
     @blueprint.post("/pools/<pool_id>/requests/<user_id>/approve")
     @login_required
     def approve_request(pool_id, user_id, current_user: User):

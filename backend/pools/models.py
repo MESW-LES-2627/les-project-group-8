@@ -1,6 +1,6 @@
 """Pools, Bets and their Outcomes, with the rules and input parsing that need only their data."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
@@ -73,6 +73,11 @@ class Membership:
     created_at: datetime
 
 
+def oldest_first(memberships: Iterable[Membership]) -> list[Membership]:
+    """Order Join requests or memberships oldest-first, breaking ties by user id."""
+    return sorted(memberships, key=lambda item: (item.created_at, item.user.id))
+
+
 @dataclass(frozen=True)
 class Outcome:
     id: str
@@ -96,9 +101,12 @@ class PoolChanges:
     """What the Creator changes in a Pool, for the repository to save; None keeps the current value.
 
     Later stories add their fields: US46 the lock time, US48 the Pick
-    visibility, US49 the name, description and Listed.
+    visibility.
     """
 
+    name: str | None = None
+    description: str | None = None
+    listed: bool | None = None
     deadline: datetime | None = None
 
 
@@ -188,7 +196,7 @@ class Pool:
         return parse_new_bet(payload)
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
-        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45).
+        """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 403, 400 for the body, 409, then 400
@@ -197,14 +205,19 @@ class Pool:
         """
         self._require_editor(by)
         payload = require_json_object(payload)
-        accept_only(payload, "deadline")
+        accept_only(payload, "name", "description", "listed", "deadline")
         if not payload:
             raise ValidationError("Send at least one field to change.")
         deadline = None
         if "deadline" in payload:
             self.state(now).require_deadline_change()
             deadline = _future_deadline(payload["deadline"], now)
-        return PoolChanges(deadline=deadline)
+        return PoolChanges(
+            name=required_text(payload, "name", MAX_NAME_LENGTH) if "name" in payload else None,
+            description=_description(payload["description"]) if "description" in payload else None,
+            listed=_listed(payload["listed"]) if "listed" in payload else None,
+            deadline=deadline,
+        )
 
     def close_picking(self, by: User, now: datetime) -> PoolChanges:
         """Return the deadline moved to `now`, for the repository to save (US45).
@@ -291,8 +304,7 @@ class Pool:
     def pending_requests(self, by: User) -> tuple[Membership, ...]:
         """The pending Join requests, oldest first; only the Creator sees them."""
         self._require_creator(by)
-        requests = (item for item in self.memberships if item.status == MembershipStatus.REQUESTED)
-        return tuple(sorted(requests, key=lambda item: (item.created_at, item.user.id)))
+        return tuple(oldest_first(item for item in self.memberships if item.status == MembershipStatus.REQUESTED))
 
     def approve(self, user_id: str, by: User, now: datetime) -> Membership:
         """Return the membership the Creator grants, for the repository to save."""
@@ -300,6 +312,11 @@ class Pool:
         request = self._pending_request(user_id)
         self.state(now).require_join()
         return replace(request, status=MembershipStatus.MEMBER)
+
+    def approve_all(self, by: User, now: datetime) -> None:
+        """Check the Creator may approve all pending Join requests right now (US49)."""
+        self._require_creator(by)
+        self.state(now).require_join()
 
     def reject(self, user_id: str, by: User) -> None:
         """Check the Creator may delete this pending Join request; allowed at any time."""

@@ -5,13 +5,16 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from pools.models import PoolChanges
-from tests.acceptance.steps import create_bet, create_pool, iso, join, pick_payload, sign_in
-
-# The required fields of the OpenAPI `Pool` schema, which both endpoints return.
-POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
-    "bets", "created_at", "listed", "membership", "members",
-}
+from tests.acceptance.steps import (
+    POOL_KEYS,
+    create_bet,
+    create_pool,
+    iso,
+    join,
+    pick_payload,
+    sign_in,
+    stored_pool,
+)
 
 
 @pytest.fixture
@@ -34,10 +37,6 @@ def move_deadline(client, pool, headers, deadline: str):
 
 def close_picking(client, pool, headers):
     return client.post(f"/api/pools/{pool['id']}/close", headers=headers)
-
-
-def stored_pool(client, pool, headers) -> dict:
-    return client.get(f"/api/pools/{pool['id']}", headers=headers).get_json()
 
 
 # Both ways a Creator changes the deadline, for the rules they share.
@@ -81,14 +80,14 @@ def test_a_deadline_that_is_not_in_the_future_is_refused(client, pool_of_ana, no
 
 @pytest.mark.parametrize(
     "body, error",
-    [({}, "Send at least one field to change."), ({"name": "Renamed"}, "Field 'name' is not accepted.")],
+    [({}, "Send at least one field to change."), ({"creator_id": "someone"}, "Field 'creator_id' is not accepted.")],
     ids=["empty", "unknown field"],
 )
 def test_an_edit_must_change_a_field_it_accepts(client, pool_of_ana, body, error):
     # Given my open Pool
     pool, ana, _ = pool_of_ana
 
-    # When I send no change, or one this request doesn't take yet
+    # When I send no change, or one this request doesn't take
     response = client.patch(f"/api/pools/{pool['id']}", json=body, headers=ana)
 
     # Then it is refused

@@ -13,8 +13,10 @@ info:
     two to ten ordered options and radio/dropdown presentation, or text Bets that
     collect free-text answers. Each participant can save or replace one Pick per
     Bet. Once the deadline has passed, signed-in Users who can read the Pool see everyone's Picks.
-    While the Pool is open, its Creator can move the deadline or close picking
-    at once, and a Closed Pool never reopens.
+    While the Pool is open, its Creator can move the deadline, close picking
+    at once, or approve pending Join requests; a Closed Pool never reopens. At
+    any time, even after the deadline, the Creator can edit the Pool's name,
+    description and whether it is listed.
     The Pool's Decider resolves each Bet once by choosing its winning Outcome
     or by classifying all its free-text answers. Published free-text judgements
     are visible to signed-in Users. Each Pool has a Leaderboard of its participants'
@@ -285,8 +287,10 @@ paths:
     patch:
       summary: Edit a Pool
       description: >
-        Only the Pool's Creator edits it. Fields left out keep their value. The
-        deadline moves earlier or later to any future time, but only while the
+        Only the Pool's Creator edits it. Fields left out keep their value.
+        `name`, `description` and `listed` follow the same rules as pool
+        creation and may change at any time, even after the deadline (US49). The
+        `deadline` moves earlier or later to any future time, but only while the
         Pool is open: a Closed Pool never reopens, because its Picks have been
         seen (US45, ADR 0009). Later stories add fields to this request.
       operationId: updatePool
@@ -308,12 +312,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/Pool'
         '400':
-          description: An empty body, a field this request doesn't take, or an invalid or past deadline.
+          description: >
+            An empty body, a field this request doesn't take, an invalid name,
+            description or listed value, or an invalid or past deadline.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
+                emptyName:
+                  value:
+                    error: "Field 'name' cannot be empty."
                 pastDeadline:
                   value:
                     error: "Field 'deadline' must be in the future."
@@ -327,7 +336,15 @@ paths:
         '404':
           $ref: '#/components/responses/PoolNotFound'
         '409':
-          $ref: '#/components/responses/PoolClosed'
+          description: >
+            The body changes `deadline` and the Pool is past its deadline; a
+            Closed Pool never reopens (ADR 0009).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This pool is closed, and a closed pool never reopens."
 
   /pools/{pool_id}/close:
     post:
@@ -769,6 +786,50 @@ paths:
               example:
                 error: "Join requests are closed for this pool."
 
+  /pools/{pool_id}/requests/approve:
+    post:
+      summary: Approve all pending Join requests
+      description: >
+        The Creator makes every User with a pending Join request a Member,
+        strictly before the Pick lock (the deadline until US46). Past it,
+        pending requests are kept and can't be approved (US49). Returns the
+        newly approved Memberships, oldest request first, or an empty array when
+        none are pending. The body is empty.
+      operationId: approveAllJoinRequests
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '200':
+          description: The newly approved Memberships; empty when there were no pending Join requests.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Membership'
+        '400':
+          description: A field in the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: The Pool is past its Pick lock (deadline until US46).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Join requests are closed for this pool."
+
   /pools/{pool_id}/members/me:
     delete:
       summary: Leave a Pool
@@ -1169,6 +1230,20 @@ components:
         any other field (400).
       minProperties: 1
       properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Title of the pool, trimmed before saving; non-empty after trimming. Can change after the deadline (US49).
+          example: "Champions League Final"
+        description:
+          type: string
+          maxLength: 500
+          description: Description of the pool, trimmed before saving. Can change after the deadline (US49).
+          example: "Predictions for the final."
+        listed:
+          type: boolean
+          description: Whether the Pool is listed, so anyone can find and read it (US37). Can change after the deadline (US49).
         deadline:
           type: string
           format: date-time

@@ -2,25 +2,32 @@
 	import { enhance } from '$app/forms';
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
+	import type { PoolFormState } from '#lib/pool.ts';
 	import type { PoolStatus } from '#lib/types.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import LocalTime from './LocalTime.svelte';
+	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
+	import PoolListedInput from './PoolListedInput.svelte';
+	import PoolNameInput from './PoolNameInput.svelte';
 
-	type ManageForm = {
+	type ManageForm = PoolFormState & {
 		action?: string;
-		error?: string;
-		fields?: { deadline?: string };
-		values?: { deadline?: string };
 		saved?: boolean;
 	};
 
-	// The Creator's controls (US45): Edit pool, folded until wanted, and Close picking now, behind a
-	// confirm step. A Closed Pool never reopens, so its deadline only shows.
+	// The Creator's controls (US45, US49): Edit pool, folded until wanted, and Close picking now, behind a
+	// confirm step. Name, description and Listed can change after the deadline; a Closed Pool's deadline only shows.
 	let {
+		name,
+		description,
+		listed,
 		deadline,
 		status,
 		form = null
 	}: {
+		name: string;
+		description: string;
+		listed: boolean;
 		deadline: string;
 		status: PoolStatus;
 		form?: ManageForm | null;
@@ -81,22 +88,35 @@
 
 	{#if editing}
 		<div id="edit-pool" class="mt-5">
-			{#if status === 'OPEN'}
-				<form method="POST" action="?/updatePool" use:enhance={submit(() => (editing = false))} class="space-y-5">
-					<!-- One field per block: US46, US48 and US49 add theirs here. -->
-					<div>
-						<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
-					</div>
+			<form method="POST" action="?/updatePool" use:enhance={submit(() => (editing = false))} class="space-y-5">
+				<div>
+					<PoolNameInput value={edit?.values?.name ?? name} error={edit?.fields?.name} />
+				</div>
 
-					<button type="submit" disabled={submitting} class={submitClass}>
-						{submitting ? 'Saving…' : 'Save changes'}
-					</button>
-				</form>
-			{:else}
-				<p class={labelClass}>Deadline</p>
-				<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
-				<p class="mt-1 text-xs text-[var(--text-muted)]">A closed pool never reopens.</p>
-			{/if}
+				<div>
+					<PoolDescriptionInput
+						value={edit?.values?.description ?? description}
+						error={edit?.fields?.description}
+					/>
+				</div>
+
+				<!-- One field per block: US46 and US48 add theirs here. A Closed Pool keeps its deadline read-only (ADR 0009). -->
+				<div>
+					{#if status === 'OPEN'}
+						<DeadlineInput value={edit?.values?.deadline ?? deadline} error={edit?.fields?.deadline} />
+					{:else}
+						<p class={labelClass}>Deadline</p>
+						<p class="mt-1.5 text-sm text-[var(--text)]"><LocalTime iso={deadline} /></p>
+						<p class="mt-1 text-xs text-[var(--text-muted)]">A closed pool never reopens.</p>
+					{/if}
+				</div>
+
+				<PoolListedInput checked={edit?.values?.listed ?? listed} />
+
+				<button type="submit" disabled={submitting} class={submitClass}>
+					{submitting ? 'Saving…' : 'Save changes'}
+				</button>
+			</form>
 		</div>
 	{/if}
 </section>

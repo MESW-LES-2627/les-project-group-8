@@ -159,8 +159,11 @@ export interface CreatePoolInput {
 	listed?: boolean;
 }
 
-/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45). */
+/** `PATCH /pools/{id}`: the Creator's changes; a field left out keeps its value (US45, US49). */
 export interface UpdatePoolInput {
+	name?: string;
+	description?: string;
+	listed?: boolean;
 	/** UTC ISO, in the future; refused once the Pool is closed. */
 	deadline?: string;
 }

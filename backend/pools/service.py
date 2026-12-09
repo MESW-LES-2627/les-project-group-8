@@ -64,7 +64,7 @@ class PoolService:
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
-        """Edit Pool (US45): today only the deadline, earlier or later, while the Pool is open."""
+        """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
         pool, now = self.get_pool(pool_id), self._clock()
         return self._save(pool, pool.changes_from(payload, by=editor, now=now), now)
 
@@ -112,6 +112,11 @@ class PoolService:
         if saved is None:
             raise NotFoundError("Join request not found.")
         return saved
+
+    def approve_all_requests(self, pool_id, creator: User) -> list[Membership]:
+        pool = self.get_pool(pool_id)
+        pool.approve_all(by=creator, now=self._clock())
+        return self._repository.approve_all_join_requests(pool.id)
 
     def reject_request(self, pool_id, user_id, creator: User) -> None:
         pool = self.get_pool(pool_id)

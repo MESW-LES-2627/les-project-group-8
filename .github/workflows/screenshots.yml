@@ -232,12 +232,22 @@ jobs:
           fi
 
           img() { if [ -e "$out/$1" ]; then echo "<img src=\"$raw/$1\" width=\"300\">"; else echo "—"; fi; }
+          svelte_changed=0
+          if [ -z "${raw:-}" ]; then
+            svelte_changed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate \
+              --jq '[.[].filename | select(startswith("frontend/src/") and endswith(".svelte"))] | length')
+          fi
           {
             echo '<!-- screenshots -->'
             echo '### Screenshots'
             echo
             if [ -z "${raw:-}" ]; then
               echo 'No visual changes.'
+              if [ "$svelte_changed" -gt 0 ]; then
+                echo
+                echo '> [!WARNING]'
+                echo '> This PR edits Svelte components (`frontend/src/**/*.svelte`) without changing any showcase screenshot. If the UI change lives inside a folded panel, modal, or interactive state, add a capture to `frontend/e2e/screens.showcase.ts`.'
+              fi
             else
               [ "$BASE_CAPTURED" = true ] || printf 'After only (base could not be captured).\n\n'
               echo '| Screen | Before | After | Diff |'
