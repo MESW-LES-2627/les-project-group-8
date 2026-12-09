@@ -26,6 +26,7 @@ from pools.models import (
     Resolution,
     TextResolution,
     UserSummary,
+    oldest_first,
 )
 from users.models import User
 
@@ -171,8 +172,7 @@ class FakePoolRepository:
             else:
                 updated.append(item)
         pool.memberships = tuple(updated)
-        approved.sort(key=lambda item: (item.created_at, item.user.id))
-        return approved
+        return oldest_first(approved)
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
         found = self._find(pool_id, user_id, status)

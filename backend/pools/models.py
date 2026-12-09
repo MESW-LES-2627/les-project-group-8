@@ -1,6 +1,6 @@
 """Pools, Bets and their Outcomes, with the rules and input parsing that need only their data."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
@@ -71,6 +71,11 @@ class Membership:
     user: UserSummary
     status: MembershipStatus
     created_at: datetime
+
+
+def oldest_first(memberships: Iterable[Membership]) -> list[Membership]:
+    """Order Join requests or memberships oldest-first, breaking ties by user id."""
+    return sorted(memberships, key=lambda item: (item.created_at, item.user.id))
 
 
 @dataclass(frozen=True)
@@ -299,8 +304,7 @@ class Pool:
     def pending_requests(self, by: User) -> tuple[Membership, ...]:
         """The pending Join requests, oldest first; only the Creator sees them."""
         self._require_creator(by)
-        requests = (item for item in self.memberships if item.status == MembershipStatus.REQUESTED)
-        return tuple(sorted(requests, key=lambda item: (item.created_at, item.user.id)))
+        return tuple(oldest_first(item for item in self.memberships if item.status == MembershipStatus.REQUESTED))
 
     def approve(self, user_id: str, by: User, now: datetime) -> Membership:
         """Return the membership the Creator grants, for the repository to save."""
@@ -309,11 +313,10 @@ class Pool:
         self.state(now).require_join()
         return replace(request, status=MembershipStatus.MEMBER)
 
-    def approve_all(self, by: User, now: datetime) -> tuple[Membership, ...]:
-        """Return every pending Join request turned into a membership, oldest first (US49)."""
+    def approve_all(self, by: User, now: datetime) -> None:
+        """Check the Creator may approve all pending Join requests right now (US49)."""
         self._require_creator(by)
         self.state(now).require_join()
-        return tuple(replace(request, status=MembershipStatus.MEMBER) for request in self.pending_requests(by))
 
     def reject(self, user_id: str, by: User) -> None:
         """Check the Creator may delete this pending Join request; allowed at any time."""

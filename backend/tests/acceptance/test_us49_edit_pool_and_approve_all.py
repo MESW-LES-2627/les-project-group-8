@@ -5,12 +5,17 @@ import uuid
 
 import pytest
 
-from tests.acceptance.steps import create_bet, create_pool, iso, join, pick_payload, sign_in
+from tests.acceptance.steps import (
+    POOL_KEYS,
+    create_bet,
+    create_pool,
+    iso,
+    join,
+    pick_payload,
+    sign_in,
+    stored_pool,
+)
 
-POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
-    "bets", "created_at", "listed", "membership", "members",
-}
 MEMBERSHIP_KEYS = {"pool_id", "user", "status", "created_at"}
 
 
@@ -33,10 +38,6 @@ def pool_of_ana(client, user_repo, now):
         listed=True,
     )
     return pool, (ana, ana_headers), (bruno, bruno_headers)
-
-
-def stored_pool(client, pool, headers) -> dict:
-    return client.get(f"/api/pools/{pool['id']}", headers=headers).get_json()
 
 
 @pytest.mark.parametrize("closed", [False, True], ids=["open", "closed"])
@@ -68,19 +69,24 @@ def test_creator_edits_name_description_and_listed_open_or_closed(client, pool_o
 
 
 def test_omitted_fields_keep_their_values_when_editing_partial_details(client, pool_of_ana):
+    # Given my Pool with its original name, description and listed flag
     pool, (_, ana_headers), _ = pool_of_ana
 
-    # Only rename
+    # When I PATCH only the name
     renamed = client.patch(f"/api/pools/{pool['id']}", json={"name": "Renamed"}, headers=ana_headers)
+
+    # Then only the name changes and description and listed stay as they were
     assert renamed.status_code == 200
     assert renamed.get_json()["name"] == "Renamed"
     assert renamed.get_json()["description"] == pool["description"]
     assert renamed.get_json()["listed"] is True
 
-    # Clear description to empty string and toggle listed
+    # When I PATCH description to empty string and toggle listed
     cleared = client.patch(
         f"/api/pools/{pool['id']}", json={"description": "", "listed": False}, headers=ana_headers
     )
+
+    # Then description is cleared, listed becomes False, and the new name stays
     assert cleared.status_code == 200
     assert cleared.get_json()["name"] == "Renamed"
     assert cleared.get_json()["description"] == ""
@@ -88,15 +94,18 @@ def test_omitted_fields_keep_their_values_when_editing_partial_details(client, p
 
 
 def test_closed_pool_rejects_deadline_even_when_details_also_sent(client, pool_of_ana, clock, now):
+    # Given my Pool, past its deadline (Closed)
     pool, (_, ana_headers), _ = pool_of_ana
     clock.now = now + timedelta(days=8)
 
+    # When I try to edit both details and deadline together
     response = client.patch(
         f"/api/pools/{pool['id']}",
         json={"name": "Should Not Save", "deadline": iso(clock.now + timedelta(days=2))},
         headers=ana_headers,
     )
 
+    # Then the request is refused with 409 and nothing on the Pool changes
     assert response.status_code == 409
     assert response.get_json() == {"error": "This pool is closed, and a closed pool never reopens."}
     assert stored_pool(client, pool, ana_headers)["name"] == pool["name"]
@@ -132,10 +141,13 @@ def test_closed_pool_rejects_deadline_even_when_details_also_sent(client, pool_o
     ],
 )
 def test_invalid_details_get_the_create_endpoints_errors_and_change_nothing(client, pool_of_ana, payload, error):
+    # Given my open Pool
     pool, (_, ana_headers), _ = pool_of_ana
 
+    # When I PATCH it with an invalid name, description or listed value
     response = client.patch(f"/api/pools/{pool['id']}", json=payload, headers=ana_headers)
 
+    # Then it returns 400 with the create endpoint's error and leaves the Pool unchanged
     assert response.status_code == 400
     assert response.get_json() == {"error": error}
     saved = stored_pool(client, pool, ana_headers)
@@ -145,15 +157,18 @@ def test_invalid_details_get_the_create_endpoints_errors_and_change_nothing(clie
 
 
 def test_only_the_creator_can_edit_pool_details(client, pool_of_ana):
+    # Given a Pool created by Ana, where Bruno is a Member
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
     join(client, pool, ana_headers, bruno, bruno_headers)
 
+    # When Bruno tries to edit its details
     response = client.patch(
         f"/api/pools/{pool['id']}",
         json={"name": "Hijacked", "description": "Nope", "listed": False},
         headers=bruno_headers,
     )
 
+    # Then it is refused with 403 and the Pool keeps its details
     assert response.status_code == 403
     assert response.get_json() == {"error": "Only the pool's creator can edit the pool."}
     saved = stored_pool(client, pool, ana_headers)
@@ -163,11 +178,14 @@ def test_only_the_creator_can_edit_pool_details(client, pool_of_ana):
 
 
 def test_editing_pool_requires_login_and_existing_pool(client, pool_of_ana):
+    # Given an existing Pool and a signed-in User
     pool, (_, ana_headers), _ = pool_of_ana
 
+    # When editing without a token, or targeting an unknown Pool id
     logged_out = client.patch(f"/api/pools/{pool['id']}", json={"name": "Nope"})
     missing = client.patch(f"/api/pools/{uuid.uuid4()}", json={"name": "Nope"}, headers=ana_headers)
 
+    # Then the missing token gets 401 and the unknown Pool gets 404
     assert logged_out.status_code == 401
     assert (missing.status_code, missing.get_json()) == (404, {"error": "Pool not found."})
 
@@ -211,10 +229,13 @@ def test_creator_approves_all_pending_join_requests_oldest_first(client, pool_of
 
 
 def test_approve_all_with_no_pending_requests_returns_empty_list(client, pool_of_ana):
+    # Given an open Pool with no pending Join requests
     pool, (_, ana_headers), _ = pool_of_ana
 
+    # When the Creator approves all pending Join requests
     response = client.post(f"/api/pools/{pool['id']}/requests/approve", headers=ana_headers)
 
+    # Then it succeeds with an empty list
     assert response.status_code == 200
     assert response.get_json() == []
 
@@ -241,12 +262,15 @@ def test_approve_all_is_refused_after_the_lock_and_keeps_requests(
 
 
 def test_only_the_creator_can_approve_all_requests(client, pool_of_ana, user_repo):
+    # Given an open Pool with a pending Join request from Carla
     pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
     _, carla_headers = sign_in(user_repo, name="Carla")
     assert client.post(f"/api/pools/{pool['id']}/requests", headers=carla_headers).status_code == 201
 
+    # When Bruno (not the Creator) tries to approve all pending Join requests
     response = client.post(f"/api/pools/{pool['id']}/requests/approve", headers=bruno_headers)
 
+    # Then it is refused with 403 and the pending request remains
     assert response.status_code == 403
     assert response.get_json() == {"error": "Only the pool's creator can manage join requests."}
     pending = client.get(f"/api/pools/{pool['id']}/requests", headers=ana_headers).get_json()
@@ -262,19 +286,25 @@ def test_only_the_creator_can_approve_all_requests(client, pool_of_ana, user_rep
     ids=["body-field", "non-object"],
 )
 def test_approve_all_rejects_body_fields(client, pool_of_ana, body, error):
+    # Given my open Pool
     pool, (_, ana_headers), _ = pool_of_ana
 
+    # When I send a non-empty or non-object body to approve-all
     response = client.post(f"/api/pools/{pool['id']}/requests/approve", json=body, headers=ana_headers)
 
+    # Then it is refused with 400
     assert response.status_code == 400
     assert response.get_json() == {"error": error}
 
 
 def test_approve_all_requires_login_and_existing_pool(client, pool_of_ana):
+    # Given an existing Pool and a signed-in User
     pool, (_, ana_headers), _ = pool_of_ana
 
+    # When calling approve-all without a token, or targeting an unknown Pool id
     logged_out = client.post(f"/api/pools/{pool['id']}/requests/approve")
     missing = client.post(f"/api/pools/{uuid.uuid4()}/requests/approve", headers=ana_headers)
 
+    # Then the missing token gets 401 and the unknown Pool gets 404
     assert logged_out.status_code == 401
     assert (missing.status_code, missing.get_json()) == (404, {"error": "Pool not found."})

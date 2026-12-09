@@ -18,6 +18,7 @@ from .models import (
     Resolution,
     TextResolution,
     UserSummary,
+    oldest_first,
 )
 
 _BET_COLUMNS = (
@@ -167,10 +168,7 @@ class SupabasePoolRepository:
             .execute()
             .data
         )
-        return sorted(
-            (_to_membership(row) for row in rows),
-            key=lambda item: (item.created_at, item.user.id),
-        )
+        return oldest_first(_to_membership(row) for row in rows)
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
         """Deletes the row only while it still has `status`; False if there was none."""

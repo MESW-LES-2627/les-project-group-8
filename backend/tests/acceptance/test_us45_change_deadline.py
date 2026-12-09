@@ -5,13 +5,16 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from pools.models import PoolChanges
-from tests.acceptance.steps import create_bet, create_pool, iso, join, pick_payload, sign_in
-
-# The required fields of the OpenAPI `Pool` schema, which both endpoints return.
-POOL_KEYS = {
-    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
-    "bets", "created_at", "listed", "membership", "members",
-}
+from tests.acceptance.steps import (
+    POOL_KEYS,
+    create_bet,
+    create_pool,
+    iso,
+    join,
+    pick_payload,
+    sign_in,
+    stored_pool,
+)
 
 
 @pytest.fixture
@@ -34,10 +37,6 @@ def move_deadline(client, pool, headers, deadline: str):
 
 def close_picking(client, pool, headers):
     return client.post(f"/api/pools/{pool['id']}/close", headers=headers)
-
-
-def stored_pool(client, pool, headers) -> dict:
-    return client.get(f"/api/pools/{pool['id']}", headers=headers).get_json()
 
 
 # Both ways a Creator changes the deadline, for the rules they share.

@@ -16,6 +16,19 @@ from users.models import User
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
+# The required fields of the OpenAPI `Pool` schema.
+POOL_KEYS = {
+    "view", "id", "name", "description", "deadline", "status", "creator", "decider",
+    "bets", "created_at", "listed", "membership", "members",
+}
+
+
+def stored_pool(client, pool: dict, headers: dict) -> dict:
+    """Read the Pool back through GET /api/pools/<id> to check persisted state."""
+    response = client.get(f"/api/pools/{pool['id']}", headers=headers)
+    assert response.status_code == 200, response.get_json()
+    return response.get_json()
+
 
 def sign_in(
     user_repo,
