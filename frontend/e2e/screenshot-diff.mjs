@@ -61,13 +61,15 @@ function matchedRows(a, b) {
 }
 
 /**
- * A mark: turns a source pixel's [r, g, b] into the diff's, moved `amount` of the way toward `color`.
+ * A mark: turns a source pixel's channel k into the diff's, moved `amount` of the way toward `color`.
+ * Per channel, not per [r, g, b] array: allocating arrays per pixel made paint most of a tall screen's diff time.
  * @param {number[]} color @param {number} amount
  */
-const tint = (color, amount) => (/** @type {number[]} */ rgb) => rgb.map((c, k) => Math.round(c + (color[k] - c) * amount));
+const tint = (color, amount) => (/** @type {number} */ c, /** @type {number} */ k) => Math.round(c + (color[k] - c) * amount);
 const same = tint([255, 255, 255], 0.75);
 const added = tint([0, 255, 0], 0.5);
 const removed = tint([255, 0, 0], 0.5);
+const red = tint([255, 0, 0], 1);
 
 // The most a channel may differ, out of 255, for two pixels to count as the same: antialiasing differs a little between runners.
 const TOLERANCE = 16;
@@ -77,7 +79,10 @@ const STRAY_PIXELS = 8;
 const STRAY_TOLERANCE = 40;
 
 /** Whether a's pixel at byte offset i and b's at j differ by more than `tolerance` in some channel. @param {Uint8Array} a @param {number} i @param {Uint8Array} b @param {number} j */
-const pixelDiffers = (a, i, b, j, tolerance = TOLERANCE) => [0, 1, 2, 3].some((c) => Math.abs(a[i + c] - b[j + c]) > tolerance);
+const pixelDiffers = (a, i, b, j, tolerance = TOLERANCE) => {
+	for (let c = 0; c < 4; c++) if (Math.abs(a[i + c] - b[j + c]) > tolerance) return true;
+	return false;
+};
 
 /**
  * Whether two screenshots have the same size and pixels, within TOLERANCE but for STRAY_PIXELS within STRAY_TOLERANCE,
@@ -110,12 +115,14 @@ export function diffImage(before, after) {
 	const width = after.width;
 	/** @type {Uint8Array[]} */
 	const rows = [];
-	/** @param {Image} image @param {number} y @param {(rgb: number[], x: number) => number[]} mark */
-	const paint = (image, y, mark) => {
+	/** @param {Image} image @param {number} y @param {(x: number) => (c: number, k: number) => number} markAt pixel x's mark */
+	const paint = (image, y, markAt) => {
 		const row = new Uint8Array(width * 4);
 		for (let x = 0; x < width; x++) {
 			const i = (y * width + x) * 4;
-			row.set([...mark([...image.data.subarray(i, i + 3)], x), 255], x * 4);
+			const mark = markAt(x);
+			for (let k = 0; k < 3; k++) row[x * 4 + k] = mark(image.data[i + k], k);
+			row[x * 4 + 3] = 255;
 		}
 		rows.push(row);
 	};
@@ -127,12 +134,12 @@ export function diffImage(before, after) {
 	// Between two matched rows: the before image's rows there were removed, the after image's added.
 	for (const [nextI, nextJ] of [...pairs, [before.height, after.height]]) {
 		if (nextI - i === nextJ - j) {
-			for (; j < nextJ; i++, j++) paint(after, j, (rgb, x) => (differs(i, j, x) ? [255, 0, 0] : same(rgb)));
+			for (; j < nextJ; i++, j++) paint(after, j, (x) => (differs(i, j, x) ? red : same));
 		}
-		for (; i < nextI; i++) paint(before, i, removed);
-		for (; j < nextJ; j++) paint(after, j, added);
+		for (; i < nextI; i++) paint(before, i, () => removed);
+		for (; j < nextJ; j++) paint(after, j, () => added);
 		i++;
-		if (j < after.height) paint(after, j++, same);
+		if (j < after.height) paint(after, j++, () => same);
 	}
 
 	const data = new Uint8Array(width * rows.length * 4);
