@@ -2,7 +2,7 @@
 // Row-aligned diff of two screenshots, for the Diff column of screenshots.yml's PR comment.
 // Like a text diff aligns lines, it aligns rows, vertically only: content that only moved is not red.
 // Usage: node e2e/screenshot-diff.mjs before.png after.png diff.png
-// It exits with 3 and writes nothing when the two images have the same pixels, within TOLERANCE: the screen did not change.
+// It exits with 3 and writes nothing when the two images have the same pixels, but for antialiasing: the screen did not change.
 // It exits with 2 and writes nothing when under half the before image's rows match, or the widths differ:
 // the PR comment then shows before and after with no diff.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -70,19 +70,22 @@ const added = tint([0, 255, 0], 0.5);
 const removed = tint([255, 0, 0], 0.5);
 
 // The most a channel may differ, out of 255, for two pixels to count as the same: antialiasing differs a little between runners.
-const TOLERANCE = 8;
+const TOLERANCE = 16;
+// The most pixels beyond TOLERANCE in two images that count as the same: a few pixels of text antialias further apart.
+const STRAY_PIXELS = 16;
 
 /** Whether a's pixel at byte offset i and b's at j differ by more than TOLERANCE in some channel. @param {Uint8Array} a @param {number} i @param {Uint8Array} b @param {number} j */
 const pixelDiffers = (a, i, b, j) => [0, 1, 2, 3].some((c) => Math.abs(a[i + c] - b[j + c]) > TOLERANCE);
 
 /**
- * Whether two screenshots have the same size and pixels, within TOLERANCE, whatever their PNG encoding.
+ * Whether two screenshots have the same size and pixels, within TOLERANCE but for STRAY_PIXELS, whatever their PNG encoding.
  * @param {Image} before
  * @param {Image} after
  */
 export function sameImage(before, after) {
 	if (before.width !== after.width || before.height !== after.height) return false;
-	for (let i = 0; i < before.data.length; i += 4) if (pixelDiffers(before.data, i, after.data, i)) return false;
+	let stray = 0;
+	for (let i = 0; i < before.data.length; i += 4) if (pixelDiffers(before.data, i, after.data, i) && ++stray > STRAY_PIXELS) return false;
 	return true;
 }
 

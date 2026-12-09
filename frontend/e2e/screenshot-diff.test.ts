@@ -78,9 +78,11 @@ describe('sameImage', () => {
 		const before = image([[0, 0], [40, 40]]);
 
 		expect(sameImage(before, image([[0, 0], [40, 40]]))).toBe(true);
-		// Antialiasing differs by a few levels between runners.
+		// Antialiasing differs between runners: a little everywhere, or a lot on a few pixels of text.
 		expect(sameImage(before, image([[1, 0], [40, 43]]))).toBe(true);
-		expect(sameImage(before, image([[0, 0], [40, 80]]))).toBe(false);
+		expect(sameImage(before, image([[0, 0], [40, 80]]))).toBe(true);
+		const wide = (grey: number) => Array<number>(20).fill(grey);
+		expect(sameImage(image([wide(0), wide(40)]), image([wide(0), wide(80)]))).toBe(false);
 		expect(sameImage(before, image([[0, 0], [40, 40], [40, 40]]))).toBe(false);
 		expect(sameImage(before, image([[0, 0, 0], [40, 40, 40]]))).toBe(false);
 	});
