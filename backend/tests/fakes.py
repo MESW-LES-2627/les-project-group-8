@@ -131,6 +131,12 @@ class FakePoolRepository:
         # Like the real update, a new deadline is saved only while the stored one is after `now`.
         if pool is None or (changes.deadline is not None and pool.deadline <= now):
             return None
+        if changes.name is not None:
+            pool.name = changes.name
+        if changes.description is not None:
+            pool.description = changes.description
+        if changes.listed is not None:
+            pool.listed = changes.listed
         if changes.deadline is not None:
             pool.deadline = changes.deadline
         return self.get_pool(pool_id)
@@ -149,6 +155,23 @@ class FakePoolRepository:
             return None
         approved = replace(found, status=MembershipStatus.MEMBER)
         self._update(pool_id, lambda items: tuple(approved if item is found else item for item in items))
+        return approved
+
+    def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        if pool is None:
+            return []
+        approved: list[Membership] = []
+        updated: list[Membership] = []
+        for item in pool.memberships:
+            if item.status == MembershipStatus.REQUESTED:
+                member = replace(item, status=MembershipStatus.MEMBER)
+                updated.append(member)
+                approved.append(replace(member, user=self._current_user(item.user)))
+            else:
+                updated.append(item)
+        pool.memberships = tuple(updated)
+        approved.sort(key=lambda item: (item.created_at, item.user.id))
         return approved
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
