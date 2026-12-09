@@ -21,7 +21,7 @@ export async function linkInEmail(email: string, since = 0): Promise<string> {
 	await expect
 		.poll(async () => (messages = await messagesTo(email)).length, { message: `an email to ${email}` })
 		.toBeGreaterThan(since);
-	const newest = messages.reduce((a, b) => (a.Created > b.Created ? a : b));
+	const newest = messages.reduce((a, b) => (Date.parse(a.Created) > Date.parse(b.Created) ? a : b));
 	const response = await fetch(`${MAILPIT}/api/v1/message/${newest.ID}`);
 	const { HTML } = (await response.json()) as { HTML: string };
 	const href = /href="([^"]+)"/.exec(HTML)?.[1];

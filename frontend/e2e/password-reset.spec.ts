@@ -43,6 +43,12 @@ async function canLogIn(browser: Browser, email: string, password: string): Prom
 	return outcome;
 }
 
+async function openResetLink(page: Page, link: string): Promise<void> {
+	await page.goto(link);
+	await waitForHydration(page);
+	await page.getByRole('button', { name: 'Continue to reset your password' }).click();
+}
+
 async function choosePassword(page: Page, password: string): Promise<void> {
 	await waitForHydration(page);
 	await page.getByLabel('New password').fill(password);
@@ -75,7 +81,7 @@ test('57.3 the emailed link, opened on another device, lands on "Choose a new pa
 	const link = await requestReset(page, email);
 
 	const phone = await (await browser.newContext()).newPage();
-	await phone.goto(link);
+	await openResetLink(phone, link);
 	await expect(phone).toHaveURL('/reset-password');
 	await expect(phone.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
 	await expect(phone.getByLabel('New password')).toBeVisible();
@@ -97,7 +103,8 @@ test('57.4 a saved password works, the old one does not, and other sessions are 
 	await other.getByRole('button', { name: 'Log in' }).click();
 	await expect(logOutButton(other)).toBeVisible();
 
-	await page.goto(await requestReset(page, email));
+	await openResetLink(page, await requestReset(page, email));
+	await expect(page).toHaveURL('/reset-password');
 	await choosePassword(page, NEW_PASSWORD);
 
 	await expect(page).toHaveURL('/');
@@ -114,7 +121,8 @@ test('57.4 a saved password works, the old one does not, and other sessions are 
 
 test('57.5 a password under 6 characters is refused and nothing changes', async ({ page, browser }) => {
 	const { email } = await forgetfulAccount(page);
-	await page.goto(await requestReset(page, email));
+	await openResetLink(page, await requestReset(page, email));
+	await expect(page).toHaveURL('/reset-password');
 	// Past the field's own minlength check, so the server's message shows.
 	await page.getByLabel('New password').evaluate((input) => input.removeAttribute('minlength'));
 	await choosePassword(page, '12345');
@@ -126,11 +134,11 @@ test('57.5 a password under 6 characters is refused and nothing changes', async 
 test('57.6 a link already used shows the expired message and a way to ask again', async ({ page, browser }) => {
 	const { email } = await forgetfulAccount(page);
 	const link = await requestReset(page, email);
-	await page.goto(link);
+	await openResetLink(page, link);
 	await expect(page).toHaveURL('/reset-password');
 
 	const again = await (await browser.newContext()).newPage();
-	await again.goto(link);
+	await openResetLink(again, link);
 	await expect(again.getByRole('heading', { name: 'This link has expired or was already used' })).toBeVisible();
 	await again.getByRole('link', { name: 'Request a new reset link' }).click();
 	await expect(again).toHaveURL('/forgot-password');
@@ -141,7 +149,8 @@ test('57.7 leaving without saving keeps the person logged in and the password un
 	browser
 }) => {
 	const { email } = await forgetfulAccount(page);
-	await page.goto(await requestReset(page, email));
+	await openResetLink(page, await requestReset(page, email));
+	await expect(page).toHaveURL('/reset-password');
 	await page.getByRole('link', { name: 'Cancel' }).click();
 
 	await expect(page).toHaveURL('/');

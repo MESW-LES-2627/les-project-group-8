@@ -20,6 +20,11 @@ describe('validatePassword', () => {
 });
 
 describe('recoveryStartedAt', () => {
+	it('returns the timestamp of the GoTrue verifyOtp amr entry (method: otp, Unix seconds)', () => {
+		const claims = { amr: [{ method: 'otp', timestamp: 1700000000 }] };
+		expect(recoveryStartedAt(claims)).toBe(1700000000);
+	});
+
 	it('returns the timestamp of the recovery amr entry', () => {
 		const claims = { amr: [{ method: 'recovery', timestamp: 1700000000 }] };
 		expect(recoveryStartedAt(claims)).toBe(1700000000);
@@ -27,8 +32,11 @@ describe('recoveryStartedAt', () => {
 
 	it('returns null for other or malformed amr claims', () => {
 		expect(recoveryStartedAt({ amr: [{ method: 'password', timestamp: 1700000000 }] })).toBeNull();
+		expect(recoveryStartedAt({ amr: [{ method: 'oauth', timestamp: 1700000000 }] })).toBeNull();
+		expect(recoveryStartedAt({ amr: [{ method: 'otp' }] })).toBeNull();
 		expect(recoveryStartedAt({ amr: [{ method: 'recovery' }] })).toBeNull();
 		expect(recoveryStartedAt({ amr: ['recovery'] })).toBeNull();
+		expect(recoveryStartedAt({ amr: ['otp'] })).toBeNull();
 		expect(recoveryStartedAt({ amr: [null] })).toBeNull();
 		expect(recoveryStartedAt({ amr: 'recovery' })).toBeNull();
 		expect(recoveryStartedAt({})).toBeNull();

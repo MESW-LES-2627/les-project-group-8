@@ -60,7 +60,7 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/signup', 'signup.png');
 	await screen(page, '/forgot-password', 'forgot-password.png');
 	await screen(page, '/reset-password', 'reset-password.png');
-	await screen(page, '/auth/confirm?token_hash=used&type=recovery', 'auth-confirm-expired.png');
+	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
 	await signUp(page, ANA);
 	await screen(page, '/account', 'account.png');

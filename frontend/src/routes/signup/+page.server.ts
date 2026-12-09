@@ -20,7 +20,7 @@ export function load({ locals }) {
 }
 
 export const actions = {
-	default: async ({ request, locals }) => {
+	default: async ({ request, url, locals }) => {
 		const form = await request.formData();
 		const email = readField(form, 'email').trim();
 		const password = readField(form, 'password');
@@ -49,7 +49,10 @@ export const actions = {
 		const { data, error } = await locals.supabase.auth.signUp({
 			email,
 			password,
-			options: { data: { name } }
+			options: {
+				data: { name },
+				emailRedirectTo: new URL('/auth/confirm', url.origin).href
+			}
 		});
 
 		if (error) {

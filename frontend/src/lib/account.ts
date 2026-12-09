@@ -18,10 +18,13 @@ export function validatePassword(password: string): string | null {
 /** How long after opening a reset link its session may still choose a new password (US57, 57.8). */
 export const RESET_WINDOW_SECONDS = 60 * 60;
 
+const RECOVERY_AMR_METHODS = new Set(['recovery', 'otp']);
+
 /**
  * When the verified JWT claims' session was started by a password-reset link (`verifyOtp` with
- * `type: 'recovery'`), in Unix seconds; null for any other session. Supabase keeps the `amr` entry,
- * with its first timestamp, through every refresh, so this dates the link, not the latest token.
+ * `type: 'recovery'`), in Unix seconds; null for any other session. GoTrue records `verifyOtp`
+ * sessions under `amr` method `'otp'` (and `'recovery'` in other flows) with the timestamp in
+ * Unix seconds, kept through every refresh so this dates the link, not the latest token.
  */
 export function recoveryStartedAt(claims: { amr?: unknown } | null | undefined): number | null {
 	if (!Array.isArray(claims?.amr)) return null;
@@ -30,7 +33,8 @@ export function recoveryStartedAt(claims: { amr?: unknown } | null | undefined):
 			typeof entry === 'object' &&
 			entry !== null &&
 			'method' in entry &&
-			entry.method === 'recovery' &&
+			typeof entry.method === 'string' &&
+			RECOVERY_AMR_METHODS.has(entry.method) &&
 			'timestamp' in entry &&
 			typeof entry.timestamp === 'number'
 		) {
