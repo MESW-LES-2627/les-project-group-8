@@ -394,7 +394,6 @@ test('US30 Rename my User', async ({ record }) => {
 	const header = page.getByRole('banner');
 	await header.getByRole('link', { name: 'Ana Silva', exact: true }).click();
 	await page.getByRole('link', { name: 'Edit account' }).click();
-	await waitForHydration(page);
 	await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
 	await page.getByLabel('Name').fill('Ana Pereira');
 	await page.getByRole('button', { name: 'Save name' }).click();
@@ -470,7 +469,6 @@ test('US35 Request to join and leave a Pool', async ({ record, browser }) => {
 	await open(anaPage, path);
 	await anaPage.getByRole('link', { name: 'Members, 1 pending join request' }).click();
 	await anaPage.waitForURL(`${path}/members`);
-	await waitForHydration(anaPage);
 	await anaPage.getByRole('button', { name: `Approve ${ben.name}` }).click();
 	await expect(anaPage.getByText('No pending requests.')).toBeVisible();
 	await anaContext.close();
@@ -510,7 +508,6 @@ test('US38 Manage Members', async ({ record, browser }) => {
 	await open(page, path);
 	await page.getByRole('link', { name: /^Members/ }).click();
 	await page.waitForURL(`${path}/members`);
-	await waitForHydration(page);
 	await page.getByRole('button', { name: `Remove ${ben.name}` }).click();
 	await page.getByRole('button', { name: 'Confirm remove' }).click();
 	await expect(page.getByRole('button', { name: `Remove ${ben.name}` })).toHaveCount(0);
@@ -580,7 +577,6 @@ test('US32 See a record over several pools', async ({ record }) => {
 
 	// US34 opens the Record on every played Pool; choosing one narrows it.
 	await (await leaderboard(page)).getByRole('link', { name: 'Ana Silva', exact: true }).click();
-	await waitForHydration(page);
 	await expect(page.getByRole('definition')).toHaveText(['2 of 2', '50%', '1', '1']);
 	await page.getByText('Choose Pools').click();
 	await page.getByRole('checkbox', { name: 'Summer derby' }).uncheck();
@@ -610,7 +606,6 @@ test('US34 See a User’s Record over the Pools they played', async ({ record, b
 	await resolve(page, WINNER.statement, 'Home');
 
 	await (await leaderboard(page)).getByRole('link', { name: ben.name, exact: true }).click();
-	await waitForHydration(page);
 	await expect(page.getByRole('definition')).toHaveText(['1 of 2', '50%', '1', '1']);
 	await page.getByRole('navigation', { name: 'Pools to count' }).getByRole('link', { name: 'Played together' }).click();
 	await expect(page.getByRole('definition')).toHaveText(['0 of 1', '0%', '0', '1']);

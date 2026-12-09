@@ -110,7 +110,6 @@ test('every screen', async ({ page, browser }) => {
 	if (await manage.count()) {
 		await manage.click();
 		await page.waitForURL(`${open}/members`);
-		await waitForHydration(page);
 		await expect.soft(page).toHaveScreenshot('members.png', { fullPage: true });
 	}
 	await screen(page, closed, 'pool-closed.png');
@@ -121,7 +120,7 @@ test('every screen', async ({ page, browser }) => {
 		.getByRole('link', { name: ANA.name, exact: true });
 	if (await anaRecord.count()) {
 		await anaRecord.click();
-		await waitForHydration(page);
+		await page.waitForURL(/\/record\//);
 		await expect.soft(page).toHaveScreenshot('record.png', { fullPage: true });
 	}
 });
