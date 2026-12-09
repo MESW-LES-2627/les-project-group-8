@@ -38,7 +38,12 @@ role, which bypasses RLS, instead of using the secret API key.
   connections set `prepare_threshold=None`.
 - A request holds a pooled connection for its whole duration; keep requests
   short and never call outside services inside one.
-- Cloudflare Python Workers run on Pyodide and cannot load Psycopg, so a later
-  move to Cloudflare means Cloudflare Containers, not Workers.
+- A later move to Cloudflare has two paths. Python Workers serve Flask through
+  their built-in WSGI server and list `psycopg` as a tested driver through
+  Hyperdrive, both since September 2026
+  ([WSGI](https://developers.cloudflare.com/changelog/post/2026-09-02-python-workers-web-framework-support/),
+  [Hyperdrive](https://developers.cloudflare.com/hyperdrive/examples/python-workers/));
+  which Psycopg mode loads under Pyodide is unconfirmed. Cloudflare Containers
+  (GA, Workers Paid plan) run the current Docker image unchanged.
 - The frontend still uses `@supabase/supabase-js` for sign-up and sessions;
   this decision does not touch Supabase Auth.

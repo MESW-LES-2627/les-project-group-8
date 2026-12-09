@@ -41,9 +41,16 @@ At `staging` commit `6db354c`:
 - Sign-up, login and sessions run in the SvelteKit server through
   `@supabase/supabase-js` and `@supabase/ssr`; a trigger on `auth.users`
   creates the User row (`backend/migrations/003a_create_user_on_signup.sql`).
-- From the AI's knowledge, not checked in the session: Cloudflare Python
-  Workers run on Pyodide and cannot load Psycopg or serve Flask (WSGI);
-  `supabase-js` uses only `fetch` and runs on Cloudflare.
+- Cloudflare, checked by a research sub-agent after the AI first answered
+  from memory: Python Workers serve Flask through a built-in WSGI server
+  ([changelog, 2026-09-02](https://developers.cloudflare.com/changelog/post/2026-09-02-python-workers-web-framework-support/))
+  and list `psycopg` as a tested driver through Hyperdrive
+  ([guide](https://developers.cloudflare.com/hyperdrive/examples/python-workers/)),
+  though which Psycopg mode loads under Pyodide is unconfirmed. Containers are
+  GA on the Workers Paid plan and can reach any host and port
+  ([outbound traffic](https://developers.cloudflare.com/containers/platform-details/outbound-traffic/)).
+  `supabase-js` supports the Workers runtime
+  ([README](https://github.com/supabase/supabase-js)).
 
 ## 3. Decisions
 
@@ -51,7 +58,7 @@ At `staging` commit `6db354c`:
 | :- | :- | :- |
 | Q1 | Turn #31 into an epic that removes the `supabase` library, one sub-issue per repository plus atomic writes? | Yes. |
 | Q2 | Build on #387's connection setup? | Yes. |
-| Q3 | Leave the Cloudflare move out of #31 (it would need Containers, not Workers)? | Yes. |
+| Q3 | Leave the Cloudflare move out of #31? | Yes. (The question claimed the move would need Containers, not Workers; that was wrong, see section 2.) |
 | Q4 | One `DATABASE_URL` to Supavisor transaction mode, `prepare_threshold=None`, a `ConnectionPool` per worker? | Yes. |
 | Q5 | A new ADR for Flask's new way in, partly superseding ADR 0003? | Yes. |
 | Q6 | Plain parameterized SQL, no ORM? | "if that makes sense, we can't use ORM" |
@@ -90,6 +97,6 @@ against the local Supabase Postgres for the repository methods it moves.
 
 ## 5. Out of scope
 
-- Moving the backend to Cloudflare (Containers), a later ticket.
+- Moving the backend to Cloudflare (Python Workers with Hyperdrive, or Containers), a later ticket.
 - Removing `@supabase/supabase-js` from the frontend; a separate ticket only
   if a size or hosting constraint ever demands it.
