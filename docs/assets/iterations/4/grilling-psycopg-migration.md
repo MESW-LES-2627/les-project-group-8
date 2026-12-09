@@ -7,7 +7,7 @@
 - **Result:** #31 becomes an epic of five ordered sub-issues, and
   [ADR 0012](../../../adr/0012-flask-reaches-postgres-directly.md) partly
   supersedes [ADR 0003](../../../adr/0003-flask-is-the-only-door-to-app-tables.md).
-  No glossary changes. To be ticketed with `/to-tickets`.
+  No glossary changes. Ticketed as #510 to #513.
 - **Summary:** see the session entry
   [2026-12-09-0000Z-psycopg-migration-grilling.md](../../../iterations/4/ai-log/2026-12-09-0000Z-psycopg-migration-grilling.md).
 
