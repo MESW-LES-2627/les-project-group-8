@@ -36,8 +36,10 @@ async function open(page: Page, path: string): Promise<void> {
 }
 
 async function pick(page: Page, group: string, choice: string): Promise<void> {
-	await page.getByRole('navigation', { name: group }).getByRole('link', { name: choice, exact: true }).click();
-	await waitForHydration(page);
+	const link = page.getByRole('navigation', { name: group }).getByRole('link', { name: choice, exact: true });
+	await link.click();
+	// The choice is marked current once the new list renders; `shown` counts without retrying.
+	await expect(link).toHaveAttribute('aria-current', /^(page|true)$/);
 }
 
 /** Which of `names` the list shows, in their given order. */

@@ -19,7 +19,6 @@ async function manage(page: Page, path: string): Promise<void> {
 	await open(page, path);
 	await page.getByRole('link', { name: /^Members/ }).click();
 	await page.waitForURL(`${path}/members`);
-	await waitForHydration(page);
 }
 
 async function remove(page: Page, name: string, picks: 'Keep their picks' | 'Delete their picks'): Promise<void> {

@@ -23,9 +23,7 @@ async function open(page: Page, path: string): Promise<void> {
 /** Signs up the Creator on `page` and leaves it on their new listed Pool, open until 2030. */
 async function creatorsPool(page: Page): Promise<string> {
 	await signUp(page);
-	const path = await createPool(page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '');
-	await waitForHydration(page);
-	return path;
+	return createPool(page, `Derby ${crypto.randomUUID().slice(0, 8)}`, '');
 }
 
 const manage = (page: Page) => page.getByRole('region', { name: 'Manage pool' });

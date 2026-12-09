@@ -29,8 +29,7 @@ test('a User renames themselves and the header and pools show the new name (30.1
 	const newName = `Renamed ${crypto.randomUUID().slice(0, 8)}`;
 	await page.getByLabel('Name').fill(newName);
 	await page.getByRole('button', { name: 'Save name' }).click();
-	await expect(page).toHaveURL('/account');
-	// The URL is /account before the save too: a reload that came first would cancel it.
+	// Wait for the saved name, not the URL: it is /account before the save too, and a reload that came first would cancel it.
 	await expect(header.getByText(newName, { exact: true })).toBeVisible();
 
 	await page.reload();
