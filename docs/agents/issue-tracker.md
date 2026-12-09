@@ -13,6 +13,7 @@ Epics and user stories for this repo live as GitHub issues. Use the `gh` CLI for
 - **Close**: `gh issue close <number> --comment "..."`
 
 - **Link to a repo file from an issue, PR or comment body**: use an absolute URL, `https://github.com/MESW-LES-2627/les-project-group-8/blob/<commit-sha>/<path>`. GitHub resolves a relative path such as `docs/foo.md` against the page URL there (`…/pull/docs/foo.md`), not the repo, so the link breaks. Use a commit SHA instead of a branch name so the link still works after the branch is deleted.
+- **Files an issue refers to must already be on `staging`**: link every repo file an issue body names (an ADR, a grilling record, a spec), using a `staging` commit SHA. If the file only exists on an unmerged branch (for example a grilling's ADR and record before `/to-tickets`), merge that docs PR into `staging` first, then create the issues.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
