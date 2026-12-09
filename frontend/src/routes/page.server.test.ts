@@ -75,8 +75,7 @@ describe('home load', () => {
 		expect(listPools).toHaveBeenCalledTimes(1);
 		expect(listPools).toHaveBeenCalledWith({ scope: 'mine', status: 'all', role: 'all' }, 'tok');
 		expect(result.pools).toEqual(samplePools);
-		expect(result.query).toEqual({ scope: 'mine', status: 'open', role: 'created' });
-		expect(result.counts).toEqual({ open: 2, closed: 1, all: 3 });
+		expect(result.hasUser).toBe(true);
 		expect(result.featuredPool?.id).toBe('pool-open-sooner');
 		expect(result.loadError).toBeNull();
 	});
@@ -90,23 +89,21 @@ describe('home load', () => {
 			undefined
 		);
 		expect(loggedOut.hasUser).toBe(false);
-		expect(loggedOut.query).toEqual({ scope: 'explore', status: 'closed', role: 'all' });
 
 		vi.clearAllMocks();
 		const exploreTab = await loadHome('?tab=explore&status=open', { access_token: 'tok' });
 		expect(listPools).toHaveBeenCalledTimes(1);
 		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', status: 'all', role: 'all' }, 'tok');
-		expect(exploreTab.query).toEqual({ scope: 'explore', status: 'open', role: 'all' });
+		expect(exploreTab.hasUser).toBe(true);
 	});
 
-	it('reports loadError and clears counts and featuredPool when the API fails', async () => {
+	it('reports loadError and clears featuredPool when the API fails', async () => {
 		listPools.mockRejectedValueOnce(new Error('Backend down'));
 
 		const result = await loadHome('', { access_token: 'tok' });
 
 		expect(result.pools).toEqual([]);
 		expect(result.loadError).toBe('Backend down');
-		expect(result.counts).toBeNull();
 		expect(result.featuredPool).toBeNull();
 	});
 });

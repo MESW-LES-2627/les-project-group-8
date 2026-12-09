@@ -110,6 +110,11 @@ test('status and role chips filter client-side with URL sync and browser history
 	await open(ana, '/');
 	await expect(ana.getByRole('heading', { name: names.anaOpen, level: 2 })).toBeVisible();
 
+	const statusNav = ana.getByRole('navigation', { name: 'Status' });
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText('2');
+	await expect(statusNav.getByRole('link', { name: 'Closed', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'All', exact: true })).toContainText('3');
+
 	const dataRequests: string[] = [];
 	const onRequest = (req: { url(): string }) => {
 		const url = req.url();
@@ -125,6 +130,9 @@ test('status and role chips filter client-side with URL sync and browser history
 
 	await pick(ana, 'Role', 'Created by me');
 	await expect(ana).toHaveURL(/\/\?status=closed&role=created$/);
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'Closed', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'All', exact: true })).toContainText('2');
 	expect(await shown(ana, all)).toEqual([names.anaClosed]);
 
 	await pick(ana, 'Status', 'All');
@@ -133,6 +141,9 @@ test('status and role chips filter client-side with URL sync and browser history
 
 	await pick(ana, 'Role', 'Joined');
 	await expect(ana).toHaveURL(/\/\?role=joined$/);
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText('1');
+	await expect(statusNav.getByRole('link', { name: 'Closed', exact: true })).toContainText('0');
+	await expect(statusNav.getByRole('link', { name: 'All', exact: true })).toContainText('1');
 	expect(await shown(ana, all)).toEqual([names.benSecret]);
 
 	await pick(ana, 'Status', 'Open');
@@ -163,6 +174,8 @@ test('status and role chips filter client-side with URL sync and browser history
 	await expect(ana).toHaveURL(/\/\?tab=explore$/);
 	await expect(ana.getByRole('heading', { name: names.benListed, level: 2 })).toBeVisible();
 	expect(dataRequests.some((url) => url.includes('__data.json'))).toBe(true);
+	await expect(statusNav.getByRole('link', { name: 'Open', exact: true })).toContainText(/\d+/);
+	await expect(ana.getByRole('region', { name: 'Hero' }).getByRole('link', { name: /^Featured pool:/ })).toBeVisible();
 	expect(await shown(ana, all)).toEqual([names.anaOpen, names.benListed]);
 
 	ana.off('request', onRequest);

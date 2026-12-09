@@ -26,7 +26,7 @@
 			: data.pools
 	);
 	const counts = $derived(data.loadError ? null : countPoolStatuses(rolePools));
-	const matchingPools = $derived(filterPoolsByStatus(rolePools, activeQuery.status));
+	const statusAndRolePools = $derived(filterPoolsByStatus(rolePools, activeQuery.status));
 
 	function handleFilter(change: Partial<PoolQuery>) {
 		const href = homeHref(activeQuery, change);
@@ -34,16 +34,16 @@
 		void goto(href, { shallow: true });
 	}
 
-	const filteredPools = $derived.by(() => {
+	const visiblePools = $derived.by(() => {
 		const term = search.trim().toLowerCase();
 		const list = term
-			? matchingPools.filter(
+			? statusAndRolePools.filter(
 					(pool) =>
 						pool.name.toLowerCase().includes(term) ||
 						pool.description.toLowerCase().includes(term) ||
 						pool.creator.name.toLowerCase().includes(term)
 				)
-			: [...matchingPools];
+			: [...statusAndRolePools];
 
 		if (sort === 'default') {
 			return list;
@@ -132,7 +132,7 @@
 		>
 			Could not load pools: {data.loadError}
 		</p>
-	{:else if matchingPools.length === 0}
+	{:else if statusAndRolePools.length === 0}
 		<div
 			class="mt-8 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-10 text-center"
 		>
@@ -148,7 +148,7 @@
 				+ Create a pool
 			</a>
 		</div>
-	{:else if filteredPools.length === 0}
+	{:else if visiblePools.length === 0}
 		<div
 			class="mt-8 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-10 text-center"
 		>
@@ -163,17 +163,17 @@
 		</div>
 	{:else}
 		<div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-			{#each filteredPools as pool (pool.id)}
+			{#each visiblePools as pool (pool.id)}
 				<PoolCard {pool} />
 			{/each}
 		</div>
 
 		<p class="mt-6 font-mono text-xs text-[var(--text-subtle)]">
 			{#if search.trim()}
-				Showing {filteredPools.length} of {matchingPools.length}
-				{matchingPools.length === 1 ? 'pool' : 'pools'}
+				Showing {visiblePools.length} of {statusAndRolePools.length}
+				{statusAndRolePools.length === 1 ? 'pool' : 'pools'}
 			{:else}
-				Showing {filteredPools.length} {filteredPools.length === 1 ? 'pool' : 'pools'}
+				Showing {visiblePools.length} {visiblePools.length === 1 ? 'pool' : 'pools'}
 			{/if}
 		</p>
 	{/if}
