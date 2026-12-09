@@ -1,6 +1,6 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
-import { validatePoolUpdate } from '#lib/pool.ts';
+import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
@@ -210,20 +210,25 @@ const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id
 
 type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
 
+function requirePoolSession(event: PoolEvent) {
+	if (!event.locals.session) {
+		redirect(303, loginPath(new URL(poolPath(event), event.url)));
+	}
+	return event.locals.session;
+}
+
 /** Saves one of the Creator's changes to the Pool (US45, US49); a refusal shows on Manage pool. */
 async function changePool(
 	action: 'updatePool' | 'closePicking',
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
-	values?: Record<string, unknown>
+	values?: PoolFormValues
 ) {
+	const session = requirePoolSession(event);
 	const { locals, cookies, url } = event;
 	const back = new URL(poolPath(event), url);
-	if (!locals.session) {
-		redirect(303, loginPath(back));
-	}
 	try {
-		await call(locals.session.access_token);
+		await call(session.access_token);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 401) {
 			await endSession(locals, cookies);
@@ -251,21 +256,11 @@ export const actions = {
 	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
 
 	updatePool: async (event) => {
-		const form = await event.request.formData();
-		const values = {
-			name: readField(form, 'name').trim(),
-			description: readField(form, 'description').trim(),
-			listed: form.get('listed') === 'on',
-			...(form.has('deadline') ? { deadline: readField(form, 'deadline').trim() } : {})
-		};
+		requirePoolSession(event);
+		const values = readPoolForm(await event.request.formData());
 		const { errors, input } = validatePoolUpdate(values);
 		if (!input) {
-			return fail(400, {
-				action: 'updatePool' as const,
-				error: 'Please fix the errors below.',
-				fields: errors,
-				values
-			});
+			return fail(400, { action: 'updatePool' as const, ...poolFormError(errors, values) });
 		}
 		return changePool('updatePool', event, (token) => updatePool(event.params.id, input, token), values);
 	},

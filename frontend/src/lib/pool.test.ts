@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { validatePool, validatePoolUpdate } from './pool.ts';
+import { poolFormError, readPoolForm, validatePool, validatePoolUpdate } from './pool.ts';
 
 const valid = { name: 'World Cup', description: '', deadline: '2026-12-01T18:00:00.000Z' };
 
@@ -79,5 +79,52 @@ describe('validatePoolUpdate', () => {
 		[{ deadline: '2026-11-18T12:00:00Z' }, { deadline: 'Deadline must be in the future.' }]
 	])('rejects %j with the create form errors', (change, errors) => {
 		expect(validatePoolUpdate({ name: 'World Cup', description: '', listed: false, ...change })).toEqual({ errors });
+	});
+});
+
+describe('readPoolForm', () => {
+	it('trims text fields, parses listed, and omits missing deadline unless required', () => {
+		const form = new FormData();
+		form.set('name', '  World Cup  ');
+		form.set('description', '  Finals  ');
+
+		expect(readPoolForm(form)).toEqual({
+			name: 'World Cup',
+			description: 'Finals',
+			listed: false
+		});
+		expect(readPoolForm(form, { requireDeadline: true })).toEqual({
+			name: 'World Cup',
+			description: 'Finals',
+			listed: false,
+			deadline: ''
+		});
+	});
+
+	it('includes trimmed deadline and true listed when present', () => {
+		const form = new FormData();
+		form.set('name', 'Derby');
+		form.set('description', '');
+		form.set('listed', 'on');
+		form.set('deadline', '  2026-12-01T18:00:00Z  ');
+
+		expect(readPoolForm(form)).toEqual({
+			name: 'Derby',
+			description: '',
+			listed: true,
+			deadline: '2026-12-01T18:00:00Z'
+		});
+	});
+});
+
+describe('poolFormError', () => {
+	it('builds the 400 validation failure payload', () => {
+		const values = { name: '', description: '', listed: false };
+		const errors = { name: 'Name cannot be empty.' };
+		expect(poolFormError(errors, values)).toEqual({
+			error: 'Please fix the errors below.',
+			fields: errors,
+			values
+		});
 	});
 });

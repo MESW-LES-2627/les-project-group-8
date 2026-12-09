@@ -1,3 +1,4 @@
+import { readField } from '#lib/form.ts';
 import type { Bet, CreatePoolInput, Outcome, UpdatePoolInput } from '#lib/types.ts';
 
 export const POOL_NAME_MAX = 120;
@@ -9,47 +10,61 @@ export type PoolFieldErrors = {
 	deadline?: string;
 };
 
-function validatePoolDetails(name: string, description: string): PoolFieldErrors {
-	const errors: PoolFieldErrors = {};
-
-	if (!name) {
-		errors.name = 'Name cannot be empty.';
-	} else if (name.length > POOL_NAME_MAX) {
-		errors.name = `Name must be at most ${POOL_NAME_MAX} characters.`;
-	}
-
-	if (description.length > POOL_DESCRIPTION_MAX) {
-		errors.description = `Description must be at most ${POOL_DESCRIPTION_MAX} characters.`;
-	}
-
-	return errors;
-}
-
-/** Checks a new Pool; `input` (with the deadline as UTC ISO) is set only when there are no errors. */
-export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors; input?: CreatePoolInput } {
-	const errors = validatePoolDetails(values.name, values.description);
-
-	const deadline = validateDeadline(values.deadline);
-	if (deadline.error) {
-		errors.deadline = deadline.error;
-	}
-
-	if (Object.keys(errors).length > 0 || !deadline.iso) {
-		return { errors };
-	}
-	return { errors, input: { ...values, deadline: deadline.iso } };
-}
-
-/** Checks Edit Pool fields (US45, US49): name and description use create rules, and deadline is checked only when present. */
-export function validatePoolUpdate(values: {
+export type PoolFormValues = {
 	name: string;
 	description: string;
 	listed: boolean;
 	deadline?: string;
-}): { errors: PoolFieldErrors; input?: UpdatePoolInput } {
-	const errors = validatePoolDetails(values.name, values.description);
-	let deadlineIso: string | undefined;
+};
 
+export type PoolFormState = {
+	error?: string;
+	fields?: PoolFieldErrors;
+	values?: Partial<PoolFormValues>;
+};
+
+/** Reads pool fields from a submitted form; `requireDeadline` reads it even when omitted (new Pool). */
+export function readPoolForm(form: FormData, options: { requireDeadline: true }): PoolFormValues & { deadline: string };
+export function readPoolForm(form: FormData, options?: { requireDeadline?: boolean }): PoolFormValues;
+export function readPoolForm(form: FormData, options?: { requireDeadline?: boolean }): PoolFormValues {
+	const values: PoolFormValues = {
+		name: readField(form, 'name').trim(),
+		description: readField(form, 'description').trim(),
+		listed: form.get('listed') === 'on'
+	};
+	if (options?.requireDeadline || form.has('deadline')) {
+		values.deadline = readField(form, 'deadline').trim();
+	}
+	return values;
+}
+
+/** Shapes a 400 validation failure payload for create and edit pool forms. */
+export function poolFormError<T extends PoolFormValues>(errors: PoolFieldErrors, values: T) {
+	return {
+		error: 'Please fix the errors below.',
+		fields: errors,
+		values
+	};
+}
+
+function validatePoolFields(values: {
+	name: string;
+	description: string;
+	deadline?: string;
+}): { errors: PoolFieldErrors; deadlineIso?: string } {
+	const errors: PoolFieldErrors = {};
+
+	if (!values.name) {
+		errors.name = 'Name cannot be empty.';
+	} else if (values.name.length > POOL_NAME_MAX) {
+		errors.name = `Name must be at most ${POOL_NAME_MAX} characters.`;
+	}
+
+	if (values.description.length > POOL_DESCRIPTION_MAX) {
+		errors.description = `Description must be at most ${POOL_DESCRIPTION_MAX} characters.`;
+	}
+
+	let deadlineIso: string | undefined;
 	if (values.deadline !== undefined) {
 		const deadline = validateDeadline(values.deadline);
 		if (deadline.error) {
@@ -59,6 +74,21 @@ export function validatePoolUpdate(values: {
 		}
 	}
 
+	return { errors, deadlineIso };
+}
+
+/** Checks a new Pool; `input` (with the deadline as UTC ISO) is set only when there are no errors. */
+export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors; input?: CreatePoolInput } {
+	const { errors, deadlineIso } = validatePoolFields(values);
+	if (Object.keys(errors).length > 0 || !deadlineIso) {
+		return { errors };
+	}
+	return { errors, input: { ...values, deadline: deadlineIso } };
+}
+
+/** Checks Edit Pool fields (US45, US49): name and description use create rules, and deadline is checked only when present. */
+export function validatePoolUpdate(values: PoolFormValues): { errors: PoolFieldErrors; input?: UpdatePoolInput } {
+	const { errors, deadlineIso } = validatePoolFields(values);
 	if (Object.keys(errors).length > 0) {
 		return { errors };
 	}

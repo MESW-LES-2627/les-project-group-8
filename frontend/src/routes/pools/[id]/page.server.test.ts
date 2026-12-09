@@ -1,4 +1,4 @@
-import { isActionFailure, type Cookies } from '@sveltejs/kit';
+import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
@@ -121,23 +121,30 @@ describe('Pool page load', () => {
 	});
 });
 
-function updatePoolEvent(entries: Record<string, string>) {
+function updatePoolEvent(
+	entries: Record<string, string>,
+	currentSession: { access_token: string } | null = session
+) {
 	const formData = new FormData();
 	for (const [key, value] of Object.entries(entries)) {
 		formData.set(key, value);
 	}
-	const locals = { session } as unknown as App.Locals;
+	const locals = { session: currentSession } as unknown as App.Locals;
 	const cookies = {
 		getAll: () => [],
 		delete: vi.fn()
 	} as unknown as Cookies;
+	const readFormData = vi.fn(async () => formData);
 	return {
-		params: { id: fullPool.id },
-		request: { formData: async () => formData } as unknown as Request,
-		locals,
-		cookies,
-		url: new URL('https://bets.example/pools/pool-1')
-	} as unknown as Parameters<typeof actions.updatePool>[0];
+		event: {
+			params: { id: fullPool.id },
+			request: { formData: readFormData } as unknown as Request,
+			locals,
+			cookies,
+			url: new URL('https://bets.example/pools/pool-1?/updatePool')
+		} as unknown as Parameters<typeof actions.updatePool>[0],
+		readFormData
+	};
 }
 
 describe('Pool page updatePool action', () => {
@@ -145,16 +152,39 @@ describe('Pool page updatePool action', () => {
 		vi.resetAllMocks();
 	});
 
+	it('redirects unauthenticated visitors to login before reading or validating fields', async () => {
+		const { event, readFormData } = updatePoolEvent(
+			{
+				name: '',
+				description: 'x'.repeat(501),
+				deadline: 'not-a-date'
+			},
+			null
+		);
+
+		try {
+			await actions.updatePool(event);
+			expect.unreachable('Expected login redirect');
+		} catch (err) {
+			expect(isRedirect(err)).toBe(true);
+			if (isRedirect(err)) {
+				expect(err.status).toBe(303);
+				expect(err.location).toBe('/login?redirectTo=%2Fpools%2Fpool-1');
+			}
+		}
+		expect(readFormData).not.toHaveBeenCalled();
+		expect(updatePool).not.toHaveBeenCalled();
+	});
+
 	it('sends trimmed name, description, listed and normalized deadline for an open pool', async () => {
 		vi.mocked(updatePool).mockResolvedValueOnce(fullPool);
-		const result = await actions.updatePool(
-			updatePoolEvent({
-				name: '  Updated Derby  ',
-				description: '  New rules.  ',
-				listed: 'on',
-				deadline: '2030-06-15T12:30:00Z'
-			})
-		);
+		const { event } = updatePoolEvent({
+			name: '  Updated Derby  ',
+			description: '  New rules.  ',
+			listed: 'on',
+			deadline: '2030-06-15T12:30:00Z'
+		});
+		const result = await actions.updatePool(event);
 		expect(updatePool).toHaveBeenCalledWith(
 			fullPool.id,
 			{
@@ -170,12 +200,11 @@ describe('Pool page updatePool action', () => {
 
 	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {
 		vi.mocked(updatePool).mockResolvedValueOnce({ ...fullPool, status: 'CLOSED', listed: false });
-		const result = await actions.updatePool(
-			updatePoolEvent({
-				name: 'Updated Derby',
-				description: ''
-			})
-		);
+		const { event } = updatePoolEvent({
+			name: 'Updated Derby',
+			description: ''
+		});
+		const result = await actions.updatePool(event);
 		expect(updatePool).toHaveBeenCalledWith(
 			fullPool.id,
 			{
@@ -189,14 +218,13 @@ describe('Pool page updatePool action', () => {
 	});
 
 	it('rejects invalid name and description with create form errors without calling the API', async () => {
-		const result = await actions.updatePool(
-			updatePoolEvent({
-				name: '   ',
-				description: 'x'.repeat(501),
-				listed: 'on',
-				deadline: '2030-06-15T12:30:00Z'
-			})
-		);
+		const { event } = updatePoolEvent({
+			name: '   ',
+			description: 'x'.repeat(501),
+			listed: 'on',
+			deadline: '2030-06-15T12:30:00Z'
+		});
+		const result = await actions.updatePool(event);
 		expect(updatePool).not.toHaveBeenCalled();
 		expect(isActionFailure(result)).toBe(true);
 		if (isActionFailure(result)) {
@@ -220,12 +248,11 @@ describe('Pool page updatePool action', () => {
 
 	it('preserves submitted values when the API refuses the edit (403 / 409)', async () => {
 		vi.mocked(updatePool).mockRejectedValueOnce(new ApiError("Only the pool's creator can edit the pool.", 403));
-		const result = await actions.updatePool(
-			updatePoolEvent({
-				name: 'Hijacked',
-				description: 'Nope'
-			})
-		);
+		const { event } = updatePoolEvent({
+			name: 'Hijacked',
+			description: 'Nope'
+		});
+		const result = await actions.updatePool(event);
 		expect(isActionFailure(result)).toBe(true);
 		if (isActionFailure(result)) {
 			expect(result.status).toBe(403);

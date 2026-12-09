@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
-	import type { PoolFieldErrors } from '#lib/pool.ts';
+	import type { PoolFormState } from '#lib/pool.ts';
 	import type { PoolStatus } from '#lib/types.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import LocalTime from './LocalTime.svelte';
@@ -10,16 +10,8 @@
 	import PoolListedInput from './PoolListedInput.svelte';
 	import PoolNameInput from './PoolNameInput.svelte';
 
-	type ManageForm = {
+	type ManageForm = PoolFormState & {
 		action?: string;
-		error?: string;
-		fields?: PoolFieldErrors;
-		values?: {
-			name?: string;
-			description?: string;
-			listed?: boolean;
-			deadline?: string;
-		};
 		saved?: boolean;
 	};
 

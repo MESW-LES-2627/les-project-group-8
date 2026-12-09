@@ -1,24 +1,13 @@
 <script lang="ts">
 	import { submitClass } from '#lib/form.ts';
-	import type { PoolFieldErrors } from '#lib/pool.ts';
+	import type { PoolFormState } from '#lib/pool.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import Form from './Form.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
 	import PoolListedInput from './PoolListedInput.svelte';
 	import PoolNameInput from './PoolNameInput.svelte';
 
-	type FormState = {
-		error: string;
-		fields?: PoolFieldErrors;
-		values?: {
-			name?: string;
-			description?: string;
-			deadline?: string;
-			listed?: boolean;
-		};
-	};
-
-	let { form = null }: { form?: FormState | null } = $props();
+	let { form = null }: { form?: PoolFormState | null } = $props();
 </script>
 
 <Form error={form?.error} class="space-y-5">
