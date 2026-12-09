@@ -26,6 +26,10 @@ export default defineConfig({
 		// Apart, so the second viewport's run does not clear the first one's diffs.
 		outputDir: `test-results/${mobile ? 'mobile' : 'desktop'}`
 	}),
+	// Specs isolate their data (fresh Accounts and Pools), so their tests run in parallel; showcase and
+	// story tests build on each other in one database, so they stay serial within a file.
+	fullyParallel: !showcase && !stories,
+	workers: process.env.CI ? 4 : undefined, // ubuntu-latest has 4 vCPUs
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 	use: {
