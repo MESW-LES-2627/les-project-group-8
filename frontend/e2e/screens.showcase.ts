@@ -63,6 +63,16 @@ async function screen(page: Page, path: string, name: string): Promise<void> {
 	await expect.soft(page).toHaveScreenshot(name, { fullPage: true });
 }
 
+/** Expands the Creator's folded Edit pool panel on the current Pool page and captures it (US45, US49). */
+async function captureEditPool(page: Page, name: string): Promise<void> {
+	const region = page.getByRole('region', { name: 'Manage pool' });
+	const button = region.getByRole('button', { name: 'Edit pool' });
+	if (await button.count()) {
+		await button.click();
+		await expect.soft(region).toHaveScreenshot(name);
+	}
+}
+
 test('every screen', async ({ page, browser }) => {
 	test.slow(); // three sign-ups and two Pools through the UI
 	await screen(page, '/signup', 'signup.png');
@@ -108,6 +118,7 @@ test('every screen', async ({ page, browser }) => {
 	await askAs(browser, BEN, open);
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
+	await captureEditPool(page, 'edit-pool-open.png');
 	// Skipped against the base app, which has no Members page yet.
 	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
 	if (await manage.count()) {
@@ -116,6 +127,7 @@ test('every screen', async ({ page, browser }) => {
 		await expect.soft(page).toHaveScreenshot('members.png', { fullPage: true });
 	}
 	await screen(page, closed, 'pool-closed.png');
+	await captureEditPool(page, 'edit-pool-closed.png');
 	await expect.soft(page.getByRole('region', { name: 'Leaderboard' })).toHaveScreenshot('leaderboard.png');
 	// Skipped against the base app, which has no combined-record page yet.
 	const anaRecord = page
