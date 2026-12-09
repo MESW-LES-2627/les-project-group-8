@@ -54,6 +54,17 @@ describe('diffImage', () => {
 		]);
 	});
 
+	it('does not mark pixels that differ only by antialiasing noise', () => {
+		const before = image([[0, 0], [120, 120], [40, 40]]);
+		const after = image([[0, 0], [121, 200], [41, 40]]);
+
+		expect(pixels(diffImage(before, after))).toEqual([
+			[[191, 191, 191], [191, 191, 191]],
+			[[222, 222, 222], [255, 0, 0]],
+			[[202, 202, 202], [201, 201, 201]]
+		]);
+	});
+
 	it('falls back when under half the before image rows match', () => {
 		const before = image([[0, 0], [40, 40], [80, 80]]);
 
@@ -63,11 +74,13 @@ describe('diffImage', () => {
 });
 
 describe('sameImage', () => {
-	it('is true only for images with the same size and pixels', () => {
+	it('is true only for images with the same size and nearly the same pixels', () => {
 		const before = image([[0, 0], [40, 40]]);
 
 		expect(sameImage(before, image([[0, 0], [40, 40]]))).toBe(true);
-		expect(sameImage(before, image([[0, 0], [40, 41]]))).toBe(false);
+		// Antialiasing differs by a few levels between runners.
+		expect(sameImage(before, image([[1, 0], [40, 43]]))).toBe(true);
+		expect(sameImage(before, image([[0, 0], [40, 80]]))).toBe(false);
 		expect(sameImage(before, image([[0, 0], [40, 40], [40, 40]]))).toBe(false);
 		expect(sameImage(before, image([[0, 0, 0], [40, 40, 40]]))).toBe(false);
 	});

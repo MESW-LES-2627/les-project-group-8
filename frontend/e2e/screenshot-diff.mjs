@@ -2,9 +2,9 @@
 // Row-aligned diff of two screenshots, for the Diff column of screenshots.yml's PR comment.
 // Like a text diff aligns lines, it aligns rows, vertically only: content that only moved is not red.
 // Usage: node e2e/screenshot-diff.mjs before.png after.png diff.png
-// It exits with 3 and writes nothing when the two images have the same pixels: the screen did not change.
+// It exits with 3 and writes nothing when the two images have the same pixels, within TOLERANCE: the screen did not change.
 // It exits with 2 and writes nothing when under half the before image's rows match, or the widths differ:
-// use Playwright's diff then.
+// the PR comment then shows before and after with no diff.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import pngjs from 'pngjs';
@@ -12,14 +12,15 @@ import pngjs from 'pngjs';
 /** @typedef {{ width: number, height: number, data: Uint8Array }} Image */
 
 /**
- * The row ids of an image: two rows get the same id only when they are identical.
+ * The row ids of an image: two rows get the same id only when they are identical, each channel rounded down to a multiple of 16.
+ * shortcut: two channels just across a multiple of 16 still split a row; compare rows within TOLERANCE if that shows up in diffs.
  * @param {Image} image
  * @param {Map<string, number>} ids shared by both images
  */
 function rowIds(image, ids) {
 	const stride = image.width * 4;
 	return Array.from({ length: image.height }, (_, y) => {
-		const key = Buffer.from(image.data.buffer, image.data.byteOffset + y * stride, stride).toString('latin1');
+		const key = Buffer.from(image.data.subarray(y * stride, (y + 1) * stride).map((c) => c >> 4)).toString('latin1');
 		if (!ids.has(key)) ids.set(key, ids.size);
 		return /** @type {number} */ (ids.get(key));
 	});
@@ -68,13 +69,21 @@ const same = tint([255, 255, 255], 0.75);
 const added = tint([0, 255, 0], 0.5);
 const removed = tint([255, 0, 0], 0.5);
 
+// The most a channel may differ, out of 255, for two pixels to count as the same: antialiasing differs a little between runners.
+const TOLERANCE = 8;
+
+/** Whether a's pixel at byte offset i and b's at j differ by more than TOLERANCE in some channel. @param {Uint8Array} a @param {number} i @param {Uint8Array} b @param {number} j */
+const pixelDiffers = (a, i, b, j) => [0, 1, 2, 3].some((c) => Math.abs(a[i + c] - b[j + c]) > TOLERANCE);
+
 /**
- * Whether two screenshots have the same size and pixels, whatever their PNG encoding.
+ * Whether two screenshots have the same size and pixels, within TOLERANCE, whatever their PNG encoding.
  * @param {Image} before
  * @param {Image} after
  */
 export function sameImage(before, after) {
-	return before.width === after.width && before.height === after.height && Buffer.from(before.data).equals(Buffer.from(after.data));
+	if (before.width !== after.width || before.height !== after.height) return false;
+	for (let i = 0; i < before.data.length; i += 4) if (pixelDiffers(before.data, i, after.data, i)) return false;
+	return true;
 }
 
 /**
@@ -102,11 +111,7 @@ export function diffImage(before, after) {
 		rows.push(row);
 	};
 	/** Whether pixel x differs between before's row y and after's row v. @param {number} y @param {number} v @param {number} x */
-	const differs = (y, v, x) => {
-		const was = (y * width + x) * 4;
-		const is = (v * width + x) * 4;
-		return [0, 1, 2, 3].some((c) => before.data[was + c] !== after.data[is + c]);
-	};
+	const differs = (y, v, x) => pixelDiffers(before.data, (y * width + x) * 4, after.data, (v * width + x) * 4);
 
 	let i = 0;
 	let j = 0;
