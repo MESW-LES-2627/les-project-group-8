@@ -25,13 +25,14 @@
 
 	// Close mobile menu after navigation.
 	$effect(() => {
-		void page.url.href;
+		void currentUrl.href;
 		mobileMenuOpen = false;
 	});
 
 	const hasUser = $derived(data.user !== null);
-	const isHome = $derived(page.url.pathname === '/');
-	const currentQuery = $derived(homeQuery(page.url.searchParams, hasUser));
+	const currentUrl = $derived(page.shallow?.url ?? page.url);
+	const isHome = $derived(currentUrl.pathname === '/');
+	const currentQuery = $derived(homeQuery(currentUrl.searchParams, hasUser));
 	const activeScope = $derived(isHome ? currentQuery.scope : null);
 	const exploreHref = $derived(
 		isHome ? homeHref(currentQuery, { scope: 'explore' }) : '/?tab=explore'

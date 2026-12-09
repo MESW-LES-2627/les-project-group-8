@@ -1,23 +1,49 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import PoolCard from '#lib/components/PoolCard.svelte';
 	import PoolFilters, { type PoolSort } from '#lib/components/PoolFilters.svelte';
+	import {
+		countPoolStatuses,
+		filterPoolsByRole,
+		filterPoolsByStatus,
+		homeHref,
+		homeQuery
+	} from '#lib/poolQuery.ts';
 	import { pageTitle } from '#lib/site.ts';
+	import type { PoolQuery } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let search = $state('');
 	let sort = $state<PoolSort>('default');
 
+	const currentUrl = $derived(page.shallow?.url ?? page.url);
+	const activeQuery = $derived(homeQuery(currentUrl.searchParams, data.hasUser));
+	const rolePools = $derived(
+		activeQuery.scope === 'mine'
+			? filterPoolsByRole(data.pools, activeQuery.role, data.user?.id ?? null)
+			: data.pools
+	);
+	const counts = $derived(data.loadError ? null : countPoolStatuses(rolePools));
+	const matchingPools = $derived(filterPoolsByStatus(rolePools, activeQuery.status));
+
+	function handleFilter(change: Partial<PoolQuery>) {
+		const href = homeHref(activeQuery, change);
+		if (href === `${currentUrl.pathname}${currentUrl.search}`) return;
+		void goto(href, { shallow: true });
+	}
+
 	const filteredPools = $derived.by(() => {
 		const term = search.trim().toLowerCase();
 		const list = term
-			? data.pools.filter(
+			? matchingPools.filter(
 					(pool) =>
 						pool.name.toLowerCase().includes(term) ||
 						pool.description.toLowerCase().includes(term) ||
 						pool.creator.name.toLowerCase().includes(term)
 				)
-			: [...data.pools];
+			: [...matchingPools];
 
 		if (sort === 'default') {
 			return list;
@@ -89,11 +115,12 @@
 
 <section id="pools-list" aria-label="Pools list">
 	<PoolFilters
-		query={data.query}
+		query={activeQuery}
 		loggedIn={data.hasUser}
 		showTabs={false}
 		showControls={true}
-		counts={data.counts}
+		{counts}
+		onFilter={handleFilter}
 		bind:search
 		bind:sort
 	/>
@@ -105,12 +132,12 @@
 		>
 			Could not load pools: {data.loadError}
 		</p>
-	{:else if data.pools.length === 0}
+	{:else if matchingPools.length === 0}
 		<div
 			class="mt-8 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-10 text-center"
 		>
 			<p class="text-sm text-[var(--text-muted)]">
-				{data.query.scope === 'mine'
+				{activeQuery.scope === 'mine'
 					? 'No pools here yet. Create one, or ask to join one from Explore.'
 					: 'No listed pools here yet.'}
 			</p>
@@ -143,8 +170,8 @@
 
 		<p class="mt-6 font-mono text-xs text-[var(--text-subtle)]">
 			{#if search.trim()}
-				Showing {filteredPools.length} of {data.pools.length}
-				{data.pools.length === 1 ? 'pool' : 'pools'}
+				Showing {filteredPools.length} of {matchingPools.length}
+				{matchingPools.length === 1 ? 'pool' : 'pools'}
 			{:else}
 				Showing {filteredPools.length} {filteredPools.length === 1 ? 'pool' : 'pools'}
 			{/if}

@@ -18,6 +18,7 @@
 		showTabs = true,
 		showControls = false,
 		counts = null,
+		onFilter,
 		search = $bindable(''),
 		sort = $bindable<PoolSort>('default')
 	}: {
@@ -26,9 +27,19 @@
 		showTabs?: boolean;
 		showControls?: boolean;
 		counts?: PoolCounts | null;
+		onFilter?: (change: Partial<PoolQuery>) => void;
 		search?: string;
 		sort?: PoolSort;
 	} = $props();
+
+	function handleFilterClick(event: MouseEvent, change: Partial<PoolQuery>) {
+		if (!onFilter) return;
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+		event.preventDefault();
+		onFilter(change);
+	}
 
 	const tabs: [PoolScope, string][] = [
 		['mine', 'My Pools'],
@@ -67,11 +78,13 @@
 	<div class="flex flex-wrap items-center gap-3">
 		<nav
 			aria-label="Status"
+			data-sveltekit-preload-data={onFilter ? 'off' : undefined}
 			class={['grid w-full grid-cols-3 sm:inline-flex sm:w-auto', segmentedNavClass]}
 		>
 			{#each statuses as [status, label] (status)}
 				<a
 					href={homeHref(query, { status })}
+					onclick={(event) => handleFilterClick(event, { status })}
 					aria-label={label}
 					aria-current={query.status === status ? 'true' : undefined}
 					class={[
@@ -97,10 +110,15 @@
 		</nav>
 
 		{#if query.scope === 'mine'}
-			<nav aria-label="Role" class={['inline-flex flex-wrap', segmentedNavClass]}>
+			<nav
+				aria-label="Role"
+				data-sveltekit-preload-data={onFilter ? 'off' : undefined}
+				class={['inline-flex flex-wrap', segmentedNavClass]}
+			>
 				{#each roles as [role, label] (role)}
 					<a
 						href={homeHref(query, { role })}
+						onclick={(event) => handleFilterClick(event, { role })}
 						aria-current={query.role === role ? 'true' : undefined}
 						class={[
 							'rounded-lg px-3 py-1.5 text-xs font-medium transition',

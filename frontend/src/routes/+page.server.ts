@@ -1,13 +1,6 @@
 import { listPools } from '#lib/server/api.ts';
-import { homeQuery } from '#lib/poolQuery.ts';
+import { countPoolStatuses, homeQuery, pickFeaturedPool } from '#lib/poolQuery.ts';
 import type { PoolSummary } from '#lib/types.ts';
-
-function pickFeatured(pools: PoolSummary[]): PoolSummary | null {
-	const open = pools
-		.filter((pool) => pool.status === 'OPEN')
-		.sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
-	return open[0] ?? pools[0] ?? null;
-}
 
 export async function load({ url, locals, parent }) {
 	const { user } = await parent();
@@ -17,31 +10,16 @@ export async function load({ url, locals, parent }) {
 	const token = hasUser ? locals.session?.access_token : undefined;
 
 	let pools: PoolSummary[] = [];
-	let allForScope: PoolSummary[] = [];
 	let loadError: string | null = null;
 
 	try {
-		if (query.status === 'all') {
-			pools = await listPools(query, token);
-			allForScope = pools;
-		} else {
-			const [filtered, all] = await Promise.all([
-				listPools(query, token),
-				listPools({ ...query, status: 'all' }, token).catch(() => null)
-			]);
-			pools = filtered;
-			allForScope = all ?? filtered;
-		}
+		pools = await listPools({ scope: query.scope, status: 'all', role: 'all' }, token);
 	} catch (error) {
 		loadError = error instanceof Error ? error.message : 'Could not load pools.';
 	}
 
-	const openCount = allForScope.filter((pool) => pool.status === 'OPEN').length;
-	const closedCount = allForScope.length - openCount;
-	const counts = loadError
-		? null
-		: { open: openCount, closed: closedCount, all: allForScope.length };
-	const featuredPool = loadError ? null : pickFeatured(allForScope);
+	const counts = loadError ? null : countPoolStatuses(pools);
+	const featuredPool = loadError ? null : pickFeaturedPool(pools);
 
 	return { pools, query, hasUser, loadError, counts, featuredPool };
 }
