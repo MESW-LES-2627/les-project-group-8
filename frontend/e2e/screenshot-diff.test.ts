@@ -86,4 +86,12 @@ describe('sameImage', () => {
 		expect(sameImage(before, image([[0, 0], [40, 40], [40, 40]]))).toBe(false);
 		expect(sameImage(before, image([[0, 0, 0], [40, 40, 40]]))).toBe(false);
 	});
+
+	it('is false for a small recoloured block, however few its pixels', () => {
+		const grey = () => Array.from({ length: 20 }, () => Array<number>(20).fill(40));
+		const dot = grey();
+		for (let y = 8; y < 11; y++) dot[y].fill(255, 8, 11);
+
+		expect(sameImage(image(grey()), image(dot))).toBe(false);
+	});
 });

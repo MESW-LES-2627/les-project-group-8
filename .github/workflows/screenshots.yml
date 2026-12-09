@@ -93,7 +93,7 @@ jobs:
           name: showcase-${{ env.SIDE }}
           path: frontend/showcase/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7 # so re-running only `publish` still finds them
 
   # The same steps as capture-base, in parallel; a failure here is a PR crash and fails the workflow.
   capture-pr:
@@ -175,6 +175,7 @@ jobs:
             # A row-aligned diff (e2e/screenshot-diff.mjs), none when too few rows match.
             node e2e/screenshot-diff.mjs "$before" "$shot" "$out/$name-diff.png" && status=0 || status=$?
             [ "$status" = 3 ] && continue # same pixels: unchanged
+            [ "$status" = 1 ] && echo "::warning::screenshot-diff.mjs crashed on $name: no Diff image"
             cp "$before" "$out/$name-before.png"
             cp "$shot" "$out/$name-after.png"
           done

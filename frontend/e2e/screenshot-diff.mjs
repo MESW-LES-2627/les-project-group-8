@@ -71,21 +71,27 @@ const removed = tint([255, 0, 0], 0.5);
 
 // The most a channel may differ, out of 255, for two pixels to count as the same: antialiasing differs a little between runners.
 const TOLERANCE = 16;
-// The most pixels beyond TOLERANCE in two images that count as the same: a few pixels of text antialias further apart.
-const STRAY_PIXELS = 16;
+// A few pixels of text antialias further apart, up to STRAY_TOLERANCE: runners showed deltas of 14 to 35 on at most 7 pixels.
+// Fewer than a 3x3 dot, so a recoloured dot still counts as a change.
+const STRAY_PIXELS = 8;
+const STRAY_TOLERANCE = 40;
 
-/** Whether a's pixel at byte offset i and b's at j differ by more than TOLERANCE in some channel. @param {Uint8Array} a @param {number} i @param {Uint8Array} b @param {number} j */
-const pixelDiffers = (a, i, b, j) => [0, 1, 2, 3].some((c) => Math.abs(a[i + c] - b[j + c]) > TOLERANCE);
+/** Whether a's pixel at byte offset i and b's at j differ by more than `tolerance` in some channel. @param {Uint8Array} a @param {number} i @param {Uint8Array} b @param {number} j */
+const pixelDiffers = (a, i, b, j, tolerance = TOLERANCE) => [0, 1, 2, 3].some((c) => Math.abs(a[i + c] - b[j + c]) > tolerance);
 
 /**
- * Whether two screenshots have the same size and pixels, within TOLERANCE but for STRAY_PIXELS, whatever their PNG encoding.
+ * Whether two screenshots have the same size and pixels, within TOLERANCE but for STRAY_PIXELS within STRAY_TOLERANCE,
+ * whatever their PNG encoding.
  * @param {Image} before
  * @param {Image} after
  */
 export function sameImage(before, after) {
 	if (before.width !== after.width || before.height !== after.height) return false;
 	let stray = 0;
-	for (let i = 0; i < before.data.length; i += 4) if (pixelDiffers(before.data, i, after.data, i) && ++stray > STRAY_PIXELS) return false;
+	for (let i = 0; i < before.data.length; i += 4) {
+		if (!pixelDiffers(before.data, i, after.data, i)) continue;
+		if (pixelDiffers(before.data, i, after.data, i, STRAY_TOLERANCE) || ++stray > STRAY_PIXELS) return false;
+	}
 	return true;
 }
 

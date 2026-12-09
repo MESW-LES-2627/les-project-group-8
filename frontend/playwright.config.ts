@@ -24,7 +24,7 @@ export default defineConfig({
 	testMatch: stories ? '*.story.ts' : showcase ? '*.showcase.ts' : '*.spec.ts',
 	...(showcase && {
 		snapshotPathTemplate: `showcase/{arg}${mobile ? '-mobile' : ''}{ext}`,
-		// Apart, so the second viewport's run does not clear the first one's diffs.
+		// Apart, so the second viewport's run (e2e/run.sh) does not clear the first one's failure traces and snapshot diffs.
 		outputDir: `test-results/${mobile ? 'mobile' : 'desktop'}`
 	}),
 	// Specs isolate their data (fresh Accounts and Pools), so their tests run in parallel; showcase and
@@ -40,7 +40,17 @@ export default defineConfig({
 	projects: [
 		mobile
 			? { name: 'mobile', use: { ...devices['Pixel 7'] } }
-			: { name: 'chromium', use: { ...devices['Desktop Chrome'] } }
+			: {
+					name: 'chromium',
+					use: {
+						...devices['Desktop Chrome'],
+						// Google Fonts serves a Windows or Linux UA a hinted Inter, whose glyph advances vary by runner;
+						// a macOS UA gets the unhinted one the phone viewport already gets, the same on every runner.
+						...(showcase && {
+							userAgent: devices['Desktop Chrome'].userAgent.replace('Windows NT 10.0; Win64; x64', 'Macintosh; Intel Mac OS X 10_15_7')
+						})
+					}
+				}
 	],
 	webServer: [
 		{
