@@ -137,6 +137,9 @@
 
 			{#if data.user?.id === pool.creator.id}
 				<ManagePool
+					name={pool.name}
+					description={pool.description}
+					listed={pool.listed}
 					deadline={pool.deadline}
 					status={pool.status}
 					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}

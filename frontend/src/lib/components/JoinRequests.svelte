@@ -5,7 +5,7 @@
 	import LocalTime from './LocalTime.svelte';
 	import type { JoinRequest, PoolStatus } from '#lib/types.ts';
 
-	// The Join requests panel the Creator sees on the Members page (US35): Approve before the deadline, Reject at any time.
+	// The Join requests panel the Creator sees on the Members page (US35, US49): Approve or Approve all before the lock, Reject at any time.
 	let {
 		requests,
 		poolStatus,
@@ -18,7 +18,7 @@
 
 	let submitting = $state(false);
 	const locked = $derived(poolStatus !== 'OPEN');
-	const error = $derived(form && ['approve', 'reject'].includes(form.action ?? '') ? form.error : undefined);
+	const error = $derived(form && ['approve', 'approveAll', 'reject'].includes(form.action ?? '') ? form.error : undefined);
 	const approveClass =
 		'cursor-pointer rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50';
 	const submit = enhanceReloadOnFailure((value) => {
@@ -27,7 +27,14 @@
 </script>
 
 <section aria-labelledby="join-requests-heading">
-	<h2 id="join-requests-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Join requests</h2>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h2 id="join-requests-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Join requests</h2>
+		{#if requests.length > 0}
+			<form method="POST" action="?/approveAll" use:enhance={submit}>
+				<button type="submit" disabled={submitting || locked} class={approveClass}>Approve all</button>
+			</form>
+		{/if}
+	</div>
 	{#if error}
 		<p
 			role="alert"

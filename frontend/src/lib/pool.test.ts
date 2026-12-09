@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { validatePool } from './pool.ts';
+import { validatePool, validatePoolUpdate } from './pool.ts';
 
 const valid = { name: 'World Cup', description: '', deadline: '2026-12-01T18:00:00.000Z' };
 
@@ -43,5 +43,41 @@ describe('validatePool', () => {
 	it('reports every invalid field at once', () => {
 		expect(Object.keys(validatePool({ name: '', description: 'd'.repeat(501), deadline: '' }).errors))
 			.toEqual(['name', 'description', 'deadline']);
+	});
+});
+
+describe('validatePoolUpdate', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-11-19T12:00:00Z'));
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('accepts an open pool update and normalizes the deadline to ISO', () => {
+		const deadline = '2026-12-01T18:00:00+01:00';
+		expect(validatePoolUpdate({ name: 'World Cup', description: 'Finals', listed: true, deadline })).toEqual({
+			errors: {},
+			input: { name: 'World Cup', description: 'Finals', listed: true, deadline: '2026-12-01T17:00:00.000Z' }
+		});
+	});
+
+	it('accepts a closed pool update without a deadline', () => {
+		expect(validatePoolUpdate({ name: 'World Cup', description: '', listed: false })).toEqual({
+			errors: {},
+			input: { name: 'World Cup', description: '', listed: false }
+		});
+	});
+
+	it.each([
+		[{ name: '' }, { name: 'Name cannot be empty.' }],
+		[{ name: 'n'.repeat(121) }, { name: 'Name must be at most 120 characters.' }],
+		[{ description: 'd'.repeat(501) }, { description: 'Description must be at most 500 characters.' }],
+		[{ deadline: '' }, { deadline: 'Choose a deadline.' }],
+		[{ deadline: '2026-11-18T12:00:00Z' }, { deadline: 'Deadline must be in the future.' }]
+	])('rejects %j with the create form errors', (change, errors) => {
+		expect(validatePoolUpdate({ name: 'World Cup', description: '', listed: false, ...change })).toEqual({ errors });
 	});
 });

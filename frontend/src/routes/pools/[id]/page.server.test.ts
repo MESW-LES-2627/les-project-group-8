@@ -1,15 +1,16 @@
-import type { Cookies } from '@sveltejs/kit';
+import { isActionFailure, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, getLeaderboard, getPool, listJoinRequests, listPicks } from '#lib/server/api.ts';
+import { ApiError, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
-import { load } from './+page.server.ts';
+import { actions, load } from './+page.server.ts';
 
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
 	getLeaderboard: vi.fn(),
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
-	listPicks: vi.fn()
+	listPicks: vi.fn(),
+	updatePool: vi.fn()
 }));
 
 const creator = { id: 'user-1', name: 'Ana' };
@@ -117,5 +118,126 @@ describe('Pool page load', () => {
 		expect(listJoinRequests).toHaveBeenCalledWith(fullPool.id, session.access_token);
 		expect(locals.session).toBe(clearsSession ? null : session);
 		expect(deleteCookie).toHaveBeenCalledTimes(clearsSession ? 1 : 0);
+	});
+});
+
+function updatePoolEvent(entries: Record<string, string>) {
+	const formData = new FormData();
+	for (const [key, value] of Object.entries(entries)) {
+		formData.set(key, value);
+	}
+	const locals = { session } as unknown as App.Locals;
+	const cookies = {
+		getAll: () => [],
+		delete: vi.fn()
+	} as unknown as Cookies;
+	return {
+		params: { id: fullPool.id },
+		request: { formData: async () => formData } as unknown as Request,
+		locals,
+		cookies,
+		url: new URL('https://bets.example/pools/pool-1')
+	} as unknown as Parameters<typeof actions.updatePool>[0];
+}
+
+describe('Pool page updatePool action', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('sends trimmed name, description, listed and normalized deadline for an open pool', async () => {
+		vi.mocked(updatePool).mockResolvedValueOnce(fullPool);
+		const result = await actions.updatePool(
+			updatePoolEvent({
+				name: '  Updated Derby  ',
+				description: '  New rules.  ',
+				listed: 'on',
+				deadline: '2030-06-15T12:30:00Z'
+			})
+		);
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Updated Derby',
+				description: 'New rules.',
+				listed: true,
+				deadline: '2030-06-15T12:30:00.000Z'
+			},
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updatePool', saved: true });
+	});
+
+	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {
+		vi.mocked(updatePool).mockResolvedValueOnce({ ...fullPool, status: 'CLOSED', listed: false });
+		const result = await actions.updatePool(
+			updatePoolEvent({
+				name: 'Updated Derby',
+				description: ''
+			})
+		);
+		expect(updatePool).toHaveBeenCalledWith(
+			fullPool.id,
+			{
+				name: 'Updated Derby',
+				description: '',
+				listed: false
+			},
+			session.access_token
+		);
+		expect(result).toEqual({ action: 'updatePool', saved: true });
+	});
+
+	it('rejects invalid name and description with create form errors without calling the API', async () => {
+		const result = await actions.updatePool(
+			updatePoolEvent({
+				name: '   ',
+				description: 'x'.repeat(501),
+				listed: 'on',
+				deadline: '2030-06-15T12:30:00Z'
+			})
+		);
+		expect(updatePool).not.toHaveBeenCalled();
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(400);
+			expect(result.data).toEqual({
+				action: 'updatePool',
+				error: 'Please fix the errors below.',
+				fields: {
+					name: 'Name cannot be empty.',
+					description: 'Description must be at most 500 characters.'
+				},
+				values: {
+					name: '',
+					description: 'x'.repeat(501),
+					listed: true,
+					deadline: '2030-06-15T12:30:00Z'
+				}
+			});
+		}
+	});
+
+	it('preserves submitted values when the API refuses the edit (403 / 409)', async () => {
+		vi.mocked(updatePool).mockRejectedValueOnce(new ApiError("Only the pool's creator can edit the pool.", 403));
+		const result = await actions.updatePool(
+			updatePoolEvent({
+				name: 'Hijacked',
+				description: 'Nope'
+			})
+		);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(403);
+			expect(result.data).toEqual({
+				action: 'updatePool',
+				error: "Only the pool's creator can edit the pool.",
+				values: {
+					name: 'Hijacked',
+					description: 'Nope',
+					listed: false
+				}
+			});
+		}
 	});
 });
