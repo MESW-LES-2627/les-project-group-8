@@ -175,48 +175,56 @@ jobs:
           BASE_CAPTURED: ${{ steps.base.outcome == 'success' }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # For the commit and for the rebase after a push race.
+          # For the commit.
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          out=$RUNNER_TEMP/shots
+          export out=$RUNNER_TEMP/shots
           mkdir -p "$out"
-          for shot in "$RUNNER_TEMP"/pr/*.png; do
-            name=$(basename "$shot" .png)
+          # One screen into $out: its after image, and its before and diff images when it changed.
+          screen() {
+            name=$(basename "$1" .png)
             before=$RUNNER_TEMP/base/$name.png
             # New screens, or every screen when the base could not be captured.
             if [ "$BASE_CAPTURED" != true ] || [ ! -e "$before" ]; then
-              cp "$shot" "$out/$name-after.png"
-              continue
+              cp "$1" "$out/$name-after.png"
+              return
             fi
             # A row-aligned diff (e2e/screenshot-diff.mjs), none when too few rows match.
-            node e2e/screenshot-diff.mjs "$before" "$shot" "$out/$name-diff.png" && status=0 || status=$?
-            [ "$status" = 3 ] && continue # same pixels: unchanged
+            node e2e/screenshot-diff.mjs "$before" "$1" "$out/$name-diff.png" && status=0 || status=$?
+            [ "$status" = 3 ] && return # same pixels: unchanged
             [ "$status" = 1 ] && echo "::warning::screenshot-diff.mjs crashed on $name: no Diff image"
             cp "$before" "$out/$name-before.png"
-            cp "$shot" "$out/$name-after.png"
-          done
+            cp "$1" "$out/$name-after.png"
+          }
+          export -f screen
+          # A screen per core, as each node run uses one; xargs fails the step if any screen's cp does.
+          # shellcheck disable=SC2016 # $1 is the inner bash's argument, from xargs
+          printf '%s\0' "$RUNNER_TEMP"/pr/*.png | xargs -0 -n 1 -P "$(nproc)" bash -ec 'screen "$1"' _
 
           if ls "$out"/*.png > /dev/null 2>&1; then
             # shortcut: pr/<n>/ is overwritten on each push and never pruned; delete the branch if it grows too big.
-            if git fetch origin screenshots; then
+            # The tip only: the branch's history is every PR's old images.
+            if git fetch --depth=1 origin screenshots; then
               git worktree add --detach "$RUNNER_TEMP/branch" FETCH_HEAD
             else
               git worktree add --orphan -b screenshots "$RUNNER_TEMP/branch"
             fi
             cd "$RUNNER_TEMP/branch"
-            rm -rf "pr/$PR"
-            mkdir -p "pr/$PR"
-            cp "$out"/*.png "pr/$PR/"
-            git add -A
-            git diff --cached --quiet || git commit -m "PR #$PR at ${{ github.event.pull_request.head.sha }}"
-            # Another PR's run may have pushed since the fetch.
             for try in 1 2 3; do
+              rm -rf "pr/$PR"
+              mkdir -p "pr/$PR"
+              cp "$out"/*.png "pr/$PR/"
+              git add -A
+              git diff --cached --quiet || git commit -m "PR #$PR at ${{ github.event.pull_request.head.sha }}"
               git push origin HEAD:screenshots && break
               [ "$try" = 3 ] && exit 1
-              git pull --rebase origin screenshots
+              # Another PR's run pushed since the fetch. A shallow clone shares no history with the new tip to
+              # rebase on, so commit again on that tip: this run only ever replaces pr/$PR/.
+              git fetch --depth=1 origin screenshots
+              git reset --hard FETCH_HEAD
             done
             # The commit, not the branch, so older comments keep their images.
             raw=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/pr/$PR
