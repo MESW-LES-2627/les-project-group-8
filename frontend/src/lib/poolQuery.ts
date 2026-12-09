@@ -1,4 +1,4 @@
-import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter } from './types.ts';
+import type { PoolQuery, PoolRoleFilter, PoolScope, PoolStatusFilter, PoolSummary } from './types.ts';
 
 // Home's tabs and filters live in the URL, so the view survives a reload (US39).
 
@@ -28,4 +28,35 @@ export function homeHref(query: PoolQuery, change: Partial<PoolQuery>): string {
 	if (next.status !== 'all') params.set('status', next.status);
 	if (next.scope === 'mine' && next.role !== 'all') params.set('role', next.role);
 	return params.size ? `/?${params}` : '/';
+}
+
+/** Filter a scope's Pools by whether the viewer created or joined them. */
+export function filterPoolsByRole(
+	pools: PoolSummary[],
+	role: PoolRoleFilter,
+	viewerId: string | null
+): PoolSummary[] {
+	if (role === 'all' || !viewerId) return pools;
+	return pools.filter((pool) => (pool.creator.id === viewerId) === (role === 'created'));
+}
+
+/** Filter a list of Pools by Open, Closed, or All status. */
+export function filterPoolsByStatus(pools: PoolSummary[], status: PoolStatusFilter): PoolSummary[] {
+	if (status === 'all') return pools;
+	const want = status === 'open' ? 'OPEN' : 'CLOSED';
+	return pools.filter((pool) => pool.status === want);
+}
+
+/** Counts for the Open, Closed, and All status chips. */
+export function countPoolStatuses(pools: PoolSummary[]): { open: number; closed: number; all: number } {
+	const open = pools.filter((pool) => pool.status === 'OPEN').length;
+	return { open, closed: pools.length - open, all: pools.length };
+}
+
+/** Pick the Hero featured Pool: the soonest-closing open Pool, falling back to the first Pool. */
+export function pickFeaturedPool(pools: PoolSummary[]): PoolSummary | null {
+	const open = pools
+		.filter((pool) => pool.status === 'OPEN')
+		.sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+	return open[0] ?? pools[0] ?? null;
 }
