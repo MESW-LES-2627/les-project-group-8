@@ -32,14 +32,14 @@ From iteration 3, every Task and Bug gets points in the board's `Estimate` field
 
 Report story points from stories, and task points from Tasks with no parent story plus Bugs; never count a Task under a story. The board's unfiltered group totals count story points twice (story and its Tasks); that is accepted. Cycle time is read from the `Status` history; hours are not logged.
 
-GitHub's board automation only reacts to issues **linked** to a PR, and `Closes #N` only links when the PR targets `main`. Our feature PRs target `staging`, so `.github/workflows/link-closing-issues.yml` links each PR to the issues its body closes (`Closes`, `Fixes`, `Resolves #<n>`) on every PR event and in an hourly sweep of open PRs, since GitHub sometimes starts no run for an event, and closes them once its commits are in `staging`, stack members included (ADR 0006). `Done` means merged into `staging`, not live on `main`. This needs the `project` scope on `gh` (`gh auth refresh -h github.com -s project`) for the hand moves below. Epics are never moved by hand.
+GitHub's board automation only reacts to issues **linked** to a PR, and `Closes #N` only links when the PR targets `main`. Our feature PRs target `staging`, so `.github/workflows/link-closing-issues.yml` links each PR to the issues its body closes (`Closes`, `Fixes`, `Resolves #<n>`) on every PR event and in an hourly sweep of open PRs, since GitHub sometimes starts no run for an event, and closes them once its commits are in `staging`, stack members included (ADR 0006). `Done` means merged into `staging`, not live on `main`. This needs the `project` scope on `gh` (`gh auth refresh -h github.com -s project`) for the hand moves below. Epics are never moved. Assigning someone does not change `Status`: the board stays `To do` until the issue is started.
 
 | When | Do |
 | :--- | :--- |
 | A new iteration starts | Create its board, switch on its **Auto-add to project** workflow (Project → Workflows, filtered to this repo; UI only), and close the previous board. |
 | Iteration planning (from iteration 3) | Set `Estimate` on every Task and Bug planned for the iteration (in iteration 3, on every story too). From iteration 4, set each story's `Estimate` to the sum of its Tasks once all are estimated. A story whose Tasks are not all estimated gets one comment: "Estimate pending: Tasks #a, #b have no `Estimate` yet. Story `Estimate` = sum of its Tasks (`docs/agents/issue-tracker.md`)." Whoever sets the sum deletes that comment rather than editing it. |
-| You start an issue (story, Task or Bug) | Assign it (`gh issue edit <n> --add-assignee @me`) and set it `In progress` before the first commit, so its cycle time is right. |
-| Its PR into `staging` opens | Set the issue `In review` by hand. List it in the PR body as `Closes #<n>` (one keyword per issue); the workflow links it. |
+| You start an issue (story, Task or Bug) | Run `bash scripts/start-issue.sh <n>` before the first commit (**Start an issue**). |
+| Its PR into `staging` opens | Run `bash scripts/finish-issue.sh <n>` (**Finish an issue**). It pushes, opens the pull request, requests reviewers and sets the issue `In review`. |
 | The PR merges into `staging` | The workflow closes the issue; `Item closed` moves it to `Done`. Once an epic's last story closes, `.github/workflows/close-epic.yml` closes the epic, whether the story was closed by the workflow or by hand. |
 | `staging` is promoted to `main` | The promotion PR lists no issues (except once, below). |
 
@@ -56,7 +56,7 @@ From iteration 4, a story is never one person's vertical slice. It gets one `Tas
 3. **Frontend**: the UI, coded against `frontend/src/lib/types.ts`, with the API calls faked in its own tests, so it never waits for the backend.
 4. **Acceptance**: the story's e2e acceptance tests and its recording in `frontend/e2e/stories.story.ts`. Its PR body lists both `Closes #<acceptance task>` and `Closes #<story>`, because `close-epic.yml` only closes epics.
 
-Contract blocks Backend and Frontend; Backend and Frontend block Acceptance. Record each edge as a native dependency (see **Blocking** under **Wayfinding operations**). A story that changes no contract has no Contract Task, so its Backend and Frontend Tasks start at once. The story moves to `In progress` when its first Task does.
+Contract blocks Backend and Frontend; Backend and Frontend block Acceptance. Record each edge as a native dependency (see **Blocking** under **Wayfinding operations**). A story that changes no contract has no Contract Task, so its Backend and Frontend Tasks start at once. The story moves to `In progress` when its first Task does (`start-issue.sh` does that). It moves to `In review` when a pull request closes the story itself, not when a Task's pull request opens.
 
 **Find the board and the issue's item** (adding an issue that is already on the board returns its existing item):
 
@@ -82,6 +82,34 @@ gh project item-edit --id "$item" --project-id "$pid" --field-id "$field" --sing
 field=$(gh project field-list "$proj" --owner $o --format json --jq '.fields[] | select(.name=="Estimate") | .id')
 gh project item-edit --id "$item" --project-id "$pid" --field-id "$field" --number <points>
 ```
+
+### Start an issue
+
+People are assigned at planning, while the issue is still `To do`. Cycle time starts at the later change to `In progress`, so assigning `@me` is not starting the issue. `gh issue edit <n> --add-assignee @me` on its own leaves the card in `To do`.
+
+Before the first commit on a story, Task or Bug:
+
+```sh
+bash scripts/start-issue.sh <n>
+```
+
+The command assigns `@me` and sets `In progress`. When `<n>` is a Task whose parent story is still `To do` (or `Not Planned`), that story moves to `In progress` too. It refuses an epic. It needs the `project` scope, like the other board commands; if the board rejects the token, run `gh auth refresh -h github.com -s project` and run the command again before committing. It exits non-zero if the issue, or that parent story, is still `To do` afterwards. Do not commit until it exits 0.
+
+`bash scripts/start-issue.sh --dry-run <n>` prints those moves and writes nothing.
+
+Nothing else sets `In progress`. If this command was skipped, the card stays `To do` until the pull request opens, and the coding time is missing from the status history.
+
+### Finish an issue
+
+When the work is committed:
+
+```sh
+bash scripts/finish-issue.sh <n>
+```
+
+The command refuses a dirty tree, `main` and `staging`. It pushes the branch, then opens a pull request if the branch does not have one. The pull request targets `staging`, or the nearest local branch the work was cut from when that branch is not already in `staging` (the stack parent). The body lists `Closes #<n>` for every issue passed to the command. It requests everyone in [`.github/reviewers.txt`](../../.github/reviewers.txt) except the author, and sets each of those issues to `In review`. It does not move a parent story; the story goes to `In review` when a pull request closes the story. `link-closing-issues.yml` still links the `Closes` lines. `bash scripts/finish-issue.sh --dry-run <n>` prints the push, the pull request and the board move, and writes nothing.
+
+If the pull request was opened without that command, [`.github/workflows/board-in-review.yml`](../../.github/workflows/board-in-review.yml) requests the same reviewers and sets each issue the body closes to `In review` when it is still `To do` or `In progress`. A draft is skipped. The workflow cannot push. The hourly sweep and `gh workflow run board-in-review.yml` run only once that file is on `main`. A pull request event runs from the pull request's branch.
 
 ## Pull requests as a triage surface
 
@@ -111,5 +139,5 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). GitHub reports `issue_dependencies_summary.blocked_by` (open blockers only, the live gate). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
-- **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
+- **Claim**: for a story, Task or Bug, `bash scripts/start-issue.sh <n>` before the first commit (see **Start an issue**), the session's first write. For a wayfinder ticket, `gh issue edit <n> --add-assignee @me`.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
