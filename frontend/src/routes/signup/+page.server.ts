@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { NAME_MAX, PASSWORD_MIN } from '#lib/account.ts';
+import { NAME_MAX, validatePassword } from '#lib/account.ts';
 import { readField } from '#lib/form.ts';
 import { authFailureStatus, redirectIfLoggedIn } from '#lib/server/session.ts';
 
@@ -32,8 +32,9 @@ export const actions = {
 		if (!email) {
 			fields.email = 'Email cannot be empty.';
 		}
-		if (password.length < PASSWORD_MIN) {
-			fields.password = `Password must be at least ${PASSWORD_MIN} characters.`;
+		const passwordError = validatePassword(password);
+		if (passwordError) {
+			fields.password = passwordError;
 		}
 		if (!name) {
 			fields.name = 'Name cannot be empty.';

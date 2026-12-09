@@ -89,19 +89,17 @@ describe('forgot-password action', () => {
 		expect(result).toEqual({ sent: true, message: RESET_SENT_MESSAGE });
 	});
 
-	it('returns 502 when Supabase has a server outage', async () => {
-		const { run } = submitForgotPassword('ana@example.com', {
-			error: { status: 503, message: 'Service unavailable' }
-		});
-		const result = await run();
+	it('returns the neutral message and logs when Supabase has a server outage', async () => {
+		const error = { status: 503, message: 'Service unavailable' };
+		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const { run } = submitForgotPassword('ana@example.com', { error });
+			const result = await run();
 
-		expect(isActionFailure(result)).toBe(true);
-		if (isActionFailure(result)) {
-			expect(result.status).toBe(502);
-			expect(result.data).toEqual({
-				error: 'Could not send a reset link right now. Please try again.',
-				values: { email: 'ana@example.com' }
-			});
+			expect(result).toEqual({ sent: true, message: RESET_SENT_MESSAGE });
+			expect(errorSpy).toHaveBeenCalledExactlyOnceWith('resetPasswordForEmail failed:', error);
+		} finally {
+			errorSpy.mockRestore();
 		}
 	});
 });

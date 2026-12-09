@@ -21,10 +21,8 @@ export const actions = {
 		const { error } = await locals.supabase.auth.resetPasswordForEmail(email, { redirectTo });
 
 		if (error && (!error.status || error.status >= 500)) {
-			return fail(502, {
-				error: 'Could not send a reset link right now. Please try again.',
-				values
-			});
+			// Log server/SMTP failures without revealing whether an Account exists (AC 57.2).
+			console.error('resetPasswordForEmail failed:', error);
 		}
 
 		return { sent: true, message: RESET_SENT_MESSAGE };
