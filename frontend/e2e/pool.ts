@@ -73,6 +73,9 @@ export async function resolve(page: Page, statement: string, winner: string): Pr
 	const card = betCard(page, statement);
 	await card.getByLabel('Winning outcome').selectOption({ label: winner });
 	await card.getByRole('button', { name: 'Resolve bet' }).click();
+	// Guarded so screenshots.yml's base capture (before US53) still passes.
+	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
+	if (await yes.count()) await yes.click();
 	await expect(card.getByText(`Resolved — winning outcome: ${winner}`)).toBeVisible();
 }
 
@@ -100,6 +103,9 @@ export async function resolveText(
 		await card.getByRole('combobox', { name: who }).selectOption(value);
 	}
 	await card.getByRole('button', { name: 'Confirm resolution' }).click();
+	// Guarded so screenshots.yml's base capture (before US53) still passes.
+	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
+	if (await yes.count()) await yes.click();
 	await expect(card.getByRole('status')).toHaveText('Resolved');
 }
 
