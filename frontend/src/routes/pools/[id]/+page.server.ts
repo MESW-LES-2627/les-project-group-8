@@ -7,6 +7,7 @@ import {
 	cancelJoinRequest,
 	closePicking,
 	createBet,
+	deleteBet,
 	getLeaderboard,
 	getPool,
 	leavePool,
@@ -266,6 +267,34 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	deleteBet: async (event) => {
+		const session = requirePoolSession(event);
+		const { request, locals, cookies, url } = event;
+		const betId = readField(await request.formData(), 'bet_id').trim();
+		const fields = { action: 'deleteBet' as const, betId };
+		if (!betId) {
+			return fail(400, { ...fields, error: 'Reload the page and try again.' });
+		}
+
+		try {
+			await deleteBet(betId, session.access_token);
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await endSession(locals, cookies);
+				redirect(303, loginPath(new URL(poolPath(event), url)));
+			}
+			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+				redirect(303, '/no-user');
+			}
+			const status = err instanceof ApiError && [403, 404, 409].includes(err.status) ? err.status : 502;
+			return fail(status, {
+				...fields,
+				error: err instanceof Error ? err.message : 'Could not delete the bet.'
+			});
+		}
+		return { ...fields, deleted: true };
+	},
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {

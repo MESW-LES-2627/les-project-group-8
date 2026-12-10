@@ -147,6 +147,8 @@ export interface Bet {
 	answer_type: AnswerType;
 	presentation: BetPresentation;
 	resolution: Resolution | null;
+	/** Included for the Pool's Creator on the Pool page, even while Picks are hidden. */
+	pick_count?: number;
 	options: Outcome[];
 	created_at: string;
 }

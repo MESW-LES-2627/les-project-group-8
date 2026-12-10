@@ -1,11 +1,12 @@
 import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
+import { ApiError, deleteBet, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
 import { actions, load } from './+page.server.ts';
 
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
+	deleteBet: vi.fn(),
 	getLeaderboard: vi.fn(),
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
@@ -121,9 +122,10 @@ describe('Pool page load', () => {
 	});
 });
 
-function updatePoolEvent(
+function poolActionEvent(
 	entries: Record<string, string>,
-	currentSession: { access_token: string } | null = session
+	currentSession: { access_token: string } | null = session,
+	action = 'updatePool'
 ) {
 	const formData = new FormData();
 	for (const [key, value] of Object.entries(entries)) {
@@ -141,7 +143,7 @@ function updatePoolEvent(
 			request: { formData: readFormData } as unknown as Request,
 			locals,
 			cookies,
-			url: new URL('https://bets.example/pools/pool-1?/updatePool')
+			url: new URL(`https://bets.example/pools/pool-1?/${action}`)
 		} as unknown as Parameters<typeof actions.updatePool>[0],
 		readFormData
 	};
@@ -153,7 +155,7 @@ describe('Pool page updatePool action', () => {
 	});
 
 	it('redirects unauthenticated visitors to login before reading or validating fields', async () => {
-		const { event, readFormData } = updatePoolEvent(
+		const { event, readFormData } = poolActionEvent(
 			{
 				name: '',
 				description: 'x'.repeat(501),
@@ -178,7 +180,7 @@ describe('Pool page updatePool action', () => {
 
 	it('sends trimmed name, description, listed and normalized deadline for an open pool', async () => {
 		vi.mocked(updatePool).mockResolvedValueOnce(fullPool);
-		const { event } = updatePoolEvent({
+		const { event } = poolActionEvent({
 			name: '  Updated Derby  ',
 			description: '  New rules.  ',
 			listed: 'on',
@@ -200,7 +202,7 @@ describe('Pool page updatePool action', () => {
 
 	it('sends name, description and listed without deadline when deadline is omitted (closed pool)', async () => {
 		vi.mocked(updatePool).mockResolvedValueOnce({ ...fullPool, status: 'CLOSED', listed: false });
-		const { event } = updatePoolEvent({
+		const { event } = poolActionEvent({
 			name: 'Updated Derby',
 			description: ''
 		});
@@ -218,7 +220,7 @@ describe('Pool page updatePool action', () => {
 	});
 
 	it('rejects invalid name and description with create form errors without calling the API', async () => {
-		const { event } = updatePoolEvent({
+		const { event } = poolActionEvent({
 			name: '   ',
 			description: 'x'.repeat(501),
 			listed: 'on',
@@ -248,7 +250,7 @@ describe('Pool page updatePool action', () => {
 
 	it('preserves submitted values when the API refuses the edit (403 / 409)', async () => {
 		vi.mocked(updatePool).mockRejectedValueOnce(new ApiError("Only the pool's creator can edit the pool.", 403));
-		const { event } = updatePoolEvent({
+		const { event } = poolActionEvent({
 			name: 'Hijacked',
 			description: 'Nope'
 		});
@@ -265,6 +267,33 @@ describe('Pool page updatePool action', () => {
 					listed: false
 				}
 			});
+		}
+	});
+});
+
+describe('Pool page deleteBet action', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('deletes the specified Bet with the session token', async () => {
+		const { event } = poolActionEvent({ bet_id: ' bet-1 ' }, session, 'deleteBet');
+		await expect(actions.deleteBet(event)).resolves.toEqual({
+			action: 'deleteBet',
+			betId: 'bet-1',
+			deleted: true
+		});
+		expect(deleteBet).toHaveBeenCalledExactlyOnceWith('bet-1', session.access_token);
+	});
+
+	it.each([403, 404, 409])('returns API status %s and scopes the message to the Bet', async (status) => {
+		vi.mocked(deleteBet).mockRejectedValueOnce(new ApiError('Cannot delete this bet.', status));
+		const { event } = poolActionEvent({ bet_id: 'bet-1' }, session, 'deleteBet');
+		const result = await actions.deleteBet(event);
+		expect(isActionFailure(result)).toBe(true);
+		if (isActionFailure(result)) {
+			expect(result.status).toBe(status);
+			expect(result.data).toEqual({ action: 'deleteBet', betId: 'bet-1', error: 'Cannot delete this bet.' });
 		}
 	});
 });

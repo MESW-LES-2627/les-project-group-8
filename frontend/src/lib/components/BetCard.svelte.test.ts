@@ -33,6 +33,47 @@ describe('BetCard', () => {
 		invalidateAll.mockClear();
 	});
 
+	describe('deleting a Bet', () => {
+		it.each([
+			['OPEN', 0, 'picks'],
+			['OPEN', 1, 'pick'],
+			['CLOSED', 2, 'picks']
+		] as const)('shows the count to the Creator for a %s Bet with %s Picks', async (poolStatus, pick_count, noun) => {
+			const screen = await render(BetCard, { ...base, bet: { ...bet, pick_count }, poolStatus, creator: true });
+			await screen.getByRole('button', { name: 'Delete bet' }).click();
+			const confirm = screen.getByRole('form', { name: 'Confirm bet deletion' });
+			await expect.element(confirm.getByText(`This will delete the bet and ${pick_count} ${noun}.`)).toBeVisible();
+			await confirm.getByRole('button', { name: 'Cancel' }).click();
+			await expect.element(confirm).not.toBeInTheDocument();
+			await expect.element(screen.getByRole('button', { name: 'Delete bet' })).toBeVisible();
+			await expect.element(screen.getByRole('heading', { name: bet.statement })).toBeVisible();
+		});
+
+		it('hides deletion from other Users and for resolved Bets', async () => {
+			const countedBet = { ...bet, pick_count: 2 };
+			const nonCreator = await render(BetCard, { ...base, bet: countedBet });
+			await expect.element(nonCreator.getByRole('button', { name: 'Delete bet' })).not.toBeInTheDocument();
+			const resolved = await render(BetCard, {
+				...base,
+				creator: true,
+				poolStatus: 'CLOSED',
+				bet: { ...countedBet, resolution: { type: 'choice', winning_outcome_id: 'o1' } }
+			});
+			await expect.element(resolved.getByRole('button', { name: 'Delete bet' })).not.toBeInTheDocument();
+		});
+
+		it('blocks duplicate confirmation while submitting and refreshes after a conflict', async () => {
+			const screen = await render(BetCard, { ...base, bet: { ...bet, pick_count: 2 }, creator: true });
+			await screen.getByRole('button', { name: 'Delete bet' }).click();
+			await screen.getByRole('button', { name: 'Confirm deletion' }).click();
+			await expect.element(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+			await expect.element(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+			await finishSubmit('failure');
+			await expect.element(screen.getByRole('button', { name: 'Confirm deletion' })).toBeEnabled();
+			expect(invalidateAll).toHaveBeenCalledOnce();
+		});
+	});
+
 	describe('while picks are open', () => {
 		it('asks a non-Member to join instead of offering the pick form (35.5)', async () => {
 			const screen = await render(BetCard, { ...base, member: false });

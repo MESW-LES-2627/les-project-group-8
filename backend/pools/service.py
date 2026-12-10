@@ -1,6 +1,7 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
 from datetime import datetime
+from uuid import UUID
 
 from shared.clock import Clock
 from shared.errors import AuthenticationError, ConflictError, NotFoundError
@@ -62,6 +63,19 @@ class PoolService:
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
+
+    def delete_bet(self, bet_id: str, creator: User) -> None:
+        if not is_uuid(bet_id):
+            raise NotFoundError("Bet not found.")
+        bet_id = str(UUID(bet_id))
+        pool = self._repository.get_pool_for_bet(bet_id)
+        if pool is None:
+            raise NotFoundError("Bet not found.")
+        pool.require_bet_deletion(bet_id, by=creator)
+        if not self._repository.delete_unresolved_bet(pool.id, bet_id):
+            if self._repository.get_pool_for_bet(bet_id) is None:
+                raise NotFoundError("Bet not found.")
+            raise ConflictError("This bet is already resolved.")
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
         """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""

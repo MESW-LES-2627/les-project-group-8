@@ -73,6 +73,12 @@ def create_pools_blueprint(
         bet = service.create_bet(pool_id, request.get_json(silent=True), creator=current_user)
         return jsonify(bet_to_json(bet)), 201
 
+    @blueprint.delete("/bets/<bet_id>")
+    @login_required
+    def delete_bet(bet_id, current_user: User):
+        service.delete_bet(bet_id, creator=current_user)
+        return "", 204
+
     @blueprint.post("/pools/<pool_id>/requests")
     @login_required
     def request_join(pool_id, current_user: User):

@@ -17,7 +17,7 @@ def pool_to_json(pool: Pool, now: datetime, viewer_id: str | None = None) -> dic
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
-        "bets": [bet_to_json(bet) for bet in pool.bets],
+        "bets": [bet_to_json(bet, include_pick_count=viewer_id == pool.creator.id) for bet in pool.bets],
         "created_at": _utc_iso(pool.created_at),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
@@ -71,7 +71,7 @@ def join_request_to_json(membership: Membership) -> dict:
     return {"user": _user_to_json(membership.user), "created_at": _utc_iso(membership.created_at)}
 
 
-def bet_to_json(bet: Bet) -> dict:
+def bet_to_json(bet: Bet, *, include_pick_count: bool = False) -> dict:
     return {
         "id": bet.id,
         "pool_id": bet.pool_id,
@@ -84,6 +84,7 @@ def bet_to_json(bet: Bet) -> dict:
         ),
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
         "created_at": _utc_iso(bet.created_at),
+        **({"pick_count": bet.pick_count} if include_pick_count else {}),
     }
 
 

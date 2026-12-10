@@ -128,6 +128,7 @@ class Bet:
     presentation: BetPresentation = BetPresentation.RADIO
     answer_strategy: AnswerStrategy = CHOICE_ANSWER
     resolution: Resolution | None = None
+    pick_count: int = 0
 
     @property
     def answer_type(self) -> AnswerType:
@@ -194,6 +195,15 @@ class Pool:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return parse_new_bet(payload)
+
+    def require_bet_deletion(self, bet_id: str, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can delete its bets.")
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        if bet.resolution is not None:
+            raise ConflictError("This bet is already resolved.")
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
