@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { tick } from 'svelte';
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
+	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
@@ -16,10 +16,8 @@
 		loggedIn,
 		user,
 		member = true,
-		creator = false,
 		loginHref,
-		form = null,
-		deleteError
+		form = null
 	}: {
 		bet: Bet;
 		poolStatus: PoolStatus;
@@ -28,9 +26,7 @@
 		user: UserSummary | null;
 		/** Only Members make Picks (US35); the Pool page offers Request to join. */
 		member?: boolean;
-		creator?: boolean;
 		loginHref: string;
-		deleteError?: string;
 		form?: {
 			error?: string;
 			saved?: boolean;
@@ -39,16 +35,6 @@
 		} | null;
 	} = $props();
 	let submitting = $state(false);
-	let confirmingDelete = $state(false);
-	let deleting = $state(false);
-	let deleteButton = $state<HTMLButtonElement>();
-	let cancelDeleteButton = $state<HTMLButtonElement>();
-
-	async function toggleDeleteConfirmation(open: boolean) {
-		confirmingDelete = open;
-		await tick();
-		(open ? cancelDeleteButton : deleteButton)?.focus();
-	}
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
 	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
@@ -204,44 +190,5 @@
 	<BetPicks {bet} />
 	<ResolveControl {bet} />
 	<CorrectPickers {bet} />
-	{#if deleteError}
-		<p role="alert" class="mt-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[var(--danger)]">
-			{deleteError}
-		</p>
-	{/if}
-	{#if creator && status !== 'RESOLVED' && bet.pick_count !== undefined}
-		{#if confirmingDelete}
-			<form
-				method="POST"
-				action="?/deleteBet"
-				aria-label="Confirm bet deletion"
-				class="mt-4 space-y-3 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-4"
-				use:enhance={() => {
-					deleting = true;
-					return async ({ update, result }) => {
-						await update();
-						if (result.type === 'failure') await invalidateAll();
-						deleting = false;
-					};
-				}}
-			>
-				<input type="hidden" name="bet_id" value={bet.id} />
-				<p class="text-sm text-[var(--text)]">
-					This will delete the bet and {bet.pick_count} {bet.pick_count === 1 ? 'pick' : 'picks'}.
-				</p>
-				<div class="flex flex-wrap gap-3">
-					<button type="submit" disabled={deleting} class="rounded-lg border border-[var(--danger-border)] px-3 py-2 text-sm font-semibold text-[var(--danger)] hover:underline disabled:opacity-50">
-						{deleting ? 'Deleting…' : 'Confirm deletion'}
-					</button>
-					<button type="button" bind:this={cancelDeleteButton} disabled={deleting} onclick={() => toggleDeleteConfirmation(false)} class="px-3 py-2 text-sm font-semibold text-[var(--text)] hover:underline disabled:opacity-50">
-						Cancel
-					</button>
-				</div>
-			</form>
-		{:else}
-			<button type="button" bind:this={deleteButton} onclick={() => toggleDeleteConfirmation(true)} class="mt-4 text-sm font-semibold text-[var(--danger)] hover:underline">
-				Delete bet
-			</button>
-		{/if}
-	{/if}
+	<DeleteBetControl {bet} />
 </article>

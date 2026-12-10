@@ -128,7 +128,6 @@ class Bet:
     presentation: BetPresentation = BetPresentation.RADIO
     answer_strategy: AnswerStrategy = CHOICE_ANSWER
     resolution: Resolution | None = None
-    pick_count: int = 0
 
     @property
     def answer_type(self) -> AnswerType:
@@ -202,8 +201,7 @@ class Pool:
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
-        if bet.resolution is not None:
-            raise ConflictError("This bet is already resolved.")
+        bet.state.require_deletion()
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).

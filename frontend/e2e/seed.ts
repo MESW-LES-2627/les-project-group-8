@@ -74,6 +74,16 @@ export async function seedBet(
 
 export type SeededBet = Awaited<ReturnType<typeof seedBet>>;
 
+/** Check the cascade in the local database, including Picks hidden in the UI. */
+export async function betRowCounts(betId: string): Promise<{ bets: number; outcomes: number; picks: number }> {
+	const [bets, outcomes, picks] = await Promise.all([
+		write(db.from('bets').select('id').eq('id', betId).limit(1)),
+		write(db.from('outcomes').select('id').eq('bet_id', betId)),
+		write(db.from('picks').select('id').eq('bet_id', betId))
+	]);
+	return { bets: bets.length, outcomes: outcomes.length, picks: picks.length };
+}
+
 /** Makes the User a Member of the Pool (US35), if they are not one already. */
 export async function seedMember(poolId: string, userId: string): Promise<void> {
 	await write(

@@ -23,7 +23,7 @@ from .models import (
 
 _BET_COLUMNS = (
     "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
-    " outcomes!outcomes_bet_id_fkey(id, label, position), picks!picks_bet_id_fkey(count)"
+    " outcomes!outcomes_bet_id_fkey(id, label, position)"
 )
 
 _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
@@ -79,6 +79,18 @@ class SupabasePoolRepository:
     def get_pool(self, pool_id: str) -> Pool | None:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
         return _to_pool(rows[0]) if rows else None
+
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        """Return aggregate Pick counts for the Creator's Pool."""
+        rows = (
+            self._db.table("pools")
+            .select("bets(id, picks!picks_bet_id_fkey(count))")
+            .eq("id", pool_id)
+            .eq("creator_id", creator_id)
+            .execute()
+            .data
+        )
+        return {str(bet["id"]): bet["picks"][0]["count"] for bet in rows[0]["bets"]} if rows else {}
 
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
         """Return the owning Pool with only the requested Bet loaded."""
@@ -323,7 +335,6 @@ def _to_bet(row: dict) -> Bet:
         presentation=BetPresentation(row["presentation"]),
         answer_strategy=answer_strategy_for(answer_type),
         resolution=_to_resolution(row, answer_type),
-        pick_count=row["picks"][0]["count"],
     )
 
 

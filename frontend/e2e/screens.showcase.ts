@@ -119,6 +119,7 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/', 'pools.png');
 	await screen(page, open, 'pool-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
+	// Skipped against the base app, which cannot delete Bets yet.
 	const winnerCard = betCard(page, WINNER.statement);
 	const deleteBet = winnerCard.getByRole('button', { name: 'Delete bet' });
 	if (await deleteBet.count()) {

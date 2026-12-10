@@ -1,14 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createClient } from '@supabase/supabase-js';
-import { logIn, PASSWORD, waitForHydration } from './account.ts';
+import { logIn, waitForHydration } from './account.ts';
 import { betCard } from './pool.ts';
-import { resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
+import { betRowCounts, resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
 
-// Playwright only accepts a local Supabase URL. The secret client checks the cascade in the test database.
-declare const process: { env: Record<string, string | undefined> };
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_KEY!, {
-	auth: { persistSession: false }
-});
+// US51: Delete a Bet.
 const statement = 'Who wins?';
 const confirmLabel = 'Confirm bet deletion';
 
@@ -29,15 +24,17 @@ async function openAs(page: Page, path: string, email: string) {
 	await waitForHydration(page);
 }
 
-async function deleteViaApi(page: Page, betId: string, email: string) {
-	const auth = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-		auth: { persistSession: false }
-	});
-	const { data, error } = await auth.auth.signInWithPassword({ email, password: PASSWORD });
-	if (error) throw error;
-	return page.request.delete(`http://127.0.0.1:5002/api/bets/${betId}`, {
-		headers: { Authorization: `Bearer ${data.session!.access_token}` }
-	});
+async function postDeleteAction(page: Page, betId: string) {
+	return page.evaluate(async (id) => {
+		const body = new FormData();
+		body.set('bet_id', id);
+		const response = await fetch('?/deleteBet', {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		return (await response.json()) as { type: string; status?: number; data?: string };
+	}, betId);
 }
 
 for (const closed of [false, true]) {
@@ -60,11 +57,7 @@ for (const closed of [false, true]) {
 		await expect(page.getByRole('status').filter({ hasText: 'Bet deleted.' })).toBeVisible();
 		await expect(card).toHaveCount(0);
 
-		for (const table of ['bets', 'outcomes', 'picks']) {
-			const rows = await db.from(table).select('id').eq(table === 'bets' ? 'id' : 'bet_id', bet.id);
-			expect(rows.error).toBeNull();
-			expect(rows.data).toEqual([]);
-		}
+		expect(await betRowCounts(bet.id)).toEqual({ bets: 0, outcomes: 0, picks: 0 });
 	});
 }
 
@@ -88,9 +81,9 @@ test('51.4 a resolved Bet has no Delete button and the API returns 409', async (
 	const card = betCard(page, statement);
 	await expect(card).toBeVisible();
 	await expect(card.getByRole('button', { name: 'Delete bet' })).toHaveCount(0);
-	const response = await deleteViaApi(page, bet.id, creator.email);
-	expect(response.status()).toBe(409);
-	expect(await response.json()).toEqual({ error: 'This bet is already resolved.' });
+	const result = await postDeleteAction(page, bet.id);
+	expect(result).toMatchObject({ type: 'failure', status: 409 });
+	expect(result.data).toContain('This bet is already resolved.');
 });
 
 test('51.5 the API returns 403 when a non-Creator tries to delete a Bet', async ({ page }) => {
@@ -99,7 +92,7 @@ test('51.5 the API returns 403 when a non-Creator tries to delete a Bet', async 
 	const card = betCard(page, statement);
 	await expect(card).toBeVisible();
 	await expect(card.getByRole('button', { name: 'Delete bet' })).toHaveCount(0);
-	const response = await deleteViaApi(page, bet.id, member.email);
-	expect(response.status()).toBe(403);
-	expect(await response.json()).toEqual({ error: "Only the pool's creator can delete its bets." });
+	const result = await postDeleteAction(page, bet.id);
+	expect(result).toMatchObject({ type: 'failure', status: 403 });
+	expect(result.data).toContain("Only the pool's creator can delete its bets.");
 });
