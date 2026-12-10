@@ -669,3 +669,14 @@ test('US49 Edit a Pool', async ({ record, browser }) => {
 	await expect(page.getByRole('region', { name: 'Join requests' }).getByText('No pending requests.')).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Current members' }).getByRole('listitem')).toHaveCount(3);
 });
+
+test('US55 Warn about a Pool with no Bets', async ({ record }) => {
+	const page = await record();
+	await signUp(page, people().ana);
+	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
+	await open(page, path);
+	const warning = page.getByText('This pool has no bets yet. Add a bet before sharing it.');
+	await expect(warning).toBeVisible();
+	await addBet(page, WINNER);
+	await expect(warning).toHaveCount(0);
+});
