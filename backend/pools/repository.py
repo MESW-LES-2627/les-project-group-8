@@ -6,6 +6,7 @@ from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
 from .models import (
     Bet,
+    BetChanges,
     BetPresentation,
     ChoiceResolution,
     Membership,
@@ -20,10 +21,12 @@ from .models import (
     UserSummary,
     oldest_first,
 )
+from .states import BetClosed, BetHasPicks
 
 _BET_COLUMNS = (
     "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
-    " outcomes!outcomes_bet_id_fkey(id, label, position)"
+    " outcomes!outcomes_bet_id_fkey(id, label, position),"
+    " picks(count)"
 )
 
 _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
@@ -79,6 +82,13 @@ class SupabasePoolRepository:
     def get_pool(self, pool_id: str) -> Pool | None:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
         return _to_pool(rows[0]) if rows else None
+
+    def get_pool_for_bet(self, bet_id: str) -> Pool | None:
+        """The Pool that owns `bet_id`, or None if no Bet has that id."""
+        rows = self._db.table("bets").select("pool_id").eq("id", bet_id).execute().data
+        if not rows:
+            return None
+        return self.get_pool(str(rows[0]["pool_id"]))
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
         """The Pools with these ids, in one read and in no set order; unknown ids are left out."""
@@ -234,6 +244,67 @@ class SupabasePoolRepository:
         )
         return _to_bet(row)
 
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet:
+        """Save `changes` to an open Bet, guarding against close or Pick races (US50)."""
+        open_pool = (
+            self._db.table("pools")
+            .select("id")
+            .eq("id", pool_id)
+            .gt("deadline", now.isoformat())
+            .execute()
+            .data
+        )
+        if not open_pool:
+            raise BetClosed()
+        if changes.changes_structure:
+            existing_picks = (
+                self._db.table("picks")
+                .select("id")
+                .eq("bet_id", bet_id)
+                .limit(1)
+                .execute()
+                .data
+            )
+            if existing_picks:
+                raise BetHasPicks()
+        values: dict[str, object] = {}
+        if changes.statement is not None:
+            values["statement"] = changes.statement
+        if changes.answer_type is not None:
+            values["answer_type"] = changes.answer_type.value
+        if changes.presentation is not None:
+            values["presentation"] = changes.presentation.value
+        if values:
+            updated = (
+                self._db.table("bets")
+                .update(values)
+                .eq("pool_id", pool_id)
+                .eq("id", bet_id)
+                .eq("resolved", False)
+                .execute()
+                .data
+            )
+            if not updated:
+                raise BetClosed()
+        if changes.options is not None:
+            self._db.table("outcomes").delete().eq("bet_id", bet_id).execute()
+            if changes.options:
+                self._db.table("outcomes").insert(
+                    [
+                        {"bet_id": bet_id, "label": label, "position": position}
+                        for position, label in enumerate(changes.options)
+                    ]
+                ).execute()
+        row = (
+            self._db.table("bets")
+            .select(_BET_COLUMNS)
+            .eq("id", bet_id)
+            .single()
+            .execute()
+            .data
+        )
+        return _to_bet(row)
+
 
 def _to_pool(row: dict) -> Pool:
     bets = sorted(
@@ -290,6 +361,8 @@ def _to_user(row: dict) -> UserSummary:
 def _to_bet(row: dict) -> Bet:
     options = sorted(row.get("outcomes") or [], key=lambda outcome: outcome["position"])
     answer_type = AnswerType(row["answer_type"])
+    # `picks(count)` comes back as [{"count": n}].
+    counts = row.get("picks") or [{"count": 0}]
     return Bet(
         id=str(row["id"]),
         pool_id=str(row["pool_id"]),
@@ -299,6 +372,7 @@ def _to_bet(row: dict) -> Bet:
         presentation=BetPresentation(row["presentation"]),
         answer_strategy=answer_strategy_for(answer_type),
         resolution=_to_resolution(row, answer_type),
+        pick_count=counts[0]["count"],
     )
 
 

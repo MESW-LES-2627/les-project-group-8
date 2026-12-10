@@ -24,6 +24,7 @@ from .states import (
     OPEN_POOL,
     RESOLVED_BET,
     UNRESOLVED_BET,
+    BetHasPicks,
     BetState,
     PoolState,
     PoolStatus,
@@ -118,6 +119,21 @@ class NewBet:
     answer_type: AnswerType = AnswerType.CHOICE
 
 
+@dataclass(frozen=True)
+class BetChanges:
+    """What the Creator changes in a Bet, for the repository to save; None keeps the current value (US50)."""
+
+    statement: str | None = None
+    answer_type: AnswerType | None = None
+    options: tuple[str, ...] | None = None
+    presentation: BetPresentation | None = None
+
+    @property
+    def changes_structure(self) -> bool:
+        """Whether this change alters the Bet's Outcomes or answer type, which is refused once it has Picks."""
+        return self.answer_type is not None or self.options is not None
+
+
 @dataclass
 class Bet:
     id: str
@@ -128,6 +144,7 @@ class Bet:
     presentation: BetPresentation = BetPresentation.RADIO
     answer_strategy: AnswerStrategy = CHOICE_ANSWER
     resolution: Resolution | None = None
+    pick_count: int = 0
 
     @property
     def answer_type(self) -> AnswerType:
@@ -194,6 +211,55 @@ class Pool:
             raise ForbiddenError("Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return parse_new_bet(payload)
+
+    def bet_changes_from(self, bet_id: str, payload, by: User, now: datetime) -> BetChanges:
+        """Return what `by` changes in one of this Pool's Bets from `payload` (US50).
+
+        The checks run in this order so status codes stay predictable: 404, 403,
+        400 for the body shape, 409 for a closed Bet or a Bet with Picks, then
+        400 for field values.
+        """
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can edit bets.")
+        payload = require_json_object(payload)
+        accept_only(payload, "statement", "answer_type", "options", "presentation")
+        if not payload:
+            raise ValidationError("Send at least one field to change.")
+        self.state(now).require_bet_edit()
+        bet.state.require_edit()
+        if bet.pick_count > 0 and ("answer_type" in payload or "options" in payload):
+            raise BetHasPicks()
+        statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH) if "statement" in payload else None
+        answer_type = _answer_type_value(payload["answer_type"]) if "answer_type" in payload else None
+        target_type = answer_type if answer_type is not None else bet.answer_type
+        if target_type == AnswerType.TEXT:
+            for field in ("options", "presentation"):
+                if field in payload:
+                    raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+            if bet.answer_type != AnswerType.TEXT:
+                return BetChanges(
+                    statement=statement,
+                    answer_type=AnswerType.TEXT,
+                    options=(),
+                    presentation=BetPresentation.RADIO,
+                )
+            return BetChanges(statement=statement, answer_type=answer_type)
+        if "options" in payload:
+            options: tuple[str, ...] | None = _options(payload["options"])
+        elif bet.answer_type == AnswerType.TEXT:
+            options = _options(None)
+        else:
+            options = None
+        if "presentation" in payload:
+            presentation: BetPresentation | None = _presentation_value(payload["presentation"])
+        elif bet.answer_type == AnswerType.TEXT:
+            presentation = BetPresentation.RADIO
+        else:
+            presentation = None
+        return BetChanges(statement=statement, answer_type=answer_type, options=options, presentation=presentation)
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
@@ -440,6 +506,10 @@ def _options(raw) -> tuple[str, ...]:
 def _answer_type(raw) -> AnswerType:
     if raw is None:
         return AnswerType.CHOICE
+    return _answer_type_value(raw)
+
+
+def _answer_type_value(raw) -> AnswerType:
     if not isinstance(raw, str) or raw.lower() not in {item.value for item in AnswerType}:
         raise ValidationError("Field 'answer_type' must be 'choice' or 'text'.")
     return AnswerType(raw.lower())
@@ -448,6 +518,10 @@ def _answer_type(raw) -> AnswerType:
 def _presentation(raw) -> BetPresentation:
     if raw is None:
         return BetPresentation.RADIO
+    return _presentation_value(raw)
+
+
+def _presentation_value(raw) -> BetPresentation:
     if not isinstance(raw, str) or raw.lower() not in {item.value for item in BetPresentation}:
         raise ValidationError("Field 'presentation' must be 'radio' or 'dropdown'.")
     return BetPresentation(raw.lower())

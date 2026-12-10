@@ -63,6 +63,15 @@ class PoolService:
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
 
+    def update_bet(self, bet_id, payload, editor: User) -> Bet:
+        """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
+        pool = self._repository.get_pool_for_bet(str(bet_id)) if is_uuid(bet_id) else None
+        if pool is None:
+            raise NotFoundError("Bet not found.")
+        now = self._clock()
+        changes = pool.bet_changes_from(str(bet_id), payload, by=editor, now=now)
+        return self._repository.update_bet(pool.id, str(bet_id), changes, now)
+
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
         """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
         pool, now = self.get_pool(pool_id), self._clock()
