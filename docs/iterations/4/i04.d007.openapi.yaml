@@ -133,7 +133,7 @@ paths:
         - name: status
           in: query
           required: false
-          description: Closed means past the deadline (a CLOSED Pool).
+          description: Closed means past the deadline, including Resolved Pools (CLOSED and RESOLVED, US54).
           schema:
             type: string
             enum:
@@ -1335,11 +1335,15 @@ components:
         status:
           type: string
           description: >
-            OPEN strictly before the shared deadline, otherwise CLOSED. Closing
-            early moves the deadline to that moment (ADR 0009).
+            OPEN strictly before the shared deadline; RESOLVED once past the
+            deadline when the Pool has at least one Bet and every Bet has a
+            Resolution; otherwise CLOSED. A Closed Pool with no Bets stays
+            CLOSED. Closing early moves the deadline to that moment
+            (ADR 0009, US54).
           enum:
             - OPEN
             - CLOSED
+            - RESOLVED
           example: "OPEN"
         creator:
           $ref: '#/components/schemas/UserSummary'
@@ -1365,6 +1369,13 @@ components:
           description: The Pool's Members, its Creator first, then by name (US38).
           items:
             $ref: '#/components/schemas/UserSummary'
+        awaiting_resolution_count:
+          type: integer
+          minimum: 0
+          description: >
+            How many Bets are closed and unresolved; returned only when the
+            viewer is the Pool's Creator, omitted for everyone else (US54).
+          example: 2
 
     PoolSummary:
       type: object
@@ -1395,6 +1406,7 @@ components:
           enum:
             - OPEN
             - CLOSED
+            - RESOLVED
         creator:
           $ref: '#/components/schemas/UserSummary'
         listed:
@@ -1405,6 +1417,13 @@ components:
           type: integer
           minimum: 0
           example: 3
+        awaiting_resolution_count:
+          type: integer
+          minimum: 0
+          description: >
+            How many Bets are closed and unresolved; returned only when the
+            viewer is the Pool's Creator, omitted for everyone else (US54).
+          example: 2
 
     PoolPreview:
       type: object
@@ -1441,6 +1460,7 @@ components:
           enum:
             - OPEN
             - CLOSED
+            - RESOLVED
         creator:
           $ref: '#/components/schemas/UserSummary'
         listed:
