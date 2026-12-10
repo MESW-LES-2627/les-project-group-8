@@ -8,6 +8,7 @@
 
 	let { data, form }: PageProps = $props();
 	let savingSetting = $state(false);
+	let confirmBeforeResolution = $derived(data.user?.confirm_before_resolution ?? true);
 	const renameForm = $derived(form?.action === 'rename' ? form : null);
 	const settingForm = $derived(form?.action === 'confirmBeforeResolution' ? form : null);
 </script>
@@ -53,9 +54,12 @@
 		class="mt-6 border-t border-[var(--border)] pt-6"
 		use:enhance={() => {
 			savingSetting = true;
-			return async ({ update }) => {
+			return async ({ result, update }) => {
 				try {
 					await update({ reset: false });
+					if (result.type !== 'success') {
+						confirmBeforeResolution = data.user?.confirm_before_resolution ?? true;
+					}
 				} finally {
 					savingSetting = false;
 				}
@@ -75,7 +79,7 @@
 				id="confirm-before-resolution"
 				name="confirm_before_resolution"
 				type="checkbox"
-				checked={settingForm?.values?.confirm_before_resolution ?? data.user?.confirm_before_resolution ?? true}
+				bind:checked={confirmBeforeResolution}
 				disabled={savingSetting}
 				onchange={(event) => event.currentTarget.form?.requestSubmit()}
 				aria-describedby="confirm-before-resolution-hint"

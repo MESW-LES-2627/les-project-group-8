@@ -112,8 +112,7 @@ describe('Account page confirmBeforeResolution action', () => {
 		);
 		expect(result).toEqual({
 			action: 'confirmBeforeResolution',
-			saved: true,
-			values: { confirm_before_resolution: expected }
+			saved: true
 		});
 	});
 
@@ -134,17 +133,28 @@ describe('Account page confirmBeforeResolution action', () => {
 		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
 	});
 
-	it('returns an action failure when the API fails', async () => {
-		vi.mocked(updateCurrentUser).mockRejectedValueOnce(new ApiError('Server error', 502));
-		const { event } = accountEvent({});
-		const result = await actions.confirmBeforeResolution(event);
-		expect(isActionFailure(result)).toBe(true);
-		if (isActionFailure(result)) {
-			expect(result.status).toBe(502);
-			expect(result.data).toEqual({
+	it('returns an action failure without unsaved values when the API returns 400 or 502', async () => {
+		vi.mocked(updateCurrentUser).mockRejectedValueOnce(new ApiError('Invalid setting', 400));
+		const { event: badRequestEvent } = accountEvent({});
+		const badRequest = await actions.confirmBeforeResolution(badRequestEvent);
+		expect(isActionFailure(badRequest)).toBe(true);
+		if (isActionFailure(badRequest)) {
+			expect(badRequest.status).toBe(400);
+			expect(badRequest.data).toEqual({
 				action: 'confirmBeforeResolution',
-				error: 'Server error',
-				values: { confirm_before_resolution: false }
+				error: 'Invalid setting'
+			});
+		}
+
+		vi.mocked(updateCurrentUser).mockRejectedValueOnce(new ApiError('Server error', 502));
+		const { event: serverErrorEvent } = accountEvent({});
+		const serverError = await actions.confirmBeforeResolution(serverErrorEvent);
+		expect(isActionFailure(serverError)).toBe(true);
+		if (isActionFailure(serverError)) {
+			expect(serverError.status).toBe(502);
+			expect(serverError.data).toEqual({
+				action: 'confirmBeforeResolution',
+				error: 'Server error'
 			});
 		}
 	});

@@ -42,4 +42,20 @@ describe('Account page', () => {
 		await finishSubmit('success');
 		await expect.element(checkbox).toBeChecked();
 	});
+
+	it('reverts the checkbox to the persisted state when saving fails', async () => {
+		const screen = await renderAccount(true);
+		const checkbox = screen.getByRole('checkbox', { name: 'Ask before resolving a Bet' });
+		await expect.element(checkbox).toBeChecked();
+
+		await checkbox.click();
+		expect(submittedAction).toHaveBeenCalledExactlyOnceWith('?/confirmBeforeResolution');
+		await finishSubmit('failure');
+		await expect.element(checkbox).toBeChecked();
+
+		await checkbox.click();
+		expect(submittedAction).toHaveBeenCalledTimes(2);
+		await finishSubmit('success');
+		await expect.element(checkbox).not.toBeChecked();
+	});
 });

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { waitForHydration } from './account.ts';
 
@@ -69,13 +69,17 @@ export async function pick(page: Page, winner: string, goals: string): Promise<v
 	await pickOutcome(page, GOALS.statement, goals);
 }
 
+// Guarded so screenshots.yml's base capture (before US53) still passes.
+async function confirmResolutionIfShown(card: Locator): Promise<void> {
+	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
+	if (await yes.count()) await yes.click();
+}
+
 export async function resolve(page: Page, statement: string, winner: string): Promise<void> {
 	const card = betCard(page, statement);
 	await card.getByLabel('Winning outcome').selectOption({ label: winner });
 	await card.getByRole('button', { name: 'Resolve bet' }).click();
-	// Guarded so screenshots.yml's base capture (before US53) still passes.
-	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
-	if (await yes.count()) await yes.click();
+	await confirmResolutionIfShown(card);
 	await expect(card.getByText(`Resolved — winning outcome: ${winner}`)).toBeVisible();
 }
 
@@ -103,9 +107,7 @@ export async function resolveText(
 		await card.getByRole('combobox', { name: who }).selectOption(value);
 	}
 	await card.getByRole('button', { name: 'Confirm resolution' }).click();
-	// Guarded so screenshots.yml's base capture (before US53) still passes.
-	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
-	if (await yes.count()) await yes.click();
+	await confirmResolutionIfShown(card);
 	await expect(card.getByRole('status')).toHaveText('Resolved');
 }
 

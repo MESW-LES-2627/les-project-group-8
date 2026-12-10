@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { logIn, signUp, waitForHydration } from './account.ts';
-import { addBet, betCard, createPool, WINNER } from './pool.ts';
-import { seedBet, seedPool, seedTextBet, seedTextPick, seedUser } from './seed.ts';
+import { betCard } from './pool.ts';
+import { seedBet, seedPick, seedPool, seedTextBet, seedTextPick, seedUser } from './seed.ts';
 
 // US53: Confirm before Resolution.
 
@@ -177,15 +177,20 @@ test('53.6 the Account page starts with "Ask before resolving a Bet" on and save
 	await expect(checkbox).toBeChecked();
 });
 
-test('53.7 with the setting off, closing picking still asks for confirmation', async ({ page }) => {
-	await signUp(page);
-	await page.goto('/account');
-	await waitForHydration(page);
+test('53.7 with the setting off, closing picking and destructive member actions still ask for confirmation', async ({
+	page
+}) => {
+	const [creator, member] = await Promise.all([seedUser(), seedUser()]);
+	const poolId = await seedPool(creator.id, { deadlineInMs: 86_400_000 });
+	const bet = await seedBet(poolId, ['Brazil', 'Argentina'], 'Who wins the final?');
+	await seedPick(bet, member.id, 'Brazil');
+
+	await openAs(page, creator.email, '/account');
 	await page.getByLabel('Ask before resolving a Bet').uncheck();
 	await expect(page.getByRole('status')).toHaveText('Saved.');
 
-	await createPool(page, `Cup ${crypto.randomUUID().slice(0, 8)}`, 'Knockout round.');
-	await addBet(page, WINNER);
+	await page.goto(`/pools/${poolId}`);
+	await waitForHydration(page);
 
 	const manage = page.getByRole('region', { name: 'Manage pool' });
 	await manage.getByRole('button', { name: 'Close picking now' }).click();
@@ -199,4 +204,21 @@ test('53.7 with the setting off, closing picking still asks for confirmation', a
 	await closeConfirm.getByRole('button', { name: 'Cancel' }).click();
 	await expect(closeConfirm).toHaveCount(0);
 	await expect(page.getByText('Open', { exact: true })).toBeVisible();
+
+	await page.goto(`/pools/${poolId}/members`);
+	await waitForHydration(page);
+
+	await page.getByRole('button', { name: `Remove ${member.name}` }).click();
+	const removeConfirm = page.getByRole('form', { name: `Remove ${member.name}?` });
+	await expect(removeConfirm).toBeVisible();
+	await expect(removeConfirm.getByRole('button', { name: 'Confirm remove' })).toBeVisible();
+	await removeConfirm.getByRole('button', { name: 'Confirm remove' }).click();
+	await expect(page.getByRole('button', { name: `Remove ${member.name}` })).toHaveCount(0);
+
+	const former = page.getByRole('region', { name: 'Former Members with Picks' });
+	await former.getByRole('button', { name: `Delete ${member.name}'s picks` }).click();
+	await expect(former.getByText("Delete 1 pick? This can't be undone.")).toBeVisible();
+	await expect(former.getByRole('button', { name: 'Yes, delete' })).toBeVisible();
+	await former.getByRole('button', { name: 'Cancel' }).click();
+	await expect(former.getByRole('button', { name: `Delete ${member.name}'s picks` })).toBeVisible();
 });
