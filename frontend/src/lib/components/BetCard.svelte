@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import BetForm, { type BetFormState } from '#lib/components/BetForm.svelte';
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
-	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
+	import { choiceInputClass, inputClass, labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
 	import type { Bet, BetStatus, Pick, PoolStatus, UserSummary } from '#lib/types.ts';
 
@@ -15,8 +16,10 @@
 		loggedIn,
 		user,
 		member = true,
+		creator = false,
 		loginHref,
-		form = null
+		form = null,
+		editForm = null
 	}: {
 		bet: Bet;
 		poolStatus: PoolStatus;
@@ -25,6 +28,8 @@
 		user: UserSummary | null;
 		/** Only Members make Picks (US35); the Pool page offers Request to join. */
 		member?: boolean;
+		/** Only the Pool's Creator can edit an open Bet (US50). */
+		creator?: boolean;
 		loginHref: string;
 		form?: {
 			error?: string;
@@ -32,8 +37,10 @@
 			outcomeId?: string;
 			answerText?: string;
 		} | null;
+		editForm?: BetFormState | null;
 	} = $props();
 	let submitting = $state(false);
+	let editing = $state(false);
 	const status = $derived<BetStatus>(bet.resolution ? 'RESOLVED' : poolStatus);
 	const winningOutcomeId = $derived(getWinningOutcomeId(bet));
 	const selected = $derived(form?.outcomeId ?? pick?.outcome_id ?? '');
@@ -50,7 +57,33 @@
 </script>
 
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-	<h3 dir="auto" class="text-lg font-bold tracking-tight text-[var(--text)]">{bet.statement}</h3>
+	<div class="flex flex-wrap items-start justify-between gap-3">
+		<h3 dir="auto" class="text-lg font-bold tracking-tight text-[var(--text)]">{bet.statement}</h3>
+		{#if creator && status === 'OPEN'}
+			<button
+				type="button"
+				class={secondaryButtonClass}
+				aria-expanded={editing}
+				aria-controls={`edit-bet-${bet.id}`}
+				onclick={() => (editing = !editing)}
+			>
+				Edit
+			</button>
+		{/if}
+	</div>
+	{#if editForm?.saved && !editing}
+		<p role="status" class="mt-4 text-sm font-semibold text-[var(--accent)]">Changes saved.</p>
+	{/if}
+	{#if creator && status === 'OPEN' && editing}
+		<div id={`edit-bet-${bet.id}`} class="mt-4 border-t border-[var(--border)] pt-4">
+			<BetForm
+				{bet}
+				form={editForm}
+				onSaved={() => (editing = false)}
+				onCancel={() => (editing = false)}
+			/>
+		</div>
+	{/if}
 	{#if form?.error}
 		<p
 			role="alert"

@@ -15,11 +15,12 @@ import {
 	requestToJoin,
 	resolveBet,
 	savePick,
+	updateBet,
 	updatePool
 } from '#lib/server/api.ts';
 import { membershipAction, NO_USER } from '#lib/server/membership.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -83,6 +84,30 @@ function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetI
 		fields,
 		input: { answer_type: 'choice', statement: values.statement, options: values.options, presentation }
 	};
+}
+
+/** Validates a Bet edit when the Bet already has Picks: only statement and (for choice) presentation change (US50). */
+function validateLockedBetUpdate(
+	statement: string,
+	presentation: string | null
+): { fields: BetErrors; input?: UpdateBetInput } {
+	const fields: BetErrors = {};
+	if (!statement) {
+		fields.statement = 'Statement cannot be empty.';
+	} else if (statement.length > 500) {
+		fields.statement = 'Statement must be at most 500 characters.';
+	}
+	if (presentation !== null && presentation !== 'radio' && presentation !== 'dropdown') {
+		fields.presentation = 'Choose radio buttons or a dropdown.';
+	}
+	if (Object.keys(fields).length > 0) {
+		return { fields };
+	}
+	const input: UpdateBetInput = { statement };
+	if (presentation === 'radio' || presentation === 'dropdown') {
+		input.presentation = presentation;
+	}
+	return { fields, input };
 }
 
 /** A choice form sends `outcome_id`; a text form sends `answer_text`. */
@@ -372,6 +397,67 @@ export const actions = {
 		}
 
 		return { action: 'addBet' as const, added: true };
+	},
+
+	updateBet: async (event) => {
+		const session = requirePoolSession(event);
+		const { locals, cookies, url } = event;
+		const back = new URL(poolPath(event), url);
+
+		const form = await event.request.formData();
+		const betId = readField(form, 'bet_id').trim();
+		const hasPicks = readField(form, 'has_picks') === '1';
+		const statement = readField(form, 'statement').trim();
+		const rawPresentation = form.has('presentation') ? readField(form, 'presentation') : null;
+		const values: BetValues = {
+			statement,
+			answer_type: readField(form, 'answer_type') || 'choice',
+			options: form.getAll('options').map((value) => (typeof value === 'string' ? value.trim() : '')),
+			presentation: rawPresentation || 'radio'
+		};
+
+		if (!betId) {
+			return fail(400, {
+				action: 'updateBet' as const,
+				betId,
+				error: 'Reload the page and try again.',
+				values
+			});
+		}
+
+		const { fields, input } = hasPicks
+			? validateLockedBetUpdate(statement, rawPresentation)
+			: validateBet(values);
+		if (!input) {
+			return fail(400, {
+				action: 'updateBet' as const,
+				betId,
+				error: 'Please fix the errors below.',
+				fields,
+				values
+			});
+		}
+
+		try {
+			await updateBet(betId, input, session.access_token);
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await endSession(locals, cookies);
+				redirect(303, loginPath(back));
+			}
+			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
+				redirect(303, '/no-user');
+			}
+			const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
+			return fail(status, {
+				action: 'updateBet' as const,
+				betId,
+				error: err instanceof Error ? err.message : 'Could not update the bet.',
+				values
+			});
+		}
+
+		return { action: 'updateBet' as const, betId, saved: true };
 	},
 
 	pick: async ({

@@ -129,8 +129,10 @@
 						loggedIn={data.loggedIn}
 						user={data.user}
 						member={pool.membership === 'member'}
+						creator={data.user?.id === pool.creator.id}
 						{loginHref}
 						form={form?.action === 'pick' && form.betId === bet.id ? form : null}
+						editForm={form?.action === 'updateBet' && form.betId === bet.id ? form : null}
 					/>
 				{/each}
 			</section>
