@@ -706,10 +706,14 @@ test('US54 Bets awaiting Resolution and Resolved Pools', async ({ record }) => {
 	await page.waitForURL(path);
 	await waitForHydration(page);
 	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
-	await expect(page.getByRole('region', { name: 'Manage pool' }).getByRole('status')).toHaveText('2 bets await resolution');
+	await expect(
+		page.getByRole('region', { name: 'Manage pool' }).getByText('2 bets await resolution', { exact: true })
+	).toBeVisible();
 
 	await resolve(page, WINNER.statement, 'Home');
-	await expect(page.getByRole('region', { name: 'Manage pool' }).getByRole('status')).toHaveText('1 bet awaits resolution');
+	await expect(
+		page.getByRole('region', { name: 'Manage pool' }).getByText('1 bet awaits resolution', { exact: true })
+	).toBeVisible();
 	await resolve(page, GOALS.statement, '2–3');
 	await expect(page.getByText('Resolved', { exact: true })).toBeVisible();
 

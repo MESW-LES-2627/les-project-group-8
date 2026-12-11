@@ -42,7 +42,7 @@ test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool sh
 
 	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
 	await expect(betCard(page, GOALS.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
-	await expect(manage(page).getByRole('status')).toHaveText('2 bets await resolution');
+	await expect(manage(page).getByText('2 bets await resolution', { exact: true })).toBeVisible();
 
 	// A Member does not see the Creator's awaiting cue or Manage pool.
 	await open(member, path);
@@ -53,7 +53,7 @@ test('54.1 a closed, unresolved Bet shows Awaiting resolution and Manage pool sh
 	await resolve(page, WINNER.statement, 'Home');
 	await expect(betCard(page, WINNER.statement).getByText('Awaiting resolution')).toHaveCount(0);
 	await expect(betCard(page, GOALS.statement).getByText('Awaiting resolution', { exact: true })).toBeVisible();
-	await expect(manage(page).getByRole('status')).toHaveText('1 bet awaits resolution');
+	await expect(manage(page).getByText('1 bet awaits resolution', { exact: true })).toBeVisible();
 });
 
 test('54.2 home’s Pool card shows Needs resolution for the Creator only while any Bet is closed and unresolved', async ({

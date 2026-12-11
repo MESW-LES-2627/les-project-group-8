@@ -91,10 +91,10 @@ describe('ManagePool', () => {
 
 	it('shows how many Bets await resolution when above zero (54.1)', async () => {
 		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED', awaitingResolutionCount: 1 });
-		await expect.element(screen.getByRole('status')).toHaveTextContent('1 bet awaits resolution');
+		await expect.element(screen.getByText('1 bet awaits resolution', { exact: true })).toBeVisible();
 
 		await screen.rerender({ ...openPool, status: 'CLOSED', awaitingResolutionCount: 3 });
-		await expect.element(screen.getByRole('status')).toHaveTextContent('3 bets await resolution');
+		await expect.element(screen.getByText('3 bets await resolution', { exact: true })).toBeVisible();
 
 		await screen.rerender({ ...openPool, status: 'RESOLVED', awaitingResolutionCount: 0 });
 		await expect.element(screen.getByText(/await.*resolution/i)).not.toBeInTheDocument();
