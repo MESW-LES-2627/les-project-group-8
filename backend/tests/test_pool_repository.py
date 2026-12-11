@@ -3,8 +3,9 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from pools.models import MembershipStatus, PoolChanges, UserSummary
-from pools.repository import SupabasePoolRepository, _to_list_item, _to_membership
+from pools.answers import AnswerType
+from pools.models import BetChanges, BetPresentation, MembershipStatus, PoolChanges, UserSummary
+from pools.repository import SupabasePoolRepository, _to_bet, _to_list_item, _to_membership
 
 
 class _FakeQuery:
@@ -29,6 +30,23 @@ class _FakeQuery:
         self._calls.append(("update", self._table, dict(values)))
         return self
 
+    def insert(self, values):
+        self._calls.append(("insert", self._table, values))
+        return self
+
+    def delete(self):
+        self._calls.append(("delete", self._table))
+        return self
+
+    def limit(self, count: int):
+        self._calls.append(("limit", self._table, count))
+        return self
+
+    def single(self):
+        self._calls.append(("single", self._table))
+        self._single = True
+        return self
+
     def in_(self, column: str, values: list[str]):
         self._calls.append(("in_", self._table, column, list(values)))
         return self
@@ -39,7 +57,10 @@ class _FakeQuery:
 
     def execute(self):
         self._calls.append(("execute", self._table))
-        return SimpleNamespace(data=self._data)
+        data = self._data.pop(0) if isinstance(self._data, tuple) else self._data
+        if getattr(self, "_single", False) and isinstance(data, list):
+            data = data[0]
+        return SimpleNamespace(data=data)
 
 
 class _FakeSupabaseClient:
@@ -247,3 +268,102 @@ def test_approve_all_join_requests_updates_only_requested_and_sorts_oldest_first
         ("select", "memberships", select_call[2]),
         ("execute", "memberships"),
     ]
+
+
+def _bet_row(*, statement: str = "Who wins?") -> dict:
+    return {
+        "id": "bet-1",
+        "pool_id": "pool-1",
+        "statement": statement,
+        "winning_outcome_id": None,
+        "created_at": "2026-12-05T10:00:00+00:00",
+        "presentation": "radio",
+        "answer_type": "choice",
+        "resolved": False,
+        "text_judgements": None,
+        "outcomes": [
+            {"id": "opt-2", "label": "Away", "position": 1},
+            {"id": "opt-1", "label": "Home", "position": 0},
+        ],
+    }
+
+
+def test_to_bet_maps_ordered_outcomes():
+    bet = _to_bet(_bet_row())
+    assert [option.label for option in bet.options] == ["Home", "Away"]
+
+
+def test_get_pool_for_bet_returns_none_when_missing():
+    db = _FakeSupabaseClient({"pools": []})
+    repo = SupabasePoolRepository(db)
+    assert repo.get_pool_for_bet("bet-missing") is None
+
+
+def test_get_pool_for_bet_loads_owner_pool():
+    pool_row = {
+        **_pool_row(),
+        "decider": {"id": "user-1", "name": "Ana"},
+        "bets": [_bet_row()],
+        "memberships": [],
+    }
+    db = _FakeSupabaseClient({"pools": [pool_row]})
+    repo = SupabasePoolRepository(db)
+
+    pool = repo.get_pool_for_bet("bet-1")
+
+    assert pool is not None
+    assert pool.id == "pool-1"
+    assert pool.bets[0].id == "bet-1"
+
+
+def test_update_bet_returns_none_when_pool_closed_in_meantime():
+    db = _FakeSupabaseClient({"pools": []})
+    repo = SupabasePoolRepository(db)
+    now = datetime(2030, 6, 1, 13, 0, tzinfo=timezone.utc)
+
+    assert repo.update_bet("pool-1", "bet-1", BetChanges(statement="Late"), now) is None
+
+
+def test_update_bet_returns_none_when_picks_arrived_before_structural_change():
+    db = _FakeSupabaseClient({"pools": [{"id": "pool-1"}], "picks": [{"id": "pick-1"}]})
+    repo = SupabasePoolRepository(db)
+    now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
+
+    assert repo.update_bet("pool-1", "bet-1", BetChanges(options=("A", "B")), now) is None
+
+
+def test_update_bet_replaces_outcomes_when_structural_change_succeeds():
+    updated_row = _bet_row(statement="Updated?")
+    db = _FakeSupabaseClient(
+        {
+            "pools": [{"id": "pool-1"}],
+            "picks": [],
+            "bets": [updated_row],
+            "outcomes": [],
+        }
+    )
+    repo = SupabasePoolRepository(db)
+    now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
+
+    saved = repo.update_bet(
+        "pool-1",
+        "bet-1",
+        BetChanges(
+            statement="Updated?",
+            answer_type=AnswerType.CHOICE,
+            options=("Home", "Away"),
+            presentation=BetPresentation.DROPDOWN,
+        ),
+        now,
+    )
+
+    assert saved.statement == "Updated?"
+    assert ("delete", "outcomes") in db.calls
+    assert (
+        "insert",
+        "outcomes",
+        [
+            {"bet_id": "bet-1", "label": "Home", "position": 0},
+            {"bet_id": "bet-1", "label": "Away", "position": 1},
+        ],
+    ) in db.calls

@@ -15,6 +15,7 @@ from pools.answers import Answer, TextAnswer, answer_strategy_for
 from pools.listing import PoolListItem
 from pools.models import (
     Bet,
+    BetChanges,
     ChoiceResolution,
     Membership,
     MembershipStatus,
@@ -226,6 +227,25 @@ class FakePoolRepository:
                 pool.bets = pool.bets + (bet,)
                 return copy(bet)
         raise AssertionError("Cannot seed a bet without its pool.")
+
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+        pool = next((pool for pool in self.pools if pool.id == pool_id), None)
+        if pool is None or pool.deadline <= now:
+            return None
+        bet = pool.find_bet(bet_id)
+        if bet is None or bet.resolution is not None:
+            return None
+        if changes.changes_structure and any(pick.bet_id == bet_id for pick in self.picks.values()):
+            return None
+        if changes.statement is not None:
+            bet.statement = changes.statement
+        if changes.answer_type is not None:
+            bet.answer_strategy = answer_strategy_for(changes.answer_type)
+        if changes.presentation is not None:
+            bet.presentation = changes.presentation
+        if changes.options is not None:
+            bet.options = tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options)
+        return copy(bet)
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))

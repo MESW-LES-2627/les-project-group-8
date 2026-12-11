@@ -26,6 +26,20 @@ class PoolClosed(ConflictError):
         super().__init__("This pool is closed, and a closed pool never reopens.")
 
 
+class BetClosed(ConflictError):
+    """A Bet cannot be edited once it is closed (US50)."""
+
+    def __init__(self) -> None:
+        super().__init__("Closed bets cannot be edited.")
+
+
+class BetHasPicks(ConflictError):
+    """A Bet's Outcomes and answer type cannot change once it has Picks (US50)."""
+
+    def __init__(self) -> None:
+        super().__init__("Outcomes and answer type cannot be changed once a bet has picks.")
+
+
 class PoolState(ABC):
     @property
     @abstractmethod
@@ -36,6 +50,10 @@ class PoolState(ABC):
 
     @abstractmethod
     def require_bet_creation(self) -> None: ...
+
+    @abstractmethod
+    def require_bet_edit(self) -> None:
+        """A Bet can be edited only while it is open (US50)."""
 
     @abstractmethod
     def require_pick(self) -> None: ...
@@ -61,6 +79,9 @@ class OpenPoolState(PoolState):
     def require_bet_creation(self) -> None:
         pass
 
+    def require_bet_edit(self) -> None:
+        pass
+
     def require_pick(self) -> None:
         pass
 
@@ -83,6 +104,9 @@ class ClosedPoolState(PoolState):
     def require_bet_creation(self) -> None:
         raise ValidationError("Bets cannot be added after the pool's deadline.")
 
+    def require_bet_edit(self) -> None:
+        raise BetClosed()
+
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this pool.")
 
@@ -104,6 +128,10 @@ class BetState(ABC):
     def require_resolution(self) -> None: ...
 
     @abstractmethod
+    def require_edit(self) -> None:
+        """A resolved Bet cannot be edited (US50)."""
+
+    @abstractmethod
     def require_deletion(self) -> None: ...
 
 
@@ -112,6 +140,9 @@ class UnresolvedBetState(BetState):
         pass
 
     def require_resolution(self) -> None:
+        pass
+
+    def require_edit(self) -> None:
         pass
 
     def require_deletion(self) -> None:
@@ -124,6 +155,9 @@ class ResolvedBetState(BetState):
 
     def require_resolution(self) -> None:
         raise ConflictError("This bet is already resolved.")
+
+    def require_edit(self) -> None:
+        raise ConflictError("Resolved bets cannot be edited.")
 
     def require_deletion(self) -> None:
         raise ConflictError("This bet is already resolved.")

@@ -4,6 +4,7 @@
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
 	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
+	import EditBetControl from '#lib/components/EditBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
@@ -52,6 +53,7 @@
 
 <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
 	<h3 dir="auto" class="text-lg font-bold tracking-tight text-[var(--text)]">{bet.statement}</h3>
+	<EditBetControl {bet} {poolStatus} />
 	{#if form?.error}
 		<p
 			role="alert"
