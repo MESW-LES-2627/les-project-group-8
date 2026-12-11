@@ -2,8 +2,12 @@
 
 from datetime import datetime
 
+from postgrest.exceptions import APIError
+
+from shared.errors import ValidationError
+
 from .answers import AnswerType, answer_strategy_for
-from .listing import PoolListItem
+from .listing import PoolListItem, PoolSearch
 from .models import (
     Bet,
     BetPresentation,
@@ -49,8 +53,16 @@ class SupabasePoolRepository:
     def __init__(self, client):
         self._db = client
 
-    def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
-        """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools."""
+    def list_pools(
+        self,
+        member_id: str | None = None,
+        viewer_id: str | None = None,
+        search: PoolSearch | None = None,
+    ) -> list[PoolListItem]:
+        """Newest first: the Pools `member_id` is a Member of, or with no `member_id` the listed Pools.
+
+        A `search` narrows by name in the database, so its statement timeout guards slow patterns (US40).
+        """
         pool_ids: list[str] | None = None
         if member_id is not None:
             pool_ids = [
@@ -73,7 +85,17 @@ class SupabasePoolRepository:
             query = query.in_("id", pool_ids)
         if viewer_id is not None:
             query = query.eq("memberships.user_id", viewer_id)
-        rows = query.order("created_at", desc=True).execute().data
+        if search is not None:
+            # Both modes are POSIX regexes; literal mode escapes every metacharacter first (US40).
+            pattern = search.text if search.regex else _literal_pattern(search.text)
+            query = query.filter("name", "imatch", pattern)
+        try:
+            rows = query.order("created_at", desc=True).execute().data
+        except APIError as err:
+            # Postgres rejects a regex Python's re accepts, e.g. one with an inline flag.
+            if search is not None and search.regex and err.code == "2201B":
+                raise ValidationError("Invalid search pattern") from err
+            raise
         return [_to_list_item(row) for row in rows]
 
     def get_pool(self, pool_id: str) -> Pool | None:
@@ -233,6 +255,12 @@ class SupabasePoolRepository:
             .data
         )
         return _to_bet(row)
+
+
+def _literal_pattern(text: str) -> str:
+    """A POSIX regex matching `text` exactly, for case-insensitive "contains" without regex mode (US40)."""
+    metacharacters = set("\\.^$|?*+()[]{}")
+    return "".join(f"\\{char}" if char in metacharacters else char for char in text)
 
 
 def _to_pool(row: dict) -> Pool:
