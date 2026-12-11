@@ -58,10 +58,11 @@ export async function seedPool(
 /** A radio Bet with the given Outcomes; returns each Outcome's id by label. */
 export async function seedBet(
 	poolId: string,
-	labels: string[]
+	labels: string[],
+	statement = 'Who wins?'
 ): Promise<{ id: string; poolId: string; outcomes: Record<string, string> }> {
 	const [bet] = await write(
-		db.from('bets').insert({ pool_id: poolId, statement: 'Who wins?', presentation: 'radio' }).select('id')
+		db.from('bets').insert({ pool_id: poolId, statement, presentation: 'radio' }).select('id')
 	);
 	const outcomes = await write(
 		db
@@ -82,6 +83,17 @@ export async function betRowCounts(betId: string): Promise<{ bets: number; outco
 		write(db.from('picks').select('id').eq('bet_id', betId))
 	]);
 	return { bets: bets.length, outcomes: outcomes.length, picks: picks.length };
+}
+
+/** Use the original Bet ids to find any Outcomes or Picks left after deleting the Pool. */
+export async function poolRows(poolId: string, betIds: string[]) {
+	const [pools, bets, outcomes, picks] = await Promise.all([
+		write(db.from('pools').select('*').eq('id', poolId)),
+		write(db.from('bets').select('*').eq('pool_id', poolId).order('id')),
+		write(db.from('outcomes').select('*').in('bet_id', betIds).order('id')),
+		write(db.from('picks').select('*').in('bet_id', betIds).order('id'))
+	]);
+	return { pools, bets, outcomes, picks };
 }
 
 /** Makes the User a Member of the Pool (US35), if they are not one already. */
