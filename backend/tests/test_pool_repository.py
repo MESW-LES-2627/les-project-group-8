@@ -3,15 +3,21 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+import pytest
+from postgrest.exceptions import APIError
+
+from pools.listing import PoolSearch
 from pools.models import MembershipStatus, PoolChanges, UserSummary
-from pools.repository import SupabasePoolRepository, _to_list_item, _to_membership
+from pools.repository import SupabasePoolRepository, _literal_pattern, _to_list_item, _to_membership
+from shared.errors import ValidationError
 
 
 class _FakeQuery:
-    def __init__(self, table: str, calls: list[tuple], data: list[dict]):
+    def __init__(self, table: str, calls: list[tuple], data: list[dict], error: APIError | None = None):
         self._table = table
         self._calls = calls
         self._data = data
+        self._error = error
 
     def select(self, columns: str):
         self._calls.append(("select", self._table, columns))
@@ -33,23 +39,30 @@ class _FakeQuery:
         self._calls.append(("in_", self._table, column, list(values)))
         return self
 
+    def filter(self, column: str, operator: str, criteria: str):
+        self._calls.append(("filter", self._table, column, operator, criteria))
+        return self
+
     def order(self, column: str, *, desc: bool = False):
         self._calls.append(("order", self._table, column, desc))
         return self
 
     def execute(self):
         self._calls.append(("execute", self._table))
+        if self._error is not None:
+            raise self._error
         return SimpleNamespace(data=self._data)
 
 
 class _FakeSupabaseClient:
-    def __init__(self, responses: dict[str, list[dict]] | None = None):
+    def __init__(self, responses: dict[str, list[dict]] | None = None, error: APIError | None = None):
         self._responses = responses or {}
+        self._error = error
         self.calls: list[tuple] = []
 
     def table(self, name: str) -> _FakeQuery:
         self.calls.append(("table", name))
-        return _FakeQuery(name, self.calls, self._responses.get(name, []))
+        return _FakeQuery(name, self.calls, self._responses.get(name, []), self._error)
 
 
 def _pool_row(*, memberships: list[dict] | None = None, bet_count: int = 2) -> dict:
@@ -115,6 +128,42 @@ def test_list_pools_logged_in_explore_filters_embedded_membership_to_viewer():
         ("order", "pools", "created_at", True),
         ("execute", "pools"),
     ]
+
+
+def test_list_pools_literal_name_search_escapes_regex_metacharacters():
+    db = _FakeSupabaseClient({"pools": [_pool_row()]})
+    repo = SupabasePoolRepository(db)
+
+    repo.list_pools(search=PoolSearch("50%_a.b*"))
+
+    # A literal search is a POSIX regex too, so %, _ and . stay literal (US40).
+    assert ("filter", "pools", "name", "imatch", r"50%_a\.b\*") in db.calls
+
+
+def test_list_pools_regex_name_search_passes_the_pattern_to_the_database():
+    db = _FakeSupabaseClient({"pools": [_pool_row()]})
+    repo = SupabasePoolRepository(db)
+
+    repo.list_pools(search=PoolSearch("^world", regex=True))
+
+    assert ("filter", "pools", "name", "imatch", "^world") in db.calls
+
+
+def test_a_pattern_the_database_rejects_becomes_invalid_search_pattern():
+    db = _FakeSupabaseClient(
+        {"pools": []},
+        error=APIError({"code": "2201B", "message": "invalid regular expression"}),
+    )
+    repo = SupabasePoolRepository(db)
+
+    with pytest.raises(ValidationError, match="^Invalid search pattern$"):
+        repo.list_pools(search=PoolSearch("(?i)cup", regex=True))
+
+
+def test_literal_pattern_escapes_every_posix_metacharacter():
+    assert _literal_pattern(r"a.b*c+d?e|f(g)h[i]j{k}l^m$n\o") == (
+        r"a\.b\*c\+d\?e\|f\(g\)h\[i\]j\{k\}l\^m\$n\\o"
+    )
 
 
 def test_list_pools_mine_filters_by_member_pool_ids_and_viewer_membership():
