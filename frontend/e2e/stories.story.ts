@@ -690,3 +690,14 @@ test('US51 Delete a Bet', async ({ record, browser }) => {
 	await expect(card).toHaveCount(0);
 	await expect(betCard(page, GOALS.statement)).toBeVisible();
 });
+
+test('US55 Warn about a Pool with no Bets', async ({ record }) => {
+	const page = await record();
+	await signUp(page, people().ana);
+	const path = await createPool(page, 'Weekend derby', 'Saturday’s derby, before kick-off.');
+	await open(page, path);
+	const warning = page.getByText('This pool has no bets yet. Add a bet before sharing it.');
+	await expect(warning).toBeVisible();
+	await addBet(page, WINNER);
+	await expect(warning).toHaveCount(0);
+});
