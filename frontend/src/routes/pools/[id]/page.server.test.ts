@@ -1,12 +1,13 @@
 import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, deleteBet, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
+import { ApiError, deleteBet, deletePool, getLeaderboard, getPool, listJoinRequests, listPicks, updatePool } from '#lib/server/api.ts';
 import type { Pool, PoolPreview } from '#lib/types.ts';
 import { actions, load } from './+page.server.ts';
 
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
 	deleteBet: vi.fn(),
+	deletePool: vi.fn(),
 	getLeaderboard: vi.fn(),
 	getPool: vi.fn(),
 	listJoinRequests: vi.fn(),
@@ -268,6 +269,36 @@ describe('Pool page updatePool action', () => {
 				}
 			});
 		}
+	});
+});
+
+describe('Pool page deletePool action', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	it('deletes the current Pool as the signed-in User and redirects home (52.2)', async () => {
+		vi.mocked(deletePool).mockResolvedValueOnce(undefined);
+		const { event } = poolActionEvent({}, session, 'deletePool');
+		await expect(actions.deletePool(event)).rejects.toMatchObject({ status: 303, location: '/' });
+		expect(deletePool).toHaveBeenCalledExactlyOnceWith(fullPool.id, session.access_token);
+	});
+
+	it('redirects signed-out visitors to login without attempting a deletion', async () => {
+		const { event } = poolActionEvent({}, null, 'deletePool');
+		await expect(actions.deletePool(event)).rejects.toMatchObject({
+			status: 303,
+			location: '/login?redirectTo=%2Fpools%2Fpool-1'
+		});
+		expect(deletePool).not.toHaveBeenCalled();
+	});
+
+	it.each([403, 404, 409])('returns API status %s without redirecting home', async (status) => {
+		vi.mocked(deletePool).mockRejectedValueOnce(new ApiError('Cannot delete this pool.', status));
+		const { event } = poolActionEvent({}, session, 'deletePool');
+		const result = await actions.deletePool(event);
+		expect(isActionFailure(result)).toBe(true);
+		expect(result).toMatchObject({ status, data: { action: 'deletePool', error: 'Cannot delete this pool.' } });
 	});
 });
 
