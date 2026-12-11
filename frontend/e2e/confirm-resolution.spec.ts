@@ -181,7 +181,7 @@ test('53.7 with the setting off, closing picking and destructive member actions 
 	page
 }) => {
 	const [creator, member] = await Promise.all([seedUser(), seedUser()]);
-	const poolId = await seedPool(creator.id, { deadlineInMs: 86_400_000 });
+	const poolId = await seedPool(creator.id, { deadlineInMs: 2 * 86_400_000 });
 	const bet = await seedBet(poolId, ['Brazil', 'Argentina'], 'Who wins the final?');
 	await seedPick(bet, member.id, 'Brazil');
 
