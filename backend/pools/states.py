@@ -110,6 +110,9 @@ class BetState(ABC):
     @abstractmethod
     def require_resolution(self) -> None: ...
 
+    @abstractmethod
+    def require_deletion(self) -> None: ...
+
 
 class UnresolvedBetState(BetState):
     def require_pick(self) -> None:
@@ -118,12 +121,18 @@ class UnresolvedBetState(BetState):
     def require_resolution(self) -> None:
         pass
 
+    def require_deletion(self) -> None:
+        pass
+
 
 class ResolvedBetState(BetState):
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this bet.")
 
     def require_resolution(self) -> None:
+        raise ConflictError("This bet is already resolved.")
+
+    def require_deletion(self) -> None:
         raise ConflictError("This bet is already resolved.")
 
 

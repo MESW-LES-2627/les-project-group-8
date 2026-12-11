@@ -6,8 +6,15 @@ from .listing import PoolListItem
 from .models import Bet, ChoiceResolution, Membership, Pool, Resolution, TextResolution, UserSummary
 
 
-def pool_to_json(pool: Pool, now: datetime, viewer_id: str | None = None) -> dict:
+def pool_to_json(
+    pool: Pool,
+    now: datetime,
+    viewer_id: str | None = None,
+    *,
+    pick_counts: dict[str, int] | None = None,
+) -> dict:
     """The full Pool, with `viewer_id`'s membership; None means logged out."""
+    counts = pick_counts if pick_counts is not None and viewer_id == pool.creator.id else {}
     data = {
         "view": "full",
         "id": pool.id,
@@ -17,7 +24,7 @@ def pool_to_json(pool: Pool, now: datetime, viewer_id: str | None = None) -> dic
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
-        "bets": [bet_to_json(bet) for bet in pool.bets],
+        "bets": [bet_to_json(bet, pick_count=counts.get(bet.id)) for bet in pool.bets],
         "created_at": _utc_iso(pool.created_at),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
@@ -47,10 +54,16 @@ def pool_list_item_to_json(item: PoolListItem, now: datetime, viewer_id: str | N
     return data
 
 
-def pool_view_to_json(pool: Pool, now: datetime, viewer_id: str | None = None) -> dict:
+def pool_view_to_json(
+    pool: Pool,
+    now: datetime,
+    viewer_id: str | None = None,
+    *,
+    pick_counts: dict[str, int] | None = None,
+) -> dict:
     """The full Pool for a viewer who can read it, and its preview for anyone else (US37)."""
     if pool.readable_by(viewer_id):
-        return pool_to_json(pool, now, viewer_id)
+        return pool_to_json(pool, now, viewer_id, pick_counts=pick_counts)
     return {
         "view": "preview",
         "id": pool.id,
@@ -77,7 +90,7 @@ def join_request_to_json(membership: Membership) -> dict:
     return {"user": _user_to_json(membership.user), "created_at": _utc_iso(membership.created_at)}
 
 
-def bet_to_json(bet: Bet) -> dict:
+def bet_to_json(bet: Bet, *, pick_count: int | None = None) -> dict:
     return {
         "id": bet.id,
         "pool_id": bet.pool_id,
@@ -90,6 +103,7 @@ def bet_to_json(bet: Bet) -> dict:
         ),
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
         "created_at": _utc_iso(bet.created_at),
+        **({"pick_count": pick_count} if pick_count is not None else {}),
     }
 
 

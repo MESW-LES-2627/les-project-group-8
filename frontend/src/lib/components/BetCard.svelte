@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import BetPicks from '#lib/components/BetPicks.svelte';
 	import CorrectPickers from '#lib/components/CorrectPickers.svelte';
+	import DeleteBetControl from '#lib/components/DeleteBetControl.svelte';
 	import ResolveControl from '#lib/components/ResolveControl.svelte';
 	import { choiceInputClass, inputClass, labelClass, submitClass } from '#lib/form.ts';
 	import { getWinningOutcomeId } from '#lib/pool.ts';
@@ -202,4 +203,5 @@
 	<BetPicks {bet} />
 	<ResolveControl {bet} />
 	<CorrectPickers {bet} />
+	<DeleteBetControl {bet} />
 </article>

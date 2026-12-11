@@ -36,13 +36,13 @@ _POOL_LIST_BASE_COLUMNS = (
 
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
 
-_POOL_COLUMNS = (
+_POOL_FIELDS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " decider:users!decider_id(id, name),"
-    f" bets({_BET_COLUMNS}),"
-    f" memberships({_MEMBERSHIP_COLUMNS})"
+    " decider:users!decider_id(id, name)"
 )
+
+_POOL_COLUMNS = f"{_POOL_FIELDS}, bets({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})"
 
 
 class SupabasePoolRepository:
@@ -78,6 +78,29 @@ class SupabasePoolRepository:
 
     def get_pool(self, pool_id: str) -> Pool | None:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
+        return _to_pool(rows[0]) if rows else None
+
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        """Return aggregate Pick counts for the Creator's Pool."""
+        rows = (
+            self._db.table("pools")
+            .select("bets(id, picks!picks_bet_id_fkey(count))")
+            .eq("id", pool_id)
+            .eq("creator_id", creator_id)
+            .execute()
+            .data
+        )
+        return {str(bet["id"]): bet["picks"][0]["count"] for bet in rows[0]["bets"]} if rows else {}
+
+    def get_pool_for_bet(self, bet_id: str) -> Pool | None:
+        """Return the owning Pool with only the requested Bet loaded."""
+        rows = (
+            self._db.table("pools")
+            .select(f"{_POOL_FIELDS}, bets!inner({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})")
+            .eq("bets.id", bet_id)
+            .execute()
+            .data
+        )
         return _to_pool(rows[0]) if rows else None
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
@@ -178,6 +201,19 @@ class SupabasePoolRepository:
             .eq("pool_id", pool_id)
             .eq("user_id", user_id)
             .eq("status", status.value)
+            .execute()
+            .data
+        )
+        return bool(rows)
+
+    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
+        """Delete only an unresolved row. The database cascades to its Outcomes and Picks."""
+        rows = (
+            self._db.table("bets")
+            .delete()
+            .eq("pool_id", pool_id)
+            .eq("id", bet_id)
+            .eq("resolved", False)
             .execute()
             .data
         )

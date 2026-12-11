@@ -1,6 +1,7 @@
 """Pool use cases: load from the repository, call the Pool, save what it returns."""
 
 from datetime import datetime
+from uuid import UUID
 
 from shared.clock import Clock
 from shared.errors import AuthenticationError, ConflictError, NotFoundError
@@ -43,6 +44,11 @@ class PoolService:
             raise NotFoundError("Pool not found.")
         return pool
 
+    def pick_counts_for_creator(self, pool: Pool, viewer_id: str | None) -> dict[str, int]:
+        if viewer_id != pool.creator.id or not pool.bets:
+            return {}
+        return self._repository.get_pick_counts(pool.id, viewer_id)
+
     def read_pools(self, pool_ids: set[str], viewer_id: str | None) -> list[Pool]:
         """The Pools among `pool_ids` the viewer may read; the rest are left out, as if unknown (US37)."""
         return [pool for pool in self._repository.get_pools(pool_ids) if pool.readable_by(viewer_id)]
@@ -62,6 +68,21 @@ class PoolService:
     def create_bet(self, pool_id, payload, creator: User) -> Bet:
         pool = self.get_pool(pool_id)
         return self._repository.create_bet(pool.id, pool.add_bet(payload, by=creator, now=self._clock()))
+
+    def delete_bet(self, bet_id: str, creator: User) -> None:
+        if not is_uuid(bet_id):
+            raise NotFoundError("Bet not found.")
+        bet_id = str(UUID(bet_id))
+        pool = self._repository.get_pool_for_bet(bet_id)
+        if pool is None:
+            raise NotFoundError("Bet not found.")
+        pool.require_bet_deletion(bet_id, by=creator)
+        if not self._repository.delete_unresolved_bet(pool.id, bet_id):
+            current_pool = self._repository.get_pool_for_bet(bet_id)
+            if current_pool is None:
+                raise NotFoundError("Bet not found.")
+            current_pool.require_bet_deletion(bet_id, by=creator)
+            raise ConflictError("This bet changed while it was being deleted. Try again.")
 
     def update_pool(self, pool_id, payload, editor: User) -> Pool:
         """Edit Pool (US45, US49): name, description and listed at any time; deadline while open."""
