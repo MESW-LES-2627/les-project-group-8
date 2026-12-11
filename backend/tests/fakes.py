@@ -95,6 +95,10 @@ class FakePoolRepository:
             return {}
         return {bet.id: sum(pick.bet_id == bet.id for pick in self.picks.values()) for bet in pool.bets}
 
+    def has_resolved_bet(self, pool_id: str) -> bool:
+        pool = self.get_pool(pool_id)
+        return pool is not None and any(bet.resolution is not None for bet in pool.bets)
+
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
         for pool in self.pools:
             bet = pool.find_bet(bet_id)

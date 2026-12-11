@@ -75,6 +75,19 @@ export async function seedBet(
 
 export type SeededBet = Awaited<ReturnType<typeof seedBet>>;
 
+/** Bulk setup for Pools larger than the local Supabase read limit. */
+export async function seedUnresolvedTextBets(poolId: string, count: number): Promise<void> {
+	await write(
+		db.from('bets').insert(
+			Array.from({ length: count }, (_, index) => ({
+				pool_id: poolId,
+				statement: `Text bet ${index + 1}`,
+				answer_type: 'text'
+			}))
+		)
+	);
+}
+
 /** Check the cascade in the local database, including Picks hidden in the UI. */
 export async function betRowCounts(betId: string): Promise<{ bets: number; outcomes: number; picks: number }> {
 	const [bets, outcomes, picks] = await Promise.all([

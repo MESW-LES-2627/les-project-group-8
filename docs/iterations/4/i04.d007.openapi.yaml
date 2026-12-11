@@ -1425,6 +1425,10 @@ components:
           description: Empty when created; Bets are listed in creation order.
           items:
             $ref: '#/components/schemas/Bet'
+        can_delete:
+          type: boolean
+          description: >
+            Only included for the Creator. True when the Pool has no resolved Bets (US52).
         created_at:
           type: string
           format: date-time

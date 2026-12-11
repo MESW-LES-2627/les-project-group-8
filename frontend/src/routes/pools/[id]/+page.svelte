@@ -145,7 +145,7 @@
 					listed={pool.listed}
 					deadline={pool.deadline}
 					status={pool.status}
-					bets={pool.bets}
+					canDelete={pool.can_delete}
 					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'deletePool' ? form : null}
 				/>
 				<section

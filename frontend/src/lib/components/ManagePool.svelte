@@ -4,7 +4,7 @@
 	import { enhanceReloadOnFailure } from '#lib/components/enhance.ts';
 	import { labelClass, secondaryButtonClass, submitClass } from '#lib/form.ts';
 	import type { PoolFormState } from '#lib/pool.ts';
-	import type { Bet, PoolStatus } from '#lib/types.ts';
+	import type { PoolStatus } from '#lib/types.ts';
 	import DeadlineInput from './DeadlineInput.svelte';
 	import LocalTime from './LocalTime.svelte';
 	import PoolDescriptionInput from './PoolDescriptionInput.svelte';
@@ -24,7 +24,7 @@
 		listed,
 		deadline,
 		status,
-		bets,
+		canDelete = false,
 		form = null
 	}: {
 		name: string;
@@ -32,7 +32,7 @@
 		listed: boolean;
 		deadline: string;
 		status: PoolStatus;
-		bets: readonly Pick<Bet, 'resolution'>[];
+		canDelete?: boolean;
 		form?: ManageForm | null;
 	} = $props();
 
@@ -43,7 +43,6 @@
 	let deleting = $state(false);
 	let deleteButton = $state<HTMLButtonElement>();
 	let cancelDeleteButton = $state<HTMLButtonElement>();
-	const canDelete = $derived(bets.every((bet) => bet.resolution === null));
 	const outcome = $derived(form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'deletePool' ? form : null);
 	const edit = $derived(form?.action === 'updatePool' ? form : null);
 

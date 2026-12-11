@@ -57,7 +57,7 @@ def test_creator_edits_name_description_and_listed_open_or_closed(client, pool_o
     # Then the Pool has the updated values, keeps its deadline, and obeys OpenAPI Pool schema
     assert response.status_code == 200
     body = response.get_json()
-    assert set(body) == POOL_KEYS
+    assert body.keys() == POOL_KEYS | {"can_delete"}
     assert body["name"] == "Updated Derby"
     assert body["description"] == "New rules."
     assert body["listed"] is False

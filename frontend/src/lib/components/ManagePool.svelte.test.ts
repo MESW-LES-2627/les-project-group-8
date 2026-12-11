@@ -8,14 +8,13 @@ vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
 vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
 
 const deadline = '2030-06-15T12:30:00.000Z';
-const unresolvedBet = { resolution: null };
 const openPool = {
 	name: 'Weekend derby',
 	description: 'Match picks',
 	listed: true,
 	deadline,
 	status: 'OPEN' as const,
-	bets: [unresolvedBet]
+	canDelete: true
 };
 
 describe('ManagePool', () => {
@@ -144,19 +143,12 @@ describe('ManagePool', () => {
 	});
 
 	it('lets the Creator delete a Closed Pool when it has no resolved Bet', async () => {
-		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED', bets: [] });
+		const screen = await render(ManagePool, { ...openPool, status: 'CLOSED' });
 		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).toBeVisible();
 	});
 
-	it.each([
-		{ type: 'choice', winning_outcome_id: 'outcome-1' },
-		{ type: 'text' }
-	] as const)('hides deletion for a single $type Resolution among unresolved Bets (52.4)', async (resolution) => {
-		const screen = await render(ManagePool, {
-			...openPool,
-			status: 'CLOSED',
-			bets: [unresolvedBet, { resolution }]
-		});
+	it.each([false, undefined])('hides deletion when eligibility is %s (52.4)', async (canDelete) => {
+		const screen = await render(ManagePool, { ...openPool, canDelete });
 		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).not.toBeInTheDocument();
 	});
 
@@ -171,11 +163,12 @@ describe('ManagePool', () => {
 		await expect.element(confirmation.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 		await finishSubmit('failure', () =>
 			screen.rerender({
-				bets: [{ resolution: { type: 'text' } }],
+				canDelete: false,
 				form: { action: 'deletePool', error: 'This pool has a resolved bet.' }
 			})
 		);
 		await expect.element(confirmation).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('button', { name: 'Delete pool' })).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('This pool has a resolved bet.');
 		expect(invalidateAll).toHaveBeenCalledOnce();
 	});

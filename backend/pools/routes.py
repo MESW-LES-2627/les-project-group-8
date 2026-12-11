@@ -50,7 +50,8 @@ def create_pools_blueprint(
 
     def _pool_response(pool: Pool, viewer_id: str | None):
         counts = service.pick_counts_for_creator(pool, viewer_id)
-        return jsonify(pool_view_to_json(pool, clock(), viewer_id, pick_counts=counts))
+        can_delete = service.deletion_eligibility_for_creator(pool, viewer_id)
+        return jsonify(pool_view_to_json(pool, clock(), viewer_id, pick_counts=counts, can_delete=can_delete))
 
     @blueprint.post("/pools")
     @login_required

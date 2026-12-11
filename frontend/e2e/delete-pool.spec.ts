@@ -1,12 +1,13 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
+import type { Pool } from '#lib/types.ts';
 import { logIn, PASSWORD, waitForHydration } from './account.ts';
 import { betCard } from './pool.ts';
-import { poolRows, resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
+import { poolRows, resolve, seedBet, seedPick, seedPool, seedUnresolvedTextBets, seedUser } from './seed.ts';
+import { API_URL } from './servers.ts';
 
 // US52: Delete a Pool.
 declare const process: { env: Record<string, string | undefined> };
-const apiUrl = 'http://127.0.0.1:5002'; // The real Flask server started by playwright.config.ts.
 const winner = 'Who wins?';
 const penalties = 'Will it go to penalties?';
 const confirmLabel = 'Confirm pool deletion';
@@ -37,15 +38,17 @@ async function openAs(page: Page, path: string, email: string) {
 	await waitForHydration(page);
 }
 
-async function deletePoolAs(request: APIRequestContext, path: string, email: string) {
+async function apiHeaders(email: string) {
 	const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
 		auth: { persistSession: false }
 	});
 	const { data, error } = await supabase.auth.signInWithPassword({ email, password: PASSWORD });
 	if (error) throw error;
-	return request.delete(`${apiUrl}/api${path}`, {
-		headers: { Authorization: `Bearer ${data.session.access_token}` }
-	});
+	return { Authorization: `Bearer ${data.session.access_token}` };
+}
+
+async function deletePoolAs(request: APIRequestContext, path: string, email: string) {
+	return request.delete(`${API_URL}/api${path}`, { headers: await apiHeaders(email) });
 }
 
 const managePool = (page: Page) => page.getByRole('region', { name: 'Manage pool' });
@@ -129,6 +132,30 @@ test('52.4 one resolved Bet hides Delete pool and Flask refuses deletion with 40
 	expect(response.status()).toBe(409);
 	expect(await response.json()).toEqual({ error: 'This pool has a resolved bet.' });
 	expect(await poolRows(poolId, betIds)).toEqual(before);
+});
+
+test('52.4 a resolved Bet beyond the embedded Bet limit still prevents deletion', async ({ request }) => {
+	// Given a closed Pool with 1000 unresolved Bets followed by a resolved Bet.
+	const creator = await seedUser();
+	const poolId = await seedPool(creator.id);
+	await seedUnresolvedTextBets(poolId, 1000);
+	const resolvedBet = await seedBet(poolId, ['Home', 'Away'], winner);
+	await resolve(resolvedBet, 'Home');
+	const url = `${API_URL}/api/pools/${poolId}`;
+	const headers = await apiHeaders(creator.email);
+
+	// When the Creator fetches the Pool and attempts to delete it directly.
+	const response = await request.get(url, { headers });
+	const deletion = await request.delete(url, { headers });
+
+	// Then Supabase's capped Bet list omits the Resolution, but eligibility and deletion both account for it.
+	expect(response.status()).toBe(200);
+	const pool: Pool = await response.json();
+	expect(pool.bets).toHaveLength(1000);
+	expect(pool.bets.every((bet) => bet.resolution === null)).toBe(true);
+	expect(pool.can_delete).toBe(false);
+	expect(deletion.status()).toBe(409);
+	expect(await deletion.json()).toEqual({ error: 'This pool has a resolved bet.' });
 });
 
 test('52.5 a non-Creator cannot delete the Pool and Flask returns 403', async ({ page, request }) => {

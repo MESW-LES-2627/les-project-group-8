@@ -95,6 +95,19 @@ class SupabasePoolRepository:
         )
         return {str(bet["id"]): bet["picks"][0]["count"] for bet in rows[0]["bets"]} if rows else {}
 
+    def has_resolved_bet(self, pool_id: str) -> bool:
+        """Check all Bets independently of the row limit on the Pool's embedded Bets."""
+        rows = (
+            self._db.table("bets")
+            .select("id")
+            .eq("pool_id", pool_id)
+            .eq("resolved", True)
+            .limit(1)
+            .execute()
+            .data
+        )
+        return bool(rows)
+
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
         """Return the owning Pool with only the requested Bet loaded."""
         rows = (
