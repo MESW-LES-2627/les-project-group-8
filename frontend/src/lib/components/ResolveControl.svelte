@@ -9,7 +9,7 @@
 	let { bet }: { bet: Bet } = $props();
 	let submitting = $state(false);
 	const isDecider = $derived(Boolean(page.data.user && page.data.user.id === page.data.pool?.decider.id));
-	const closed = $derived(page.data.pool?.status === 'CLOSED');
+	const closed = $derived(Boolean(page.data.pool && page.data.pool.status !== 'OPEN'));
 	const form = $derived(page.form?.action === 'resolve' && page.form.betId === bet.id ? page.form : null);
 	const winner = $derived(getWinningOutcome(bet));
 	const isText = $derived(bet.answer_type === 'text');
