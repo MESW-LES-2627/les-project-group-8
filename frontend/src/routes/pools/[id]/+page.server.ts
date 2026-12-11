@@ -7,6 +7,7 @@ import {
 	cancelJoinRequest,
 	closePicking,
 	createBet,
+	deleteBet,
 	getLeaderboard,
 	getPool,
 	leavePool,
@@ -218,12 +219,12 @@ function requirePoolSession(event: PoolEvent) {
 	return event.locals.session;
 }
 
-/** Saves one of the Creator's changes to the Pool (US45, US49); a refusal shows on Manage pool. */
-async function changePool(
-	action: 'updatePool' | 'closePicking',
+/** Submits a Creator action and returns an action failure when the API refuses it. */
+async function submitPoolChange<Fields extends { action: string }>(
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
-	values?: PoolFormValues
+	fields: Fields,
+	fallbackError: string
 ) {
 	const session = requirePoolSession(event);
 	const { locals, cookies, url } = event;
@@ -240,12 +241,25 @@ async function changePool(
 		}
 		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
 		return fail(status, {
-			action,
-			error: err instanceof Error ? err.message : 'Could not change the pool.',
-			...(values ? { values } : {})
+			...fields,
+			error: err instanceof Error ? err.message : fallbackError
 		});
 	}
-	return { action, saved: true };
+}
+
+async function changePool(
+	action: 'updatePool' | 'closePicking',
+	event: PoolEvent,
+	call: (accessToken: string) => Promise<unknown>,
+	values?: PoolFormValues
+) {
+	const failure = await submitPoolChange(
+		event,
+		call,
+		{ action, ...(values ? { values } : {}) },
+		'Could not change the pool.'
+	);
+	return failure ?? { action, saved: true };
 }
 
 export const actions = {
@@ -267,6 +281,18 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	deleteBet: async (event) => {
+		requirePoolSession(event);
+		const betId = readField(await event.request.formData(), 'bet_id').trim();
+		const fields = { action: 'deleteBet' as const, betId };
+		if (!betId) {
+			return fail(400, { ...fields, error: 'Reload the page and try again.' });
+		}
+
+		const failure = await submitPoolChange(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
+		return failure ?? { ...fields, deleted: true };
+	},
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
