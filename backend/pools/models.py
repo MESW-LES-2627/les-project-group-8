@@ -25,6 +25,7 @@ from .states import (
     RESOLVED_BET,
     UNRESOLVED_BET,
     BetState,
+    PoolHasResolvedBet,
     PoolState,
     PoolStatus,
 )
@@ -202,6 +203,12 @@ class Pool:
         if bet is None:
             raise NotFoundError("Bet not found.")
         bet.state.require_deletion()
+
+    def require_deletion(self, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can delete the pool.")
+        if any(bet.resolution is not None for bet in self.bets):
+            raise PoolHasResolvedBet()
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).

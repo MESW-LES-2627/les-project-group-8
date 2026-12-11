@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+from postgrest.exceptions import APIError
+
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem
 from .models import (
@@ -20,6 +22,7 @@ from .models import (
     UserSummary,
     oldest_first,
 )
+from .states import PoolHasResolvedBet
 
 _BET_COLUMNS = (
     "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
@@ -150,6 +153,19 @@ class SupabasePoolRepository:
             query = query.gt("deadline", now.isoformat())
         rows = query.select(_POOL_COLUMNS).execute().data
         return _to_pool(rows[0]) if rows else None
+
+    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
+        """Check for Resolutions and cascade the deletion in one transaction."""
+        try:
+            response = self._db.rpc(
+                "delete_pool_if_unresolved",
+                {"target_pool_id": pool_id, "creator_user_id": creator_id},
+            ).execute()
+        except APIError as err:
+            if err.code == "PT409":
+                raise PoolHasResolvedBet() from err
+            raise
+        return response.data is True
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
         """Saves a pending request; None if the User already has a row for this Pool."""

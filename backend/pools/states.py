@@ -26,6 +26,13 @@ class PoolClosed(ConflictError):
         super().__init__("This pool is closed, and a closed pool never reopens.")
 
 
+class PoolHasResolvedBet(ConflictError):
+    """Deleting the Pool would remove a Bet's Resolution (US52)."""
+
+    def __init__(self) -> None:
+        super().__init__("This pool has a resolved bet.")
+
+
 class PoolState(ABC):
     @property
     @abstractmethod
