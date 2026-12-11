@@ -65,6 +65,7 @@ class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
         self._users = users
         self.pools: list[Pool] = []
+        self.picks: dict[tuple[str, str], Pick] = {}
 
     def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
         chosen = [
@@ -86,6 +87,19 @@ class FakePoolRepository:
     def get_pool(self, pool_id: str) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
         return self._with_current_names(pool) if pool is not None else None
+
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        pool = self.get_pool(pool_id)
+        if pool is None or pool.creator.id != creator_id:
+            return {}
+        return {bet.id: sum(pick.bet_id == bet.id for pick in self.picks.values()) for bet in pool.bets}
+
+    def get_pool_for_bet(self, bet_id: str) -> Pool | None:
+        for pool in self.pools:
+            bet = pool.find_bet(bet_id)
+            if bet is not None:
+                return self._with_current_names(replace(pool, bets=(bet,)))
+        return None
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
         return [self._with_current_names(pool) for pool in self.pools if pool.id in pool_ids]
@@ -216,6 +230,16 @@ class FakePoolRepository:
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
 
+    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
+        for pool in self.pools:
+            bet = pool.find_bet(bet_id) if pool.id == pool_id else None
+            if bet is not None and bet.resolution is None:
+                pool.bets = tuple(item for item in pool.bets if item.id != bet_id)
+                for key in [key for key in self.picks if key[0] == bet_id]:
+                    del self.picks[key]
+                return True
+        return False
+
     def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
 
@@ -233,7 +257,7 @@ class FakePickRepository:
     def __init__(self, users: FakeUserRepository, pools: FakePoolRepository):
         self._users = users
         self._pools = pools
-        self.picks: dict[tuple[str, str], Pick] = {}
+        self.picks = pools.picks
 
     def pool_ids_with_picks(self, user_id: str) -> set[str]:
         """Like the real read, which joins each Pick to its Bet for the Pool id."""
