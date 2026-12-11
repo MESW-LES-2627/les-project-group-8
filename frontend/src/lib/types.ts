@@ -170,6 +170,9 @@ export interface UpdatePoolInput {
 	deadline?: string;
 }
 
+/** `DELETE /pools/{id}` has no request body and returns 204 with no content. */
+export type DeletePoolResponse = void;
+
 export type CreateBetInput =
 	| { answer_type: 'choice'; statement: string; options: string[]; presentation: BetPresentation }
 	| { answer_type: 'text'; statement: string };
