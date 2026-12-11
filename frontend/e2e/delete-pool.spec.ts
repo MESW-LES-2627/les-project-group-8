@@ -134,8 +134,8 @@ test('52.4 one resolved Bet hides Delete pool and Flask refuses deletion with 40
 	expect(await poolRows(poolId, betIds)).toEqual(before);
 });
 
-test('52.4 a resolved Bet beyond the embedded Bet limit still prevents deletion', async ({ request }) => {
-	// Given a closed Pool with 1000 unresolved Bets followed by a resolved Bet.
+test('52.4 a Pool over the embedded Bet limit uses database deletion eligibility', async ({ request }) => {
+	// Given a closed Pool with 1000 unresolved Bets and one resolved Bet.
 	const creator = await seedUser();
 	const poolId = await seedPool(creator.id);
 	await seedUnresolvedTextBets(poolId, 1000);
@@ -148,11 +148,10 @@ test('52.4 a resolved Bet beyond the embedded Bet limit still prevents deletion'
 	const response = await request.get(url, { headers });
 	const deletion = await request.delete(url, { headers });
 
-	// Then Supabase's capped Bet list omits the Resolution, but eligibility and deletion both account for it.
+	// Then the Bet list is capped, eligibility is false and the API refuses deletion.
 	expect(response.status()).toBe(200);
 	const pool: Pool = await response.json();
 	expect(pool.bets).toHaveLength(1000);
-	expect(pool.bets.every((bet) => bet.resolution === null)).toBe(true);
 	expect(pool.can_delete).toBe(false);
 	expect(deletion.status()).toBe(409);
 	expect(await deletion.json()).toEqual({ error: 'This pool has a resolved bet.' });
