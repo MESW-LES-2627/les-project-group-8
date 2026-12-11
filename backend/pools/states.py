@@ -131,6 +131,9 @@ class BetState(ABC):
     def require_edit(self) -> None:
         """A resolved Bet cannot be edited (US50)."""
 
+    @abstractmethod
+    def require_deletion(self) -> None: ...
+
 
 class UnresolvedBetState(BetState):
     def require_pick(self) -> None:
@@ -140,6 +143,9 @@ class UnresolvedBetState(BetState):
         pass
 
     def require_edit(self) -> None:
+        pass
+
+    def require_deletion(self) -> None:
         pass
 
 
@@ -152,6 +158,9 @@ class ResolvedBetState(BetState):
 
     def require_edit(self) -> None:
         raise ConflictError("Resolved bets cannot be edited.")
+
+    def require_deletion(self) -> None:
+        raise ConflictError("This bet is already resolved.")
 
 
 OPEN_POOL = OpenPoolState()

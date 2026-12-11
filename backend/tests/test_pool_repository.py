@@ -6,7 +6,6 @@ from types import SimpleNamespace
 from pools.answers import AnswerType
 from pools.models import BetChanges, BetPresentation, MembershipStatus, PoolChanges, UserSummary
 from pools.repository import SupabasePoolRepository, _to_bet, _to_list_item, _to_membership
-from pools.states import BetClosed, BetHasPicks
 
 
 class _FakeQuery:
@@ -271,7 +270,7 @@ def test_approve_all_join_requests_updates_only_requested_and_sorts_oldest_first
     ]
 
 
-def _bet_row(*, statement: str = "Who wins?", pick_count: int = 0) -> dict:
+def _bet_row(*, statement: str = "Who wins?") -> dict:
     return {
         "id": "bet-1",
         "pool_id": "pool-1",
@@ -286,18 +285,16 @@ def _bet_row(*, statement: str = "Who wins?", pick_count: int = 0) -> dict:
             {"id": "opt-2", "label": "Away", "position": 1},
             {"id": "opt-1", "label": "Home", "position": 0},
         ],
-        "picks": [{"count": pick_count}],
     }
 
 
-def test_to_bet_maps_pick_count_and_ordered_outcomes():
-    bet = _to_bet(_bet_row(pick_count=4))
-    assert bet.pick_count == 4
+def test_to_bet_maps_ordered_outcomes():
+    bet = _to_bet(_bet_row())
     assert [option.label for option in bet.options] == ["Home", "Away"]
 
 
 def test_get_pool_for_bet_returns_none_when_missing():
-    db = _FakeSupabaseClient({"bets": []})
+    db = _FakeSupabaseClient({"pools": []})
     repo = SupabasePoolRepository(db)
     assert repo.get_pool_for_bet("bet-missing") is None
 
@@ -306,47 +303,37 @@ def test_get_pool_for_bet_loads_owner_pool():
     pool_row = {
         **_pool_row(),
         "decider": {"id": "user-1", "name": "Ana"},
-        "bets": [_bet_row(pick_count=2)],
+        "bets": [_bet_row()],
         "memberships": [],
     }
-    db = _FakeSupabaseClient({"bets": [{"pool_id": "pool-1"}], "pools": [pool_row]})
+    db = _FakeSupabaseClient({"pools": [pool_row]})
     repo = SupabasePoolRepository(db)
 
     pool = repo.get_pool_for_bet("bet-1")
 
     assert pool is not None
     assert pool.id == "pool-1"
-    assert pool.bets[0].pick_count == 2
+    assert pool.bets[0].id == "bet-1"
 
 
-def test_update_bet_raises_when_pool_closed_in_meantime():
+def test_update_bet_returns_none_when_pool_closed_in_meantime():
     db = _FakeSupabaseClient({"pools": []})
     repo = SupabasePoolRepository(db)
     now = datetime(2030, 6, 1, 13, 0, tzinfo=timezone.utc)
 
-    try:
-        repo.update_bet("pool-1", "bet-1", BetChanges(statement="Late"), now)
-    except BetClosed:
-        pass
-    else:
-        raise AssertionError("Expected BetClosed")
+    assert repo.update_bet("pool-1", "bet-1", BetChanges(statement="Late"), now) is None
 
 
-def test_update_bet_raises_when_picks_arrived_before_structural_change():
+def test_update_bet_returns_none_when_picks_arrived_before_structural_change():
     db = _FakeSupabaseClient({"pools": [{"id": "pool-1"}], "picks": [{"id": "pick-1"}]})
     repo = SupabasePoolRepository(db)
     now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
 
-    try:
-        repo.update_bet("pool-1", "bet-1", BetChanges(options=("A", "B")), now)
-    except BetHasPicks:
-        pass
-    else:
-        raise AssertionError("Expected BetHasPicks")
+    assert repo.update_bet("pool-1", "bet-1", BetChanges(options=("A", "B")), now) is None
 
 
 def test_update_bet_replaces_outcomes_when_structural_change_succeeds():
-    updated_row = _bet_row(statement="Updated?", pick_count=0)
+    updated_row = _bet_row(statement="Updated?")
     db = _FakeSupabaseClient(
         {
             "pools": [{"id": "pool-1"}],

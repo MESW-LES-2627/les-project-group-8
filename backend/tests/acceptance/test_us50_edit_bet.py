@@ -69,7 +69,7 @@ def _save_pick(client, pool_id, bet, headers, *, outcome_index=0, answer_text=No
     return response.get_json()
 
 
-def test_50_1_creator_edits_every_field_of_open_bet_with_no_picks(client, open_pool_with_bet):
+def test_creator_edits_every_field_of_open_bet_with_no_picks(client, open_pool_with_bet):
     # Given my open Bet with no Picks
     pool, bet, (_, ana_headers), _ = open_pool_with_bet
 
@@ -123,7 +123,7 @@ def test_50_1_creator_edits_every_field_of_open_bet_with_no_picks(client, open_p
     assert choice_body["pick_count"] == 0
 
 
-def test_50_2_creator_edits_statement_and_presentation_when_bet_has_picks(client, open_pool_with_bet):
+def test_creator_edits_statement_and_presentation_when_bet_has_picks(client, open_pool_with_bet):
     # Given my Bet with Picks
     pool, bet, (_, ana_headers), (_, bruno_headers) = open_pool_with_bet
     saved_pick = _save_pick(client, pool["id"], bet, bruno_headers, outcome_index=1)
@@ -150,7 +150,7 @@ def test_50_2_creator_edits_statement_and_presentation_when_bet_has_picks(client
     assert picks[0]["outcome_id"] == saved_pick["outcome_id"]
 
 
-def test_50_2_pick_count_reaches_creator_only_never_who_picked_what(client, open_pool_with_bet):
+def test_pick_count_reaches_creator_only_never_who_picked_what(client, open_pool_with_bet):
     # Given a Bet with 2 Picks from Members
     pool, bet, (_, ana_headers), (_, bruno_headers) = open_pool_with_bet
     _save_pick(client, pool["id"], bet, ana_headers, outcome_index=0)
@@ -190,7 +190,7 @@ def test_50_2_pick_count_reaches_creator_only_never_who_picked_what(client, open
     ],
     ids=["add-option", "same-options", "switch-to-text", "resend-choice", "statement-and-options"],
 )
-def test_50_3_refuses_changing_outcomes_or_answer_type_when_bet_has_picks(
+def test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks(
     client, open_pool_with_bet, payload
 ):
     # Given a Bet with Picks
@@ -209,7 +209,7 @@ def test_50_3_refuses_changing_outcomes_or_answer_type_when_bet_has_picks(
     assert current["answer_type"] == "choice"
 
 
-def test_50_4_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
+def test_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
     # Given a closed Bet (past the Pool's deadline)
     pool, bet, (_, ana_headers), _ = open_pool_with_bet
     clock.now = now + timedelta(days=8)
@@ -226,30 +226,34 @@ def test_50_4_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, no
     assert "error" in response.get_json()
 
 
-def test_50_5_refuses_non_creator_and_unauthenticated_and_no_user(client, open_pool_with_bet):
+def test_refuses_non_creator_and_unauthenticated_and_no_user(client, open_pool_with_bet):
+    # Given an open Bet owned by Ana and another Member Bruno
     pool, bet, _, (_, bruno_headers) = open_pool_with_bet
-
-    # Unauthenticated -> 401
-    unauth = client.patch(f"/api/bets/{bet['id']}", json={"statement": "Nope"})
-    assert unauth.status_code == 401
-
-    # Account with no User -> 403
     ghost_headers = {"Authorization": f"Bearer {token_for(str(uuid.uuid4()))}"}
-    ghost = client.patch(f"/api/bets/{bet['id']}", json={"statement": "Nope"}, headers=ghost_headers)
-    assert ghost.status_code == 403
 
-    # Member who is not the Creator -> 403
+    # When an unauthenticated visitor, an account with no User, or a non-Creator tries to edit it
+    unauth = client.patch(f"/api/bets/{bet['id']}", json={"statement": "Nope"})
+    ghost = client.patch(f"/api/bets/{bet['id']}", json={"statement": "Nope"}, headers=ghost_headers)
     non_creator = client.patch(
         f"/api/bets/{bet['id']}", json={"statement": "Hijacked"}, headers=bruno_headers
     )
+
+    # Then each is refused (401, 403, 403)
+    assert unauth.status_code == 401
+    assert ghost.status_code == 403
     assert non_creator.status_code == 403
     assert "error" in non_creator.get_json()
 
 
 @pytest.mark.parametrize("bet_id", [str(uuid.uuid4()), "not-a-uuid"])
 def test_unknown_or_malformed_bet_id_returns_404(client, open_pool_with_bet, bet_id):
+    # Given an authenticated Creator and an unknown or malformed Bet id
     _, _, (_, ana_headers), _ = open_pool_with_bet
+
+    # When they call PATCH /api/bets/{bet_id}
     response = client.patch(f"/api/bets/{bet_id}", json={"statement": "Missing"}, headers=ana_headers)
+
+    # Then the API returns 404
     assert response.status_code == 404
     assert response.get_json() == {"error": "Bet not found."}
 
@@ -275,13 +279,19 @@ def test_unknown_or_malformed_bet_id_returns_404(client, open_pool_with_bet, bet
     ],
 )
 def test_validation_matches_create_bet_rules(client, open_pool_with_bet, payload):
+    # Given an open Bet owned by Ana
     _, bet, (_, ana_headers), _ = open_pool_with_bet
+
+    # When Ana sends an invalid edit payload
     response = client.patch(f"/api/bets/{bet['id']}", json=payload, headers=ana_headers)
+
+    # Then the API refuses with 400
     assert response.status_code == 400
     assert "error" in response.get_json()
 
 
 def test_text_bet_edit_validation_and_switching_to_choice(client, open_pool_with_bet):
+    # Given an open free-text Bet owned by Ana
     pool, _, (_, ana_headers), (_, bruno_headers) = open_pool_with_bet
     created = client.post(
         f"/api/pools/{pool['id']}/bets",
@@ -291,23 +301,29 @@ def test_text_bet_edit_validation_and_switching_to_choice(client, open_pool_with
     assert created.status_code == 201
     text_bet = created.get_json()
 
-    # Sending presentation or options on a text Bet fails with 400
-    assert client.patch(
+    # When Ana sends choice-only fields on a text Bet or switches to choice without options
+    with_presentation = client.patch(
         f"/api/bets/{text_bet['id']}", json={"presentation": "dropdown"}, headers=ana_headers
-    ).status_code == 400
-    assert client.patch(
+    )
+    with_options = client.patch(
         f"/api/bets/{text_bet['id']}", json={"options": ["1-0", "2-0"]}, headers=ana_headers
-    ).status_code == 400
-    # Switching text -> choice without options fails with 400
-    assert client.patch(
+    )
+    without_options = client.patch(
         f"/api/bets/{text_bet['id']}", json={"answer_type": "choice"}, headers=ana_headers
-    ).status_code == 400
+    )
 
-    # Editing statement on a text Bet with a Pick succeeds and keeps the Pick
+    # Then each invalid update is refused with 400
+    assert with_presentation.status_code == 400
+    assert with_options.status_code == 400
+    assert without_options.status_code == 400
+
+    # When Bruno submits a text Pick and Ana edits the statement
     _save_pick(client, pool["id"], text_bet, bruno_headers, answer_text="2-1")
     updated = client.patch(
         f"/api/bets/{text_bet['id']}", json={"statement": "Final score?"}, headers=ana_headers
     )
+
+    # Then the statement updates and pick_count is reported
     assert updated.status_code == 200
     assert updated.get_json()["statement"] == "Final score?"
     assert updated.get_json()["pick_count"] == 1

@@ -7,6 +7,7 @@ import {
 	cancelJoinRequest,
 	closePicking,
 	createBet,
+	deleteBet,
 	getLeaderboard,
 	getPool,
 	leavePool,
@@ -36,17 +37,29 @@ type BetErrors = {
 	presentation?: string;
 };
 
-/** Mirrors the API's limit, which counts code points rather than UTF-16 units. */
+/** Mirrors the API's limits. */
 const MAX_ANSWER_LENGTH = 500;
+const MAX_STATEMENT_LENGTH = 500;
+
+function validateStatement(statement: string): string | undefined {
+	if (!statement) return 'Statement cannot be empty.';
+	if (statement.length > MAX_STATEMENT_LENGTH) {
+		return `Statement must be at most ${MAX_STATEMENT_LENGTH} characters.`;
+	}
+	return undefined;
+}
+
+function validatePresentation(presentation: string): string | undefined {
+	if (presentation !== 'radio' && presentation !== 'dropdown') {
+		return 'Choose radio buttons or a dropdown.';
+	}
+	return undefined;
+}
 
 function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetInput } {
 	const fields: BetErrors = {};
-
-	if (!values.statement) {
-		fields.statement = 'Statement cannot be empty.';
-	} else if (values.statement.length > 500) {
-		fields.statement = 'Statement must be at most 500 characters.';
-	}
+	const statementError = validateStatement(values.statement);
+	if (statementError) fields.statement = statementError;
 
 	if (values.answer_type !== 'choice' && values.answer_type !== 'text') {
 		fields.answer_type = 'Choose multiple choice or free text.';
@@ -72,9 +85,8 @@ function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetI
 		fields.options = 'Options must be different.';
 	}
 
-	if (values.presentation !== 'radio' && values.presentation !== 'dropdown') {
-		fields.presentation = 'Choose radio buttons or a dropdown.';
-	}
+	const presentationError = validatePresentation(values.presentation);
+	if (presentationError) fields.presentation = presentationError;
 
 	const presentation: BetPresentation = values.presentation === 'dropdown' ? 'dropdown' : 'radio';
 	if (Object.keys(fields).length > 0) {
@@ -92,13 +104,11 @@ function validateLockedBetUpdate(
 	presentation: string | null
 ): { fields: BetErrors; input?: UpdateBetInput } {
 	const fields: BetErrors = {};
-	if (!statement) {
-		fields.statement = 'Statement cannot be empty.';
-	} else if (statement.length > 500) {
-		fields.statement = 'Statement must be at most 500 characters.';
-	}
-	if (presentation !== null && presentation !== 'radio' && presentation !== 'dropdown') {
-		fields.presentation = 'Choose radio buttons or a dropdown.';
+	const statementError = validateStatement(statement);
+	if (statementError) fields.statement = statementError;
+	if (presentation !== null) {
+		const presentationError = validatePresentation(presentation);
+		if (presentationError) fields.presentation = presentationError;
 	}
 	if (Object.keys(fields).length > 0) {
 		return { fields };
@@ -242,12 +252,12 @@ function requirePoolSession(event: PoolEvent) {
 	return event.locals.session;
 }
 
-/** Saves one of the Creator's changes to the Pool (US45, US49); a refusal shows on Manage pool. */
-async function changePool(
-	action: 'updatePool' | 'closePicking',
+/** Submits a Creator action and returns an action failure when the API refuses it. */
+async function submitPoolChange<Fields extends { action: string }>(
 	event: PoolEvent,
 	call: (accessToken: string) => Promise<unknown>,
-	values?: PoolFormValues
+	fields: Fields,
+	fallbackError: string
 ) {
 	const session = requirePoolSession(event);
 	const { locals, cookies, url } = event;
@@ -264,12 +274,25 @@ async function changePool(
 		}
 		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
 		return fail(status, {
-			action,
-			error: err instanceof Error ? err.message : 'Could not change the pool.',
-			...(values ? { values } : {})
+			...fields,
+			error: err instanceof Error ? err.message : fallbackError
 		});
 	}
-	return { action, saved: true };
+}
+
+async function changePool(
+	action: 'updatePool' | 'closePicking',
+	event: PoolEvent,
+	call: (accessToken: string) => Promise<unknown>,
+	values?: PoolFormValues
+) {
+	const failure = await submitPoolChange(
+		event,
+		call,
+		{ action, ...(values ? { values } : {}) },
+		'Could not change the pool.'
+	);
+	return failure ?? { action, saved: true };
 }
 
 export const actions = {
@@ -291,6 +314,18 @@ export const actions = {
 	},
 
 	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+
+	deleteBet: async (event) => {
+		requirePoolSession(event);
+		const betId = readField(await event.request.formData(), 'bet_id').trim();
+		const fields = { action: 'deleteBet' as const, betId };
+		if (!betId) {
+			return fail(400, { ...fields, error: 'Reload the page and try again.' });
+		}
+
+		const failure = await submitPoolChange(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
+		return failure ?? { ...fields, deleted: true };
+	},
 
 	resolve: async ({ params, request, locals, cookies, url }) => {
 		if (!locals.session) {
@@ -400,9 +435,7 @@ export const actions = {
 	},
 
 	updateBet: async (event) => {
-		const session = requirePoolSession(event);
-		const { locals, cookies, url } = event;
-		const back = new URL(poolPath(event), url);
+		requirePoolSession(event);
 
 		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
@@ -438,26 +471,13 @@ export const actions = {
 			});
 		}
 
-		try {
-			await updateBet(betId, input, session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await endSession(locals, cookies);
-				redirect(303, loginPath(back));
-			}
-			if (err instanceof ApiError && err.status === 403 && err.message === NO_USER) {
-				redirect(303, '/no-user');
-			}
-			const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
-			return fail(status, {
-				action: 'updateBet' as const,
-				betId,
-				error: err instanceof Error ? err.message : 'Could not update the bet.',
-				values
-			});
-		}
-
-		return { action: 'updateBet' as const, betId, saved: true };
+		const failure = await submitPoolChange(
+			event,
+			(token) => updateBet(betId, input, token),
+			{ action: 'updateBet' as const, betId, values },
+			'Could not update the bet.'
+		);
+		return failure ?? { action: 'updateBet' as const, betId, saved: true };
 	},
 
 	pick: async ({

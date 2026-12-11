@@ -144,7 +144,6 @@ class Bet:
     presentation: BetPresentation = BetPresentation.RADIO
     answer_strategy: AnswerStrategy = CHOICE_ANSWER
     resolution: Resolution | None = None
-    pick_count: int = 0
 
     @property
     def answer_type(self) -> AnswerType:
@@ -212,7 +211,9 @@ class Pool:
         self.state(now).require_bet_creation()
         return parse_new_bet(payload)
 
-    def bet_changes_from(self, bet_id: str, payload, by: User, now: datetime) -> BetChanges:
+    def bet_changes_from(
+        self, bet_id: str, payload, by: User, now: datetime, *, has_picks: bool = False
+    ) -> BetChanges:
         """Return what `by` changes in one of this Pool's Bets from `payload` (US50).
 
         The checks run in this order so status codes stay predictable: 404, 403,
@@ -222,44 +223,24 @@ class Pool:
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can edit bets.")
+        self._require_editor(by)
         payload = require_json_object(payload)
         accept_only(payload, "statement", "answer_type", "options", "presentation")
         if not payload:
             raise ValidationError("Send at least one field to change.")
         self.state(now).require_bet_edit()
         bet.state.require_edit()
-        if bet.pick_count > 0 and ("answer_type" in payload or "options" in payload):
+        if has_picks and ("answer_type" in payload or "options" in payload):
             raise BetHasPicks()
-        statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH) if "statement" in payload else None
-        answer_type = _answer_type_value(payload["answer_type"]) if "answer_type" in payload else None
-        target_type = answer_type if answer_type is not None else bet.answer_type
-        if target_type == AnswerType.TEXT:
-            for field in ("options", "presentation"):
-                if field in payload:
-                    raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-            if bet.answer_type != AnswerType.TEXT:
-                return BetChanges(
-                    statement=statement,
-                    answer_type=AnswerType.TEXT,
-                    options=(),
-                    presentation=BetPresentation.RADIO,
-                )
-            return BetChanges(statement=statement, answer_type=answer_type)
-        if "options" in payload:
-            options: tuple[str, ...] | None = _options(payload["options"])
-        elif bet.answer_type == AnswerType.TEXT:
-            options = _options(None)
-        else:
-            options = None
-        if "presentation" in payload:
-            presentation: BetPresentation | None = _presentation_value(payload["presentation"])
-        elif bet.answer_type == AnswerType.TEXT:
-            presentation = BetPresentation.RADIO
-        else:
-            presentation = None
-        return BetChanges(statement=statement, answer_type=answer_type, options=options, presentation=presentation)
+        return _parse_bet_changes(payload, current_type=bet.answer_type)
+
+    def require_bet_deletion(self, bet_id: str, by: User) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError("Only the pool's creator can delete its bets.")
+        bet = self.find_bet(bet_id)
+        if bet is None:
+            raise NotFoundError("Bet not found.")
+        bet.state.require_deletion()
 
     def changes_from(self, payload, by: User, now: datetime) -> PoolChanges:
         """Return what `by` changes in this Pool from `payload`, for the repository to save (US45, US49).
@@ -473,17 +454,50 @@ def parse_new_bet(payload) -> NewBet:
     accept_only(payload, "statement", "options", "presentation", "answer_type")
     statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH)
     answer_type = _answer_type(payload.get("answer_type"))
-    if answer_type == AnswerType.TEXT:
+    options, presentation = _parse_answer_fields(payload, target_type=answer_type, require_choice_defaults=True)
+    return NewBet(
+        statement=statement,
+        options=options if options is not None else (),
+        presentation=presentation if presentation is not None else BetPresentation.RADIO,
+        answer_type=answer_type,
+    )
+
+
+def _parse_bet_changes(payload: dict, *, current_type: AnswerType) -> BetChanges:
+    statement = required_text(payload, "statement", MAX_STATEMENT_LENGTH) if "statement" in payload else None
+    answer_type = _answer_type_value(payload["answer_type"]) if "answer_type" in payload else None
+    target_type = answer_type if answer_type is not None else current_type
+    switching_type = target_type != current_type
+    options, presentation = _parse_answer_fields(
+        payload, target_type=target_type, require_choice_defaults=switching_type
+    )
+    return BetChanges(
+        statement=statement,
+        answer_type=answer_type,
+        options=options,
+        presentation=presentation,
+    )
+
+
+def _parse_answer_fields(
+    payload: dict, *, target_type: AnswerType, require_choice_defaults: bool
+) -> tuple[tuple[str, ...] | None, BetPresentation | None]:
+    """Validate options and presentation for a target answer type (create or edit)."""
+    if target_type == AnswerType.TEXT:
         for field in ("options", "presentation"):
             if field in payload:
                 raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return NewBet(statement=statement, options=(), answer_type=answer_type)
-    return NewBet(
-        statement=statement,
-        options=_options(payload.get("options")),
-        presentation=_presentation(payload.get("presentation")),
-        answer_type=answer_type,
-    )
+        if require_choice_defaults:
+            return (), BetPresentation.RADIO
+        return None, None
+    options = _options(payload.get("options")) if ("options" in payload or require_choice_defaults) else None
+    if "presentation" in payload:
+        presentation: BetPresentation | None = _presentation_value(payload["presentation"])
+    elif require_choice_defaults:
+        presentation = BetPresentation.RADIO
+    else:
+        presentation = None
+    return options, presentation
 
 
 

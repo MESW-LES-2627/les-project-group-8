@@ -230,7 +230,7 @@ def test_decider_can_resolve_a_bet_with_no_answers(client, pool_repo, clock, sce
     # Then only the empty Bet's status changes
     assert response.status_code == 200
     resolved_bet = {**before_bet, "resolution": {"type": "text"}}
-    assert response.get_json() == {**resolved_bet, "pick_count": 0}
+    assert response.get_json() == resolved_bet
     assert resolution_snapshot(client, pool, empty_bet, decider, participants) == (
         resolved_bet, before_picks, before_records,
     )

@@ -247,6 +247,10 @@ export function updateBet(betId: string, input: UpdateBetInput, accessToken: str
 	});
 }
 
+export function deleteBet(betId: string, accessToken: string): Promise<void> {
+	return request<void>(`/bets/${encodeURIComponent(betId)}`, { method: 'DELETE', accessToken });
+}
+
 export function resolveBet(
 	poolId: string,
 	betId: string,

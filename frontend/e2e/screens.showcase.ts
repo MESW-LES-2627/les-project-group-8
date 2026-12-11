@@ -131,6 +131,15 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, open, 'pool-open.png');
 	await captureEditBet(page, WINNER.statement, 'edit-bet-open.png');
 	await captureEditPool(page, 'edit-pool-open.png');
+	// Skipped against the base app, which cannot delete Bets yet.
+	const winnerCard = betCard(page, WINNER.statement);
+	const deleteBet = winnerCard.getByRole('button', { name: 'Delete bet' });
+	if (await deleteBet.count()) {
+		await deleteBet.click();
+		const confirmation = winnerCard.getByRole('form', { name: 'Confirm bet deletion' });
+		await expect.soft(confirmation).toHaveScreenshot('delete-bet-confirmation.png');
+		await confirmation.getByRole('button', { name: 'Cancel' }).click();
+	}
 	// Skipped against the base app, which has no Members page yet.
 	const manage = page.getByRole('link', { name: /^(Manage members|Members)/ });
 	if (await manage.count()) {

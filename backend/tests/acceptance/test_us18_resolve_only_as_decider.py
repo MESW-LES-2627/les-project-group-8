@@ -64,11 +64,10 @@ def test_decider_who_is_not_creator_can_resolve(client, pool_repo, pool_with_dec
         json={"winning_outcome_id": winner}, headers=headers["decider"],
     )
 
-    # Then the resolution is accepted (without pick_count, since the decider is not the Creator)
+    # Then the resolution is accepted
     assert response.status_code == 200
-    public_bet = {key: value for key, value in bet.items() if key != "pick_count"}
     assert response.get_json() == {
-        **public_bet,
+        **bet,
         "resolution": {"type": "choice", "winning_outcome_id": winner},
         "winning_outcome_id": winner,
     }

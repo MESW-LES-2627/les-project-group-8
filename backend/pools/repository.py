@@ -21,12 +21,10 @@ from .models import (
     UserSummary,
     oldest_first,
 )
-from .states import BetClosed, BetHasPicks
 
 _BET_COLUMNS = (
     "id, pool_id, statement, winning_outcome_id, created_at, presentation, answer_type, resolved, text_judgements,"
-    " outcomes!outcomes_bet_id_fkey(id, label, position),"
-    " picks(count)"
+    " outcomes!outcomes_bet_id_fkey(id, label, position)"
 )
 
 _MEMBERSHIP_COLUMNS = "status, created_at, user:users!memberships_user_id_fkey(id, name)"
@@ -39,13 +37,13 @@ _POOL_LIST_BASE_COLUMNS = (
 
 _POOL_LIST_VIEWER_COLUMNS = f"{_POOL_LIST_BASE_COLUMNS}, memberships(status, created_at, user_id)"
 
-_POOL_COLUMNS = (
+_POOL_FIELDS = (
     "id, name, description, deadline, created_at, listed,"
     " creator:users!creator_id(id, name),"
-    " decider:users!decider_id(id, name),"
-    f" bets({_BET_COLUMNS}),"
-    f" memberships({_MEMBERSHIP_COLUMNS})"
+    " decider:users!decider_id(id, name)"
 )
+
+_POOL_COLUMNS = f"{_POOL_FIELDS}, bets({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})"
 
 
 class SupabasePoolRepository:
@@ -83,12 +81,28 @@ class SupabasePoolRepository:
         rows = self._db.table("pools").select(_POOL_COLUMNS).eq("id", pool_id).execute().data
         return _to_pool(rows[0]) if rows else None
 
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        """Return aggregate Pick counts for the Creator's Pool."""
+        rows = (
+            self._db.table("pools")
+            .select("bets(id, picks!picks_bet_id_fkey(count))")
+            .eq("id", pool_id)
+            .eq("creator_id", creator_id)
+            .execute()
+            .data
+        )
+        return {str(bet["id"]): bet["picks"][0]["count"] for bet in rows[0]["bets"]} if rows else {}
+
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
-        """The Pool that owns `bet_id`, or None if no Bet has that id."""
-        rows = self._db.table("bets").select("pool_id").eq("id", bet_id).execute().data
-        if not rows:
-            return None
-        return self.get_pool(str(rows[0]["pool_id"]))
+        """Return the owning Pool with only the requested Bet loaded."""
+        rows = (
+            self._db.table("pools")
+            .select(f"{_POOL_FIELDS}, bets!inner({_BET_COLUMNS}), memberships({_MEMBERSHIP_COLUMNS})")
+            .eq("bets.id", bet_id)
+            .execute()
+            .data
+        )
+        return _to_pool(rows[0]) if rows else None
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
         """The Pools with these ids, in one read and in no set order; unknown ids are left out."""
@@ -193,6 +207,19 @@ class SupabasePoolRepository:
         )
         return bool(rows)
 
+    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
+        """Delete only an unresolved row. The database cascades to its Outcomes and Picks."""
+        rows = (
+            self._db.table("bets")
+            .delete()
+            .eq("pool_id", pool_id)
+            .eq("id", bet_id)
+            .eq("resolved", False)
+            .execute()
+            .data
+        )
+        return bool(rows)
+
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, {"winning_outcome_id": winning_outcome_id})
 
@@ -244,8 +271,12 @@ class SupabasePoolRepository:
         )
         return _to_bet(row)
 
-    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet:
-        """Save `changes` to an open Bet, guarding against close or Pick races (US50)."""
+    def _bet_has_picks(self, bet_id: str) -> bool:
+        rows = self._db.table("picks").select("id").eq("bet_id", bet_id).limit(1).execute().data
+        return bool(rows)
+
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+        """Save `changes` to an open, unresolved Bet; return None if it no longer accepts them (US50)."""
         open_pool = (
             self._db.table("pools")
             .select("id")
@@ -255,18 +286,41 @@ class SupabasePoolRepository:
             .data
         )
         if not open_pool:
-            raise BetClosed()
-        if changes.changes_structure:
-            existing_picks = (
-                self._db.table("picks")
-                .select("id")
+            return None
+        if changes.changes_structure and self._bet_has_picks(bet_id):
+            return None
+        previous_outcomes: list[dict] = []
+        if changes.options is not None:
+            previous_outcomes = (
+                self._db.table("outcomes")
+                .select("label, position")
                 .eq("bet_id", bet_id)
-                .limit(1)
+                .order("position")
                 .execute()
                 .data
             )
-            if existing_picks:
-                raise BetHasPicks()
+            # Re-check right before deleting Outcomes so ON DELETE CASCADE never drops a concurrent Pick.
+            if self._bet_has_picks(bet_id):
+                return None
+            self._db.table("outcomes").delete().eq("bet_id", bet_id).execute()
+            if changes.options:
+                try:
+                    self._db.table("outcomes").insert(
+                        [
+                            {"bet_id": bet_id, "label": label, "position": position}
+                            for position, label in enumerate(changes.options)
+                        ]
+                    ).execute()
+                except Exception:
+                    # Restore the previous Outcomes if the insert fails (same cleanup pattern as create_bet/#31).
+                    if previous_outcomes:
+                        self._db.table("outcomes").insert(
+                            [
+                                {"bet_id": bet_id, "label": row["label"], "position": row["position"]}
+                                for row in previous_outcomes
+                            ]
+                        ).execute()
+                    raise
         values: dict[str, object] = {}
         if changes.statement is not None:
             values["statement"] = changes.statement
@@ -285,16 +339,7 @@ class SupabasePoolRepository:
                 .data
             )
             if not updated:
-                raise BetClosed()
-        if changes.options is not None:
-            self._db.table("outcomes").delete().eq("bet_id", bet_id).execute()
-            if changes.options:
-                self._db.table("outcomes").insert(
-                    [
-                        {"bet_id": bet_id, "label": label, "position": position}
-                        for position, label in enumerate(changes.options)
-                    ]
-                ).execute()
+                return None
         row = (
             self._db.table("bets")
             .select(_BET_COLUMNS)
@@ -361,8 +406,6 @@ def _to_user(row: dict) -> UserSummary:
 def _to_bet(row: dict) -> Bet:
     options = sorted(row.get("outcomes") or [], key=lambda outcome: outcome["position"])
     answer_type = AnswerType(row["answer_type"])
-    # `picks(count)` comes back as [{"count": n}].
-    counts = row.get("picks") or [{"count": 0}]
     return Bet(
         id=str(row["id"]),
         pool_id=str(row["pool_id"]),
@@ -372,7 +415,6 @@ def _to_bet(row: dict) -> Bet:
         presentation=BetPresentation(row["presentation"]),
         answer_strategy=answer_strategy_for(answer_type),
         resolution=_to_resolution(row, answer_type),
-        pick_count=counts[0]["count"],
     )
 
 

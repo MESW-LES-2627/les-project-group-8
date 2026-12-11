@@ -29,7 +29,6 @@ from pools.models import (
     UserSummary,
     oldest_first,
 )
-from pools.states import BetClosed, BetHasPicks
 from users.models import User
 
 
@@ -67,7 +66,7 @@ class FakePoolRepository:
     def __init__(self, users: FakeUserRepository):
         self._users = users
         self.pools: list[Pool] = []
-        self._pick_count = lambda _bet_id: 0
+        self.picks: dict[tuple[str, str], Pick] = {}
 
     def list_pools(self, member_id: str | None = None, viewer_id: str | None = None) -> list[PoolListItem]:
         chosen = [
@@ -90,9 +89,18 @@ class FakePoolRepository:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
         return self._with_current_names(pool) if pool is not None else None
 
+    def get_pick_counts(self, pool_id: str, creator_id: str) -> dict[str, int]:
+        pool = self.get_pool(pool_id)
+        if pool is None or pool.creator.id != creator_id:
+            return {}
+        return {bet.id: sum(pick.bet_id == bet.id for pick in self.picks.values()) for bet in pool.bets}
+
     def get_pool_for_bet(self, bet_id: str) -> Pool | None:
-        pool = next((pool for pool in self.pools if pool.find_bet(bet_id) is not None), None)
-        return self._with_current_names(pool) if pool is not None else None
+        for pool in self.pools:
+            bet = pool.find_bet(bet_id)
+            if bet is not None:
+                return self._with_current_names(replace(pool, bets=(bet,)))
+        return None
 
     def get_pools(self, pool_ids: set[str]) -> list[Pool]:
         return [self._with_current_names(pool) for pool in self.pools if pool.id in pool_ids]
@@ -108,13 +116,8 @@ class FakePoolRepository:
         read.memberships = tuple(
             replace(item, user=self._current_user(item.user)) for item in pool.memberships
         )
-        read.bets = tuple(self._copy_bet(bet) for bet in pool.bets)
+        read.bets = tuple(copy(bet) for bet in pool.bets)
         return read
-
-    def _copy_bet(self, bet: Bet) -> Bet:
-        copied = copy(bet)
-        copied.pick_count = self._pick_count(bet.id)
-        return copied
 
     def _current_user(self, summary: UserSummary) -> UserSummary:
         user = self._users.get(summary.id)
@@ -222,18 +225,18 @@ class FakePoolRepository:
         for pool in self.pools:
             if pool.id == pool_id:
                 pool.bets = pool.bets + (bet,)
-                return self._copy_bet(bet)
+                return copy(bet)
         raise AssertionError("Cannot seed a bet without its pool.")
 
-    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet:
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
         if pool is None or pool.deadline <= now:
-            raise BetClosed()
+            return None
         bet = pool.find_bet(bet_id)
         if bet is None or bet.resolution is not None:
-            raise BetClosed()
-        if changes.changes_structure and self._pick_count(bet_id) > 0:
-            raise BetHasPicks()
+            return None
+        if changes.changes_structure and any(pick.bet_id == bet_id for pick in self.picks.values()):
+            return None
         if changes.statement is not None:
             bet.statement = changes.statement
         if changes.answer_type is not None:
@@ -242,10 +245,20 @@ class FakePoolRepository:
             bet.presentation = changes.presentation
         if changes.options is not None:
             bet.options = tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options)
-        return self._copy_bet(bet)
+        return copy(bet)
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
+
+    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
+        for pool in self.pools:
+            bet = pool.find_bet(bet_id) if pool.id == pool_id else None
+            if bet is not None and bet.resolution is None:
+                pool.bets = tuple(item for item in pool.bets if item.id != bet_id)
+                for key in [key for key in self.picks if key[0] == bet_id]:
+                    del self.picks[key]
+                return True
+        return False
 
     def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
@@ -264,11 +277,7 @@ class FakePickRepository:
     def __init__(self, users: FakeUserRepository, pools: FakePoolRepository):
         self._users = users
         self._pools = pools
-        self.picks: dict[tuple[str, str], Pick] = {}
-        pools._pick_count = self.count_for_bet
-
-    def count_for_bet(self, bet_id: str) -> int:
-        return sum(1 for pick in self.picks.values() if pick.bet_id == bet_id)
+        self.picks = pools.picks
 
     def pool_ids_with_picks(self, user_id: str) -> set[str]:
         """Like the real read, which joins each Pick to its Bet for the Pool id."""
