@@ -147,6 +147,8 @@ export interface Bet {
 	answer_type: AnswerType;
 	presentation: BetPresentation;
 	resolution: Resolution | null;
+	/** Creator-only count shared by the Pool view (US51) and the Bet edit response (US50). */
+	pick_count?: number;
 	options: Outcome[];
 	created_at: string;
 }

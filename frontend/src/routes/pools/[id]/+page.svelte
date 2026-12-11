@@ -97,7 +97,7 @@
 					Could not load picks: {data.pickLoadError}
 				</p>
 			{/if}
-			{#if form?.action === 'pick' && !pool.bets.some((bet) => bet.id === form?.betId)}
+			{#if (form?.action === 'pick' || form?.action === 'deleteBet') && form.error && !pool.bets.some((bet) => bet.id === form?.betId)}
 				<p
 					role="alert"
 					class="mt-6 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
@@ -122,6 +122,9 @@
 
 			<section class="mt-8 space-y-4" aria-labelledby="bets-heading">
 				<h2 id="bets-heading" class="text-xl font-bold tracking-tight text-[var(--text)]">Bets</h2>
+				{#if form?.action === 'deleteBet' && form.deleted}
+					<p role="status" class="text-sm font-semibold text-[var(--accent)]">Bet deleted.</p>
+				{/if}
 				{#if pool.bets.length === 0}
 					<p class="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/50 p-6 text-sm text-[var(--text-muted)]">
 						No bets yet.

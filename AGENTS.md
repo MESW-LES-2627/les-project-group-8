@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in this repo's GitHub Issues and are managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in this repo's GitHub Issues and are managed with the `gh` CLI. Starting a story, Task or Bug: `bash scripts/start-issue.sh <n>` before the first commit, which assigns you and sets the board to `In progress`. When that work is finished: `bash scripts/finish-issue.sh <n>` pushes the branch, opens the pull request, requests reviewers, and sets the board to `In review`. See `docs/agents/issue-tracker.md`.
 
 ### Stacked PRs
 

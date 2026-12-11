@@ -471,6 +471,49 @@ paths:
               example:
                 error: "Pool not found."
 
+  /bets/{bet_id}:
+    delete:
+      summary: Delete a Bet
+      description: >
+        Only the Pool's Creator can delete an unresolved Bet, whether the Pool
+        is open or closed. The Bet, its Outcomes and its Picks are deleted
+        together. The Creator's Pool response includes each Bet's Pick count
+        for the confirmation step.
+      operationId: deleteBet
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BetId'
+      responses:
+        '204':
+          description: The Bet and its Outcomes and Picks were deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: The User is not the Pool's Creator, or the Account has no User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Only the pool's creator can delete its bets."
+        '404':
+          description: Unknown Bet id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Bet not found."
+        '409':
+          description: The Bet already has a Resolution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This bet is already resolved."
+
   /pools/{pool_id}/bets/{bet_id}/picks:
     post:
       summary: Save or replace the logged-in User's pick
@@ -1541,6 +1584,14 @@ components:
           maxItems: 10
           items:
             $ref: '#/components/schemas/Outcome'
+        pick_count:
+          type: integer
+          minimum: 0
+          description: >
+            Total number of Picks on this Bet, visible only to the Pool's
+            Creator, even while individual Picks are hidden. Full Pool
+            responses put this field on each of the Creator's Bets (US51).
+            US50's Bet edit response uses the same field on the updated Bet.
         winning_outcome_id:
           type: string
           format: uuid
