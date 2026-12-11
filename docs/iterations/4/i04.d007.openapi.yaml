@@ -346,6 +346,35 @@ paths:
               example:
                 error: "This pool is closed, and a closed pool never reopens."
 
+    delete:
+      summary: Delete a Pool
+      description: >
+        Only the Pool's Creator can delete it. The Pool, its Bets, Outcomes
+        and Picks are deleted together. A Pool with any Bet that has a
+        Resolution cannot be deleted, even if the Resolution is not revealed.
+      operationId: deletePool
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PoolId'
+      responses:
+        '204':
+          description: The Pool and its Bets, Outcomes and Picks were deleted.
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CreatorOnly'
+        '404':
+          $ref: '#/components/responses/PoolNotFound'
+        '409':
+          description: At least one Bet in the Pool has a Resolution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This pool has a resolved bet."
+
   /pools/{pool_id}/close:
     post:
       summary: Close picking now
@@ -1196,6 +1225,9 @@ components:
             notCreatorEdit:
               value:
                 error: "Only the pool's creator can edit the pool."
+            notCreatorDelete:
+              value:
+                error: "Only the pool's creator can delete the pool."
     PoolClosed:
       description: The Pool is past its deadline, and a Closed Pool never reopens (ADR 0009).
       content:
@@ -1393,6 +1425,10 @@ components:
           description: Empty when created; Bets are listed in creation order.
           items:
             $ref: '#/components/schemas/Bet'
+        can_delete:
+          type: boolean
+          description: >
+            Only included for the Creator. True when the Pool has no resolved Bets (US52).
         created_at:
           type: string
           format: date-time

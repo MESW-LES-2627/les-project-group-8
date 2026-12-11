@@ -68,6 +68,8 @@ export interface Pool {
 	creator: UserSummary;
 	decider: UserSummary;
 	bets: Bet[];
+	/** For the Creator only. True when no Bet in the Pool has a Resolution. */
+	can_delete?: boolean;
 	created_at: string;
 	/** Listed Pools are in Explore and anyone can read them; new Pools are unlisted. */
 	listed: boolean;
@@ -169,6 +171,9 @@ export interface UpdatePoolInput {
 	/** UTC ISO, in the future; refused once the Pool is closed. */
 	deadline?: string;
 }
+
+/** `DELETE /pools/{id}` has no request body and returns 204 with no content. */
+export type DeletePoolResponse = void;
 
 export type CreateBetInput =
 	| { answer_type: 'choice'; statement: string; options: string[]; presentation: BetPresentation }

@@ -145,7 +145,8 @@
 					listed={pool.listed}
 					deadline={pool.deadline}
 					status={pool.status}
-					form={form?.action === 'updatePool' || form?.action === 'closePicking' ? form : null}
+					canDelete={pool.can_delete}
+					form={form?.action === 'updatePool' || form?.action === 'closePicking' || form?.action === 'deletePool' ? form : null}
 				/>
 				<section
 					class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
