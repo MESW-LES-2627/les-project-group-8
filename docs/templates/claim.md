@@ -24,7 +24,7 @@ Team: Group 8 — PoolWithFriends
 | This tag | [`iter-N`](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-N) |
 | Changes since previous tag | [`iter-(N-1)...iter-N`](https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-(N-1)...iter-N) |
 | Generated views | [Release `iter-N`](https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-N) and its [Pages copy](https://mesw-les-2627.github.io/les-project-group-8/iter-N/) |
-| Vision | [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-N/docs/iterations/N/iNN.d001-vision.md) |
+| Vision | [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-N/docs/vision.md) |
 | MVP and Definition of Done | [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-N/docs/mvp.md) |
 | Stories in this increment | [Iteration backlog](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-N/docs/iterations/N/iNN.d008-iteration-backlog.md) |
 | Tests, policy and how to run | [Testing](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-N/docs/testing.md) |

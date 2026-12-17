@@ -69,7 +69,7 @@ shared under the same licence.
 
 The long-term ambition is for Pools to become a recurring part of how friends enjoy shared interests, covering anything from sports and contests to movies, video games and everyday events.
 
-By the end of the course, the [MVP](../3/i03.d002-mvp.md) should support the complete journey: create a Pool containing Bets, invite friends, make Picks before the deadline, resolve Bets and compare Records. Accounts preserve each person's identity and choices.
+By the end of the course, the [MVP](mvp.md) should support the complete journey: create a Pool containing Bets, invite friends, make Picks before the deadline, resolve Bets and compare Records. Accounts preserve each person's identity and choices.
 
 Templates, multiple rounds and richer statistics are possible future developments if we extend the product beyond the MVP.
 
@@ -83,29 +83,29 @@ Out of scope for the MVP:
 - Bets worth different amounts, custom rewards and advanced performance analytics.
 - A Decider other than the Pool's creator.
 
-Open-ended Bets are not a non-goal: [João's interview](../../assets/iterations/3/needs-interview-joao-cerqueira.md) asks for open-ended answers, which US28 and US33 ([#180](https://github.com/MESW-LES-2627/les-project-group-8/issues/180)) serve in iteration 3.
+Open-ended Bets are not a non-goal: [João's interview](assets/iterations/3/needs-interview-joao-cerqueira.md) asks for open-ended answers, which US28 and US33 ([#180](https://github.com/MESW-LES-2627/les-project-group-8/issues/180)) serve in iteration 3.
 
 ## How we built this board
 
 We wrote the board and checked it against Roman Pichler's
 [Product Vision Board checklist][pvb]. The criterion-by-criterion reviews of
-the board [before](../../assets/iterations/3/vision-board-review-2026-12-01.md)
-and [after](../../assets/iterations/3/vision-board-review-after.md) the
+the board [before](assets/iterations/3/vision-board-review-2026-12-01.md)
+and [after](assets/iterations/3/vision-board-review-after.md) the
 rewrite, and
-[after the needs-first rebuild](../../assets/iterations/3/vision-board-review-needs-first.md),
+[after the needs-first rebuild](assets/iterations/3/vision-board-review-needs-first.md),
 along with the decisions behind them
-([team feedback](../../assets/iterations/3/grilling-vision-board-feedback.md)
-and [needs-first rebuild](../../assets/iterations/3/grilling-needs-first.md)),
+([team feedback](assets/iterations/3/grilling-vision-board-feedback.md)
+and [needs-first rebuild](assets/iterations/3/grilling-needs-first.md)),
 are kept as records.
 
 - **Needs-first.** Rated **Partly** in the
-  [latest review](../../assets/iterations/3/vision-board-review-needs-first.md):
+  [latest review](assets/iterations/3/vision-board-review-needs-first.md):
   the product was chosen to solve João Cerqueira's problem, which his friend
   group had before the course began, and the 08/10/2026 exchange in the
-  [iteration 0 chat log](../../assets/iterations/0/_chat.txt) records João
+  [iteration 0 chat log](assets/iterations/0/_chat.txt) records João
   claiming the idea before the pitch, while his account of the problem was
   written down on 2026-12-01 in
-  [needs interview 1](../../assets/iterations/3/needs-interview-joao-cerqueira.md)
+  [needs interview 1](assets/iterations/3/needs-interview-joao-cerqueira.md)
   (which does not raise need 4). The Target group and Needs blocks above are
   rebuilt on that interview.
 - **Plain words in the people blocks, glossary terms in Product.** Vision,
@@ -117,8 +117,8 @@ are kept as records.
   found the goals lacking and asked us to plan monetisation, even if only
   through data collection.
 - **Open hypotheses.** Validated is rated **Partly** in the
-  [latest review](../../assets/iterations/3/vision-board-review-needs-first.md):
-  [needs interview 1](../../assets/iterations/3/needs-interview-joao-cerqueira.md)
+  [latest review](assets/iterations/3/vision-board-review-needs-first.md):
+  [needs interview 1](assets/iterations/3/needs-interview-joao-cerqueira.md)
   confirms the organiser's workload and participants' need for one place
   (from a team member, and without raising hidden Picks). Goal 1's repeat-use
   count is still the open test for the target group, the remaining needs, and
@@ -131,6 +131,6 @@ are kept as records.
 - Roman Pichler, *Strategize: Product Strategy and Product Roadmap Practices for the Digital Age*, 2nd edition, section "Capture Your Strategy with the Product Vision Board".
 
 [pvb]: https://www.romanpichler.com/downloads/tools/Product-Vision-Board-with-Checklist.pdf
-[glossary]: ../../../GLOSSARY.md
+[glossary]: ../GLOSSARY.md
 
 [^pvb]: Block prompt quoted from Roman Pichler's [Product Vision Board with Checklist][pvb].

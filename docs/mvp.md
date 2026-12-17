@@ -9,7 +9,7 @@ The MVP is six outcomes a user can do, [O1–O6](#mvp-outcomes-what-the-user-can
 A web application where friends create prediction Pools containing related Bets (Questions). Each person has their own Account and chooses one Outcome per Bet before the Pool's shared deadline. Once the events occur, the creator records the winning Outcomes. Participants can compare their predictions and track their wins and losses on a personal scoreboard. The pool creator is able to see all answers and broader statistics.
 
 This is the scope we propose to deliver by the end of the course. The
-[vision](iterations/3/i03.d001-vision.md) describes the broader product, while the
+[vision](vision.md) describes the broader product, while the
 [user stories](iterations/3/i03.d003-user-stories.md) detail the MVP requirements.
 
 ## Who is it for?
