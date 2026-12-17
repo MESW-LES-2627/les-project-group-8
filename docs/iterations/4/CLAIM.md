@@ -12,7 +12,7 @@ Previous tag: [`iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/tr
 | This tag | [`iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-4) |
 | Changes since previous tag | [`iter-3...iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-3...iter-4) |
 | Generated views | [Release `iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-4) and its [Pages copy](https://mesw-les-2627.github.io/les-project-group-8/iter-4/) |
-| Vision | `docs/vision.md`: _To fill before tagging_ |
+| Vision | [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d001-vision.md) |
 | MVP and Definition of Done | [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md) |
 | Stories in this increment | [Iteration backlog](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d008-iteration-backlog.md) |
 | Tests, policy and how to run | [Testing](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/testing.md) |
@@ -27,7 +27,7 @@ Previous tag: [`iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/tr
 
 ## Product Vision
 
-Open the Vision (`docs/vision.md`: _To fill before tagging_) for the Product Vision Board and its non-goals, and the [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md) for its outcomes and the [Definition of Done](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md#definition-of-done).
+Open the [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d001-vision.md) for the Product Vision Board and its non-goals, and the [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md) for its outcomes and the [Definition of Done](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md#definition-of-done).
 
 ## User Stories
 
@@ -35,7 +35,7 @@ Open the [iteration backlog](https://github.com/MESW-LES-2627/les-project-group-
 
 ## Acceptance Tests
 
-Open the [AC-to-test matrix](https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-4#ac-to-test-matrix) in the Release, generated from the backend acceptance suite (`backend/tests/acceptance/`, CI job `test`) and the Playwright specs (`frontend/e2e/`, CI job `e2e`) that ran for the tag; the Release names each suite's run. The [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md) shows each recorded story in the running app.
+Open the [AC-to-test matrix](https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-4#ac-to-test-matrix) in the Release, generated from the backend acceptance suite (`backend/tests/acceptance/`, CI job `test`) and the Playwright specs (`frontend/e2e/`, CI job `e2e`) that ran for the tag; the Release names each suite's run. The [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/README.md) shows each recorded story in the running app.
 
 ## Unit Tests
 
