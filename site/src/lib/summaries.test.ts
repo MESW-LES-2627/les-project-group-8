@@ -21,7 +21,9 @@ if (existsSync(claim))
 	for (const [, path] of readFileSync(claim, 'utf8').matchAll(
 		new RegExp(`/blob/iter-${iteration}/([^)#?\\s]+\\.md)`, 'g')
 	))
-		deliverables.add(path);
+		// An earlier iteration's documents are frozen and not this iteration's deliverables.
+		if (!/^docs\/iterations\/\d+\//.test(path) || path.startsWith(`docs/iterations/${iteration}/`))
+			deliverables.add(path);
 
 describe('every deliverable the claim links opens with a summary', () => {
 	it.each([...deliverables])('%s', (path) => {
