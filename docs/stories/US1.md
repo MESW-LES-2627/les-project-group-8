@@ -4,6 +4,7 @@ title: Create an account
 epic: E1
 outcome: O1
 status: Done
+route: /signup
 ---
 
 # US1: Create an account

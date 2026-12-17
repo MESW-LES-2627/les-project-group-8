@@ -4,6 +4,7 @@ title: Share a pool link
 epic: E2
 outcome: O3
 status: Done
+route: /pools/{id}
 ---
 
 # US7: Share a pool link

@@ -4,6 +4,7 @@ title: See the pools
 epic: E3
 outcome: O3
 status: Done
+route: /
 ---
 
 # US3: See the pools
