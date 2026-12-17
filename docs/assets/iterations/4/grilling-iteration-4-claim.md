@@ -66,6 +66,7 @@ and, after the first round:
 | 12 | Product Increment gaps | Fixed before tagging, as one ticket: `route:` in the story files, an outcome (or the reason for none) for US39–US42, a GIF for US47. |
 | 13 | Where the finish list lives | A "Close iteration 4" epic issue, one sub-issue per item, blockers as native dependencies. The claim never holds a to-do list. |
 | 14 | What is left before `iter-4` | Claim scaffold; vision move; AI critique; board screenshots; Product Increment gaps; the sprint goal written into `i04.d008` (it still quotes the board description); the retrospective filled; executive summaries (#643); the claim's verdict and placeholders filled; promotion PR `staging` to `main`, then tag `iter-4`; check that the publish run, the Release, `/iter-4/` and every claim link resolve. The rest of the site epic #636 is stretch. |
+| 15 | Overlap with PR #665 | #665 (site redesign) may not merge, and the close-out work cannot be stacked on it. This PR carries verbatim copies of #665's claim template (`docs/templates/claim.md`) and the summaries it adds to `i04.d008` and `i04.d009`, so nothing on the finish list waits for #665; identical edits merge cleanly if both land. #643 stays on the finish list for the other deliverables. #665's `stories.story.ts` change is code and stays there: the US47 recording only adds a story to that file. |
 
 ## 4. In Alef's words
 
