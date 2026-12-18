@@ -31,12 +31,13 @@ def documents(root):
 
 
 def missing(root):
-    return [p for p in documents(root) if not OPENS_WITH_SUMMARY.match((root / p).read_text())]
+    # A linked file that does not exist has no summary either.
+    return [p for p in documents(root) if not ((root / p).is_file() and OPENS_WITH_SUMMARY.match((root / p).read_text()))]
 
 
 if __name__ == "__main__":
     root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent)
     bad = missing(root)
     for path in bad:
-        print(f"{path}: the first `##` section after the title must be `## Summary` (docs/writing.md)")
+        print(f"{path}: missing, or the first `##` section after the title must be `## Summary` (docs/writing.md)")
     sys.exit(1 if bad else 0)

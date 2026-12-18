@@ -49,8 +49,9 @@ class Missing(unittest.TestCase):
             f"[old]({BLOB}/iter-4/docs/iterations/3/i03.d009-retrospective.md#do-differently)\n"
             f"[extra]({BLOB}/iter-4/docs/extra.md)\n"
             f"[api]({BLOB}/iter-4/docs/openapi.yaml)\n"
+            f"[gone]({BLOB}/iter-4/docs/gone.md)\n"
         ))
-        self.assertEqual(missing(self.root), ["docs/extra.md"])
+        self.assertEqual(missing(self.root), ["docs/extra.md", "docs/gone.md"])
 
 
 if __name__ == "__main__":
