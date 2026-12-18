@@ -642,8 +642,8 @@
       "title": "Add an error page for 404s and other errors",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/295",
       "joined": "2026-12-04T14:54:24Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-18T13:15:14Z",
+      "first_done": "2026-12-18T14:02:09Z",
       "first_assigned": {
         "at": "2026-12-04T15:01:52Z",
         "login": "Alef-Keuffer"
