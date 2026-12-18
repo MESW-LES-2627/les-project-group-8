@@ -1,4 +1,4 @@
-Generated from `staging` at commit 86faf07b914a066e0b92aa6b4086a0052c43121a by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50281677970. Do not edit: CI writes it.
+Generated from `staging` at commit e6c251aca9516f57adb9b7bc3f7e9ddccbd9e42a by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50281807602. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -993,5 +993,5 @@ The Tasks and Bugs on the board with no parent story.
 | [#692](https://github.com/MESW-LES-2627/les-project-group-8/issues/692) A dropped story leaves the Product Increment | Task | 1 | @Alef-Keuffer |  |
 | [#693](https://github.com/MESW-LES-2627/les-project-group-8/issues/693) Close #665's open issues as not planned | Task | 1 |  |  |
 | [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) Embed vision poster v3 in the living vision board | Task | 2 | @Alef-Keuffer |  |
-| [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 | @Alef-Keuffer | [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) |
+| [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 | @Alef-Keuffer |  |
 | [#703](https://github.com/MESW-LES-2627/les-project-group-8/issues/703) Add Pedro's personal statement to the iteration 4 AI critique | Task |  | @PedroLunet |  |

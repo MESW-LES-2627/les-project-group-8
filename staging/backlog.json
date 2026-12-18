@@ -1514,12 +1514,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 694,
-          "title": "Embed vision poster v3 in the living vision board"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 703,

@@ -128,5 +128,5 @@ The Tasks and Bugs on the board with no parent story.
 | [#692](https://github.com/MESW-LES-2627/les-project-group-8/issues/692) A dropped story leaves the Product Increment | Task | 1 | @Alef-Keuffer |  |
 | [#693](https://github.com/MESW-LES-2627/les-project-group-8/issues/693) Close #665's open issues as not planned | Task | 1 |  |  |
 | [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) Embed vision poster v3 in the living vision board | Task | 2 | @Alef-Keuffer |  |
-| [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 | @Alef-Keuffer | [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) |
+| [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 | @Alef-Keuffer |  |
 | [#703](https://github.com/MESW-LES-2627/les-project-group-8/issues/703) Add Pedro's personal statement to the iteration 4 AI critique | Task |  | @PedroLunet |  |
