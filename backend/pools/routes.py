@@ -64,6 +64,12 @@ def create_pools_blueprint(
         pool = service.update_pool(pool_id, request.get_json(silent=True), editor=current_user)
         return _pool_response(pool, current_user.id)
 
+    @blueprint.delete("/pools/<pool_id>")
+    @login_required
+    def delete_pool(pool_id, current_user: User):
+        service.delete_pool(pool_id, creator=current_user)
+        return "", 204
+
     @blueprint.post("/pools/<pool_id>/close")
     @login_required
     def close_picking(pool_id, current_user: User):
@@ -71,11 +77,44 @@ def create_pools_blueprint(
         pool = service.close_picking(pool_id, creator=current_user)
         return _pool_response(pool, current_user.id)
 
+    @blueprint.post("/pools/<pool_id>/lock")
+    @login_required
+    def lock_picks(pool_id, current_user: User):
+        _require_empty_body()
+        pool = service.lock_picks(pool_id, creator=current_user)
+        return _pool_response(pool, current_user.id)
+
+    @blueprint.post("/pools/<pool_id>/reveal")
+    @login_required
+    def reveal_now(pool_id, current_user: User):
+        _require_empty_body()
+        pool = service.reveal_now(pool_id, creator=current_user)
+        return _pool_response(pool, current_user.id)
+
     @blueprint.post("/pools/<pool_id>/bets")
     @login_required
     def create_bet(pool_id, current_user: User):
-        bet = service.create_bet(pool_id, request.get_json(silent=True), creator=current_user)
-        return jsonify(bet_to_json(bet)), 201
+        pool, bet = service.create_bet(pool_id, request.get_json(silent=True), creator=current_user)
+        now = clock()
+        return jsonify(bet_to_json(
+            bet,
+            revealed=pool.bet_revealed(bet, now),
+            show_resolution=pool.reveals_bet_to(bet, current_user.id, now),
+        )), 201
+
+    @blueprint.patch("/bets/<bet_id>")
+    @login_required
+    def update_bet(bet_id, current_user: User):
+        bet = service.update_bet(bet_id, request.get_json(silent=True), editor=current_user)
+        pool = service.get_pool(bet.pool_id)
+        now = clock()
+        counts = service.pick_counts_for_creator(pool, current_user.id)
+        return jsonify(bet_to_json(
+            bet,
+            pick_count=counts.get(bet.id, 0),
+            revealed=pool.bet_revealed(bet, now),
+            show_resolution=pool.reveals_bet_to(bet, current_user.id, now),
+        ))
 
     @blueprint.delete("/bets/<bet_id>")
     @login_required

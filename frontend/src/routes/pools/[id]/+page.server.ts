@@ -1,11 +1,9 @@
 import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
-import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
 import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
 	cancelJoinRequest,
-	closePicking,
 	createBet,
 	deleteBet,
 	getLeaderboard,
@@ -16,12 +14,14 @@ import {
 	requestToJoin,
 	resolveBet,
 	savePick,
+	updateBet,
 	updateCurrentUser,
-	updatePool
+	withdrawPick
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
+import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
 import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView } from '#lib/types.ts';
+import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
 	statement: string;
@@ -37,17 +37,29 @@ type BetErrors = {
 	presentation?: string;
 };
 
-/** Mirrors the API's limit, which counts code points rather than UTF-16 units. */
+/** Mirrors the API's limits. */
 const MAX_ANSWER_LENGTH = 500;
+const MAX_STATEMENT_LENGTH = 500;
+
+function validateStatement(statement: string): string | undefined {
+	if (!statement) return 'Statement cannot be empty.';
+	if (statement.length > MAX_STATEMENT_LENGTH) {
+		return `Statement must be at most ${MAX_STATEMENT_LENGTH} characters.`;
+	}
+	return undefined;
+}
+
+function validatePresentation(presentation: string): string | undefined {
+	if (presentation !== 'radio' && presentation !== 'dropdown') {
+		return 'Choose radio buttons or a dropdown.';
+	}
+	return undefined;
+}
 
 function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetInput } {
 	const fields: BetErrors = {};
-
-	if (!values.statement) {
-		fields.statement = 'Statement cannot be empty.';
-	} else if (values.statement.length > 500) {
-		fields.statement = 'Statement must be at most 500 characters.';
-	}
+	const statementError = validateStatement(values.statement);
+	if (statementError) fields.statement = statementError;
 
 	if (values.answer_type !== 'choice' && values.answer_type !== 'text') {
 		fields.answer_type = 'Choose multiple choice or free text.';
@@ -73,9 +85,8 @@ function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetI
 		fields.options = 'Options must be different.';
 	}
 
-	if (values.presentation !== 'radio' && values.presentation !== 'dropdown') {
-		fields.presentation = 'Choose radio buttons or a dropdown.';
-	}
+	const presentationError = validatePresentation(values.presentation);
+	if (presentationError) fields.presentation = presentationError;
 
 	const presentation: BetPresentation = values.presentation === 'dropdown' ? 'dropdown' : 'radio';
 	if (Object.keys(fields).length > 0) {
@@ -85,6 +96,28 @@ function validateBet(values: BetValues): { fields: BetErrors; input?: CreateBetI
 		fields,
 		input: { answer_type: 'choice', statement: values.statement, options: values.options, presentation }
 	};
+}
+
+/** Validates a Bet edit when the Bet already has Picks: only statement and (for choice) presentation change (US50). */
+function validateLockedBetUpdate(
+	statement: string,
+	presentation: string | null
+): { fields: BetErrors; input?: UpdateBetInput } {
+	const fields: BetErrors = {};
+	const statementError = validateStatement(statement);
+	if (statementError) fields.statement = statementError;
+	if (presentation !== null) {
+		const presentationError = validatePresentation(presentation);
+		if (presentationError) fields.presentation = presentationError;
+	}
+	if (Object.keys(fields).length > 0) {
+		return { fields };
+	}
+	const input: UpdateBetInput = { statement };
+	if (presentation === 'radio' || presentation === 'dropdown') {
+		input.presentation = presentation;
+	}
+	return { fields, input };
 }
 
 /** A choice form sends `outcome_id`; a text form sends `answer_text`. */
@@ -127,15 +160,13 @@ async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): P
 async function loadPicks(poolId: string, locals: App.Locals, cookies: Cookies) {
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
-	if (locals.session) {
-		try {
-			picks = await listPicks(poolId, locals.session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				clearLocalSession(locals, cookies);
-			} else if (!(err instanceof ApiError && err.status === 403)) {
-				pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
-			}
+	try {
+		picks = await listPicks(poolId, locals.session?.access_token);
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 401) {
+			clearLocalSession(locals, cookies);
+		} else if (!(err instanceof ApiError && err.status === 403)) {
+			pickLoadError = err instanceof Error ? err.message : 'Could not load picks.';
 		}
 	}
 	return { picks, pickLoadError };
@@ -207,61 +238,6 @@ export async function load({
 	};
 }
 
-/** After logging in, come back to the Pool itself, not to the action's URL. */
-const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
-
-type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL };
-
-function requirePoolSession(event: PoolEvent) {
-	if (!event.locals.session) {
-		redirect(303, loginPath(new URL(poolPath(event), event.url)));
-	}
-	return event.locals.session;
-}
-
-/** Submits a Creator action and returns an action failure when the API refuses it. */
-async function submitPoolChange<Fields extends { action: string }>(
-	event: PoolEvent,
-	call: (accessToken: string) => Promise<unknown>,
-	fields: Fields,
-	fallbackError: string
-) {
-	const session = requirePoolSession(event);
-	const { locals, cookies, url } = event;
-	const back = new URL(poolPath(event), url);
-	try {
-		await call(session.access_token);
-	} catch (err) {
-		if (err instanceof ApiError && err.status === 401) {
-			await endSession(locals, cookies);
-			redirect(303, loginPath(back));
-		}
-		if (err instanceof ApiError && err.noUser) {
-			redirect(303, '/no-user');
-		}
-		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
-		return fail(status, {
-			...fields,
-			error: err instanceof Error ? err.message : fallbackError
-		});
-	}
-}
-
-async function changePool(
-	action: 'updatePool' | 'closePicking',
-	event: PoolEvent,
-	call: (accessToken: string) => Promise<unknown>,
-	values?: PoolFormValues
-) {
-	const failure = await submitPoolChange(
-		event,
-		call,
-		{ action, ...(values ? { values } : {}) },
-		'Could not change the pool.'
-	);
-	return failure ?? { action, saved: true };
-}
-
 export const actions = {
 	join: (event) => membershipAction('join', event, poolPath(event), (token) => requestToJoin(event.params.id, token)),
 
@@ -270,17 +246,7 @@ export const actions = {
 
 	leave: (event) => membershipAction('leave', event, poolPath(event), (token) => leavePool(event.params.id, token)),
 
-	updatePool: async (event) => {
-		requirePoolSession(event);
-		const values = readPoolForm(await event.request.formData());
-		const { errors, input } = validatePoolUpdate(values);
-		if (!input) {
-			return fail(400, { action: 'updatePool' as const, ...poolFormError(errors, values) });
-		}
-		return changePool('updatePool', event, (token) => updatePool(event.params.id, input, token), values);
-	},
-
-	closePicking: (event) => changePool('closePicking', event, (token) => closePicking(event.params.id, token)),
+	...managePoolActions,
 
 	deleteBet: async (event) => {
 		requirePoolSession(event);
@@ -426,6 +392,74 @@ export const actions = {
 		}
 
 		return { action: 'addBet' as const, added: true };
+	},
+
+	updateBet: async (event) => {
+		requirePoolSession(event);
+
+		const form = await event.request.formData();
+		const betId = readField(form, 'bet_id').trim();
+		const structureLocked = readField(form, 'structure_locked') === '1';
+		const statement = readField(form, 'statement').trim();
+		const rawPresentation = form.has('presentation') ? readField(form, 'presentation') : null;
+		const values: BetValues = {
+			statement,
+			answer_type: readField(form, 'answer_type') || 'choice',
+			options: form.getAll('options').map((value) => (typeof value === 'string' ? value.trim() : '')),
+			presentation: rawPresentation || 'radio'
+		};
+
+		if (!betId) {
+			return fail(400, {
+				action: 'updateBet' as const,
+				betId,
+				error: 'Reload the page and try again.',
+				values
+			});
+		}
+
+		const { fields, input } = structureLocked
+			? validateLockedBetUpdate(statement, rawPresentation)
+			: validateBet(values);
+		if (!input) {
+			return fail(400, {
+				action: 'updateBet' as const,
+				betId,
+				error: 'Please fix the errors below.',
+				fields,
+				values
+			});
+		}
+
+		const failure = await submitPoolChange(
+			event,
+			(token) => updateBet(betId, input, token),
+			{ action: 'updateBet' as const, betId, values },
+			'Could not update the bet.'
+		);
+		return failure ?? { action: 'updateBet' as const, betId, saved: true };
+	},
+
+	withdrawPick: async (event) => {
+		requirePoolSession(event);
+
+		const form = await event.request.formData();
+		const betId = readField(form, 'bet_id').trim();
+		const fields = { action: 'withdrawPick' as const, betId };
+		if (!betId) {
+			return fail(400, {
+				...fields,
+				error: 'This form does not say which bet it is for. Reload the page and try again.'
+			});
+		}
+
+		const failure = await submitPoolChange(
+			event,
+			(token) => withdrawPick(event.params.id, betId, token),
+			fields,
+			'Could not withdraw your pick.'
+		);
+		return failure ?? { ...fields, withdrawn: true };
 	},
 
 	pick: async ({

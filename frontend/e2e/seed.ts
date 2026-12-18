@@ -1,5 +1,6 @@
+import type { Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { PASSWORD, newAccount } from './account.ts';
+import { logIn, newAccount, PASSWORD } from './account.ts';
 
 // Until Resolution has a UI (#73), setup writes Users, passed deadlines, Picks and winning Outcomes
 // straight to the database; the browser only reads. playwright.config.ts refuses a non-local
@@ -18,13 +19,34 @@ async function write<T>(query: PromiseLike<{ data: T | null; error: unknown }>):
 	return data!;
 }
 
-/** Creates a User through Supabase Auth; the sign-up trigger adds the User row. */
-export async function seedUser(): Promise<{ id: string; email: string; name: string }> {
-	const { email, name } = newAccount();
+/** Creates a confirmed Account through Supabase Auth; the sign-up trigger adds the User row. */
+export async function seedUser(
+	accountOrName: string | ReturnType<typeof newAccount> = newAccount()
+): Promise<{ id: string; email: string; name: string }> {
+	const account = typeof accountOrName === 'string'
+		? { ...newAccount(), name: accountOrName }
+		: accountOrName;
 	const { user } = await write<{ user: { id: string } | null }>(
-		db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { name } })
+		db.auth.admin.createUser({
+			email: account.email,
+			password: PASSWORD,
+			email_confirm: true,
+			user_metadata: { name: account.name }
+		})
 	);
-	return { id: user!.id, email, name };
+	return { id: user!.id, email: account.email, name: account.name };
+}
+
+/** Creates a User (a fresh one by default) and logs the browser in as them, on `/`. */
+export async function logInAsNewUser(
+	page: Page,
+	account = newAccount()
+): Promise<{ id: string; email: string; name: string }> {
+	const user = await seedUser(account);
+	await page.goto('/login');
+	await logIn(page, user.email);
+	await page.waitForURL('/');
+	return user;
 }
 
 /**
@@ -91,6 +113,17 @@ export async function betRowCounts(betId: string): Promise<{ bets: number; outco
 		write(db.from('picks').select('id').eq('bet_id', betId))
 	]);
 	return { bets: bets.length, outcomes: outcomes.length, picks: picks.length };
+}
+
+/** Use the original Bet ids to find any Outcomes or Picks left after deleting the Pool. */
+export async function poolRows(poolId: string, betIds: string[]) {
+	const [pools, bets, outcomes, picks] = await Promise.all([
+		write(db.from('pools').select('*').eq('id', poolId)),
+		write(db.from('bets').select('*').eq('pool_id', poolId).order('id')),
+		write(db.from('outcomes').select('*').in('bet_id', betIds).order('id')),
+		write(db.from('picks').select('*').in('bet_id', betIds).order('id'))
+	]);
+	return { pools, bets, outcomes, picks };
 }
 
 /** Makes the User a Member of the Pool (US35), if they are not one already. */

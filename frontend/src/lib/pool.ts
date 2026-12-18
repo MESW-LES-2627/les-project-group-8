@@ -1,20 +1,54 @@
 import { readField } from '#lib/form.ts';
-import type { Bet, CreatePoolInput, Outcome, UpdatePoolInput } from '#lib/types.ts';
+import type { Bet, CreatePoolInput, Outcome, PickVisibility, UpdatePoolInput } from '#lib/types.ts';
 
 export const POOL_NAME_MAX = 120;
 export const POOL_DESCRIPTION_MAX = 500;
+
+export const PICK_VISIBILITIES: PickVisibility[] = [
+	'always',
+	'at_bet_deadline',
+	'at_pool_deadline',
+	'at_reveal_time'
+];
+
+export const PICK_VISIBILITY_LABELS: Record<PickVisibility, string> = {
+	always: 'Always',
+	at_bet_deadline: "At the bet's deadline",
+	at_pool_deadline: "At the pool's deadline",
+	at_reveal_time: 'At a set reveal time'
+};
+
+export function pickVisibilityLabel(value: PickVisibility): string {
+	return PICK_VISIBILITY_LABELS[value];
+}
+
+/** Lowercase wording for the Pool page, e.g. "Picks show at the bet's deadline". */
+export function pickVisibilitySummary(value: PickVisibility): string {
+	return {
+		always: 'always',
+		at_bet_deadline: "at the bet's deadline",
+		at_pool_deadline: "at the pool's deadline",
+		at_reveal_time: 'at the reveal time'
+	}[value];
+}
 
 export type PoolFieldErrors = {
 	name?: string;
 	description?: string;
 	deadline?: string;
+	lock_at?: string;
+	pick_visibility?: string;
+	reveal_at?: string;
 };
 
 export type PoolFormValues = {
 	name: string;
 	description: string;
-	listed: boolean;
+	listed?: boolean;
 	deadline?: string;
+	lock_at?: string;
+	pick_visibility?: string;
+	reveal_at?: string;
 };
 
 export type PoolFormState = {
@@ -35,6 +69,15 @@ export function readPoolForm(form: FormData, options?: { requireDeadline?: boole
 	if (options?.requireDeadline || form.has('deadline')) {
 		values.deadline = readField(form, 'deadline').trim();
 	}
+	if (form.has('lock_at')) {
+		values.lock_at = readField(form, 'lock_at').trim();
+	}
+	if (form.has('pick_visibility')) {
+		values.pick_visibility = readField(form, 'pick_visibility').trim();
+	}
+	if (form.has('reveal_at')) {
+		values.reveal_at = readField(form, 'reveal_at').trim();
+	}
 	return values;
 }
 
@@ -47,11 +90,16 @@ export function poolFormError<T extends PoolFormValues>(errors: PoolFieldErrors,
 	};
 }
 
-function validatePoolFields(values: {
-	name: string;
-	description: string;
-	deadline?: string;
-}): { errors: PoolFieldErrors; deadlineIso?: string } {
+function validatePoolFields(
+	values: {
+		name: string;
+		description: string;
+		deadline?: string;
+		pick_visibility?: string;
+		reveal_at?: string;
+	},
+	{ mustBeFutureReveal = false }: { mustBeFutureReveal?: boolean } = {}
+): { errors: PoolFieldErrors; deadlineIso?: string; revealAtIso?: string; visibility?: PickVisibility } {
 	const errors: PoolFieldErrors = {};
 
 	if (!values.name) {
@@ -74,21 +122,63 @@ function validatePoolFields(values: {
 		}
 	}
 
-	return { errors, deadlineIso };
+	let visibility: PickVisibility | undefined;
+	if (values.pick_visibility !== undefined) {
+		if (!PICK_VISIBILITIES.includes(values.pick_visibility as PickVisibility)) {
+			errors.pick_visibility = 'Choose a pick visibility.';
+		} else {
+			visibility = values.pick_visibility as PickVisibility;
+		}
+	}
+
+	let revealAtIso: string | undefined;
+	if (visibility === 'at_reveal_time') {
+		const revealAt = validateRevealTime(values.reveal_at ?? '', mustBeFutureReveal);
+		if (revealAt.error) {
+			errors.reveal_at = revealAt.error;
+		} else {
+			revealAtIso = revealAt.iso;
+		}
+	}
+
+	return { errors, deadlineIso, revealAtIso, visibility };
 }
 
-/** Checks a new Pool; `input` (with the deadline as UTC ISO) is set only when there are no errors. */
-export function validatePool(values: CreatePoolInput): { errors: PoolFieldErrors; input?: CreatePoolInput } {
-	const { errors, deadlineIso } = validatePoolFields(values);
+/** Checks a new Pool; `input` (with dates as UTC ISO) is set only when there are no errors. */
+export function validatePool(values: PoolFormValues): { errors: PoolFieldErrors; input?: CreatePoolInput } {
+	const { errors, deadlineIso, revealAtIso, visibility } = validatePoolFields(values, {
+		mustBeFutureReveal: true
+	});
+	const { lock_at, pick_visibility: _discardedVisibility, reveal_at: _discardedReveal, ...pool } = values;
+	const lock = validateLockAt(lock_at ?? '', deadlineIso);
+	if (lock.error) errors.lock_at = lock.error;
 	if (Object.keys(errors).length > 0 || !deadlineIso) {
 		return { errors };
 	}
-	return { errors, input: { ...values, deadline: deadlineIso } };
+	return {
+		errors,
+		input: {
+			...pool,
+			deadline: deadlineIso,
+			...(lock.iso ? { lock_at: lock.iso } : {}),
+			...(visibility ? { pick_visibility: visibility } : {}),
+			...(revealAtIso ? { reveal_at: revealAtIso } : {})
+		} as CreatePoolInput
+	};
 }
 
-/** Checks Edit Pool fields (US45, US49): name and description use create rules, and deadline is checked only when present. */
+/** Checks Edit Pool fields (US45, US46, US48, US49): name and description use create rules; timing fields are checked when present. */
 export function validatePoolUpdate(values: PoolFormValues): { errors: PoolFieldErrors; input?: UpdatePoolInput } {
-	const { errors, deadlineIso } = validatePoolFields(values);
+	const { errors, deadlineIso, revealAtIso, visibility } = validatePoolFields(values);
+	let lockAt: string | null | undefined;
+	if (values.lock_at !== undefined) {
+		const lock = validateLockAt(values.lock_at, deadlineIso);
+		if (lock.error) {
+			errors.lock_at = lock.error;
+		} else {
+			lockAt = lock.iso;
+		}
+	}
 	if (Object.keys(errors).length > 0) {
 		return { errors };
 	}
@@ -98,9 +188,57 @@ export function validatePoolUpdate(values: PoolFormValues): { errors: PoolFieldE
 			name: values.name,
 			description: values.description,
 			listed: values.listed,
-			...(deadlineIso ? { deadline: deadlineIso } : {})
+			...(deadlineIso ? { deadline: deadlineIso } : {}),
+			...(lockAt !== undefined ? { lock_at: lockAt } : {}),
+			...(visibility ? { pick_visibility: visibility } : {}),
+			...(revealAtIso && visibility === 'at_reveal_time' ? { reveal_at: revealAtIso } : {})
 		}
 	};
+}
+
+/** Checks an optional Pick lock time (US46): empty clears it (`null`); otherwise must be a zoned timestamp no later than the deadline. */
+export function validateLockAt(
+	value: string,
+	deadlineIso?: string
+): { error?: string; iso?: string | null } {
+	if (!value) {
+		return { iso: null };
+	}
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		return { error: 'Pick lock is not a valid date.' };
+	}
+	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
+		return { error: 'Pick lock must include a time zone.' };
+	}
+	if (deadlineIso && date.getTime() > new Date(deadlineIso).getTime()) {
+		return { error: 'Pick lock must be no later than the deadline.' };
+	}
+	return { iso: date.toISOString() };
+}
+
+/** Checks a reveal time posted with its time zone (US48); `iso` is set only when it is valid. */
+export function validateRevealTime(
+	value: string,
+	mustBeFuture: boolean
+): { error?: string; iso?: string } {
+	if (!value) {
+		return { error: 'Choose a reveal time.' };
+	}
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		return { error: 'Reveal time is not a valid date.' };
+	}
+	if (!/(Z|[+-]\d\d:\d\d)$/i.test(value)) {
+		return { error: 'Reveal time must include a time zone.' };
+	}
+	if (mustBeFuture && date.getTime() <= Date.now()) {
+		return { error: 'Reveal time must be in the future.' };
+	}
+	// A UTC timestamp can carry microseconds from reveal_now; keep it exact instead of
+	// round-tripping through Date, which would truncate it.
+	const utcIso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?Z$/.test(value);
+	return { iso: utcIso ? value : date.toISOString() };
 }
 
 /** Checks a deadline posted with its time zone, for a new Pool or a moved one (US45); `iso` is set only when it is valid. */

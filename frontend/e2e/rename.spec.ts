@@ -1,5 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { expect, test } from './ac-tags.ts';
+import type { Page } from '@playwright/test';
+import { waitForHydration } from './account.ts';
+import { logInAsNewUser } from './seed.ts';
 
 /** Creates a Pool through the form and returns its detail page's path. */
 async function createPool(page: Page): Promise<string> {
@@ -13,11 +15,11 @@ async function createPool(page: Page): Promise<string> {
 	return new URL(page.url()).pathname;
 }
 
-test('a User renames themselves and the header and pools show the new name (30.1, 30.4)', async ({
+test('30.1, 30.4 a User renames themselves and the header and pools show the new name', { tag: ['@ac:30.1', '@ac:30.4'] }, async ({
 	page,
 	browser
 }) => {
-	const { name } = await signUp(page);
+	const { name } = await logInAsNewUser(page);
 	const poolPath = await createPool(page);
 
 	// The name in the header opens the User's Record, which links to the account page (US34).
@@ -43,8 +45,8 @@ test('a User renames themselves and the header and pools show the new name (30.1
 	await context.close();
 });
 
-test('a blank name is rejected and the saved name stays (30.3)', async ({ page }) => {
-	const { name } = await signUp(page);
+test('30.3 a blank name is rejected and the saved name stays', { tag: '@ac:30.3' }, async ({ page }) => {
+	const { name } = await logInAsNewUser(page);
 	await page.goto('/account');
 	await waitForHydration(page);
 

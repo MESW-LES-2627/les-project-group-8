@@ -23,7 +23,11 @@ export async function createPool(
 	page: Page,
 	name: string,
 	description: string,
-	{ listed = true }: { listed?: boolean } = {}
+	{
+		listed = true,
+		pickVisibility,
+		revealAt
+	}: { listed?: boolean; pickVisibility?: string; revealAt?: string } = {}
 ): Promise<string> {
 	await page.goto('/pools/new');
 	await waitForHydration(page);
@@ -33,9 +37,29 @@ export async function createPool(
 	if (await listedBox.count()) await listedBox.setChecked(listed);
 	// shortcut: the server judges deadlines by its real clock, so the open Pool closes in 2030; move it on before then.
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
+	const visibility = page.getByLabel('Pick visibility');
+	if (pickVisibility && (await visibility.count())) await visibility.selectOption(pickVisibility);
+	const revealInput = page.getByLabel('Reveal time');
+	if (revealAt && (await revealInput.count())) await revealInput.fill(revealAt);
 	await page.getByRole('button', { name: 'Create pool' }).click();
 	await page.waitForURL(/\/pools\/[^/?]+\?created/);
 	return new URL(page.url()).pathname;
+}
+
+/** Follows the Creator's management link, or stays on the management screen if it's already open. */
+export async function openManagePool(page: Page): Promise<Locator> {
+	if (!new URL(page.url()).pathname.endsWith('/manage')) {
+		await page.getByRole('link', { name: 'Manage pool', exact: true }).click();
+		await page.waitForURL(/\/manage$/);
+		await waitForHydration(page);
+	}
+	return page.getByRole('region', { name: 'Manage pool' });
+}
+
+export async function backToPool(page: Page, path: string): Promise<void> {
+	await page.getByRole('link', { name: 'Back to pool' }).click();
+	await page.waitForURL(path);
+	await waitForHydration(page);
 }
 
 export async function addBet(page: Page, bet: NewBet): Promise<void> {
@@ -58,7 +82,9 @@ export async function pickOutcome(page: Page, statement: string, label: string):
 	const dropdown = card.getByRole('combobox', { name: 'Your pick' });
 	if (await dropdown.count()) await dropdown.selectOption({ label });
 	else await card.getByRole('radio', { name: label }).check();
-	await card.getByRole('button', { name: /Save pick|Change pick/ }).click();
+	// The screenshot base may still require an explicit submit.
+	const submit = card.getByRole('button', { name: /^(Save|Change) pick$/ });
+	if (await submit.count()) await submit.click();
 	await expect(card.getByText(`Saved: ${label}`)).toBeVisible();
 }
 
@@ -135,9 +161,34 @@ export async function join(page: Page, path: string): Promise<void> {
 
 /** Moves the deadline of the Pool at `path` into the past: the UI only accepts future ones. */
 export async function closePool(path: string): Promise<void> {
+	const id = path.split('/').pop()!;
 	const { error } = await db
 		.from('pools')
-		.update({ deadline: '2026-05-31T12:00:00Z' })
+		.update({ deadline: '2026-05-31T12:00:00Z', lock_at: null })
+		.eq('id', id);
+	// Base branch in Screenshots/capture-base has no lock_at column yet.
+	if (error?.code === 'PGRST204') {
+		const fallback = await db.from('pools').update({ deadline: '2026-05-31T12:00:00Z' }).eq('id', id);
+		if (fallback.error) throw fallback.error;
+		return;
+	}
+	if (error) throw error;
+}
+
+/** Moves the Pick lock of the Pool at `path` to `lockAt` (default: into the past, while deadline stays future). */
+export async function setPoolLockAt(path: string, lockAt: string | null = '2026-05-31T12:00:00Z'): Promise<void> {
+	const { error } = await db
+		.from('pools')
+		.update({ lock_at: lockAt })
+		.eq('id', path.split('/').pop()!);
+	if (error) throw error;
+}
+
+/** Moves a Pool's reveal moment to `iso` (US48), for example into the past to reveal it. */
+export async function setRevealAt(path: string, iso: string): Promise<void> {
+	const { error } = await db
+		.from('pools')
+		.update({ reveal_at: iso })
 		.eq('id', path.split('/').pop()!);
 	if (error) throw error;
 }

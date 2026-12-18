@@ -1,12 +1,14 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signUp, waitForHydration } from './account.ts';
+import { expect, test } from './ac-tags.ts';
+import type { Browser, Page } from '@playwright/test';
+import { waitForHydration } from './account.ts';
 import { closePool, createPool, join } from './pool.ts';
+import { logInAsNewUser } from './seed.ts';
 
 // US39: See My Pools and Explore on home. Every test shares one database, so each checks only its own Pools.
 
 async function person(browser: Browser): Promise<Page> {
 	const page = await (await browser.newContext()).newPage();
-	await signUp(page);
+	await logInAsNewUser(page);
 	return page;
 }
 
@@ -51,7 +53,7 @@ async function shown(page: Page, names: string[]): Promise<string[]> {
 	return visible;
 }
 
-test('39.1, 39.5 My Pools opens first, with the Pools I created or joined, filtered by role', async ({ browser }) => {
+test('39.1, 39.5 My Pools opens first, with the Pools I created or joined, filtered by role', { tag: ['@ac:39.1', '@ac:39.5'] }, async ({ browser }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -68,7 +70,7 @@ test('39.1, 39.5 My Pools opens first, with the Pools I created or joined, filte
 	expect(await shown(ana, all)).toEqual([names.benSecret]);
 });
 
-test('39.2, 39.3 Explore holds listed Pools only, and is all a logged-out visitor sees', async ({ browser, page }) => {
+test('39.2, 39.3 Explore holds listed Pools only, and is all a logged-out visitor sees', { tag: ['@ac:39.2', '@ac:39.3'] }, async ({ browser, page }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -82,7 +84,7 @@ test('39.2, 39.3 Explore holds listed Pools only, and is all a logged-out visito
 	expect(await shown(page, all)).toEqual([names.anaOpen, names.benListed]);
 });
 
-test('39.4 Open, Closed and All filter either tab, and survive a reload', async ({ browser }) => {
+test('39.4 Open, Closed and All filter either tab, and survive a reload', { tag: '@ac:39.4' }, async ({ browser }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -104,7 +106,7 @@ test('39.4 Open, Closed and All filter either tab, and survive a reload', async 
 	expect(await shown(ana, all)).toEqual([names.anaOpen, names.benListed]);
 });
 
-test('status and role chips filter client-side with URL sync and browser history, while tab switches load from server (#521)', async ({ browser }) => {
+test('status and role chips filter client-side with URL sync and browser history, while tab switches load from server (#521)', { annotation: { type: 'no-ac', description: 'guards client-side filtering and history (#521); AC 39.4 has its own test' } }, async ({ browser }) => {
 	const { ana, names } = await pools(browser);
 	const all = Object.values(names);
 	await open(ana, '/');
@@ -185,4 +187,25 @@ test('status and role chips filter client-side with URL sync and browser history
 	await expect(ana.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Closed', exact: true })).toHaveAttribute('aria-current', 'true');
 	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Created by me', exact: true })).toHaveAttribute('aria-current', 'true');
 	expect(await shown(ana, all)).toEqual([names.anaClosed]);
+});
+
+test('both lists default to Pools accepting Picks before newer closed Pools', { annotation: { type: 'no-ac', description: 'checks the default sort, which no story has an AC for' } }, async ({ page }) => {
+	await logInAsNewUser(page);
+	const accepting = unique('Zebra picks');
+	const closed = unique('Alpine closed');
+	await createPool(page, accepting, '');
+	await closePool(await createPool(page, closed, ''));
+
+	for (const path of ['/', '/?tab=explore']) {
+		await open(page, path);
+		const headings = page.getByRole('region', { name: 'Pools list' }).getByRole('heading', {
+			name: new RegExp(`^(${accepting}|${closed})$`),
+			level: 2
+		});
+		const sort = page.getByRole('combobox', { name: 'Sort pools' });
+		await expect(headings).toHaveText([accepting, closed]);
+		await expect(sort).toHaveValue('default');
+		await sort.selectOption('name-asc');
+		await expect(headings).toHaveText([accepting, closed].sort());
+	}
 });

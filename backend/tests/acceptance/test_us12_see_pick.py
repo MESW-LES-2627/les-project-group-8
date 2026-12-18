@@ -1,8 +1,11 @@
 """US12: See my own pick."""
 
+import pytest
+
 from tests.acceptance.steps import create_bet, create_pool, pick_payload, sign_in
 
 
+@pytest.mark.ac("10.2", "12.1")
 def test_my_saved_pick_is_highlighted_when_i_open_the_pool(
     client,
     user_repo,
@@ -37,6 +40,7 @@ def test_my_saved_pick_is_highlighted_when_i_open_the_pool(
     assert response.get_json()["picks"][0]["outcome_id"] == outcome["id"]
 
 
+@pytest.mark.ac("12.2")
 def test_open_pool_without_a_pick_offers_the_pick_action(
     client,
     user_repo,
@@ -64,6 +68,7 @@ def test_open_pool_without_a_pick_offers_the_pick_action(
     assert response.get_json() == {"picks": []}
 
 
+@pytest.mark.ac("11.2", "25.3")
 def test_bets_keep_independent_picks_and_pool_reads_exclude_other_pools(
     client,
     user_repo,
@@ -140,11 +145,12 @@ def test_bets_keep_independent_picks_and_pool_reads_exclude_other_pools(
     assert {pick["user_id"] for pick in picks} == {ana.id}
 
 
-def test_my_pick_without_login_is_rejected(
+@pytest.mark.ac("48.3")
+def test_a_logged_out_reader_cannot_see_an_unrevealed_pick(
     client,
     user_repo,
 ):
-    # Given I am not logged in
+    # Given a listed Pool still has an unrevealed Pick
     _, headers = sign_in(user_repo)
     pool = create_pool(
         client,
@@ -155,10 +161,16 @@ def test_my_pick_without_login_is_rejected(
         pool["id"],
         headers,
     )
+    saved = client.post(
+        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
+        json=pick_payload(bet["options"][0]["id"]),
+        headers=headers,
+    )
+    assert saved.status_code == 201
 
-    # When I ask for my pick without a token
+    # When a logged-out reader opens its Picks
     response = client.get(f"/api/pools/{pool['id']}/picks")
 
-    # Then I am told to log in
-    assert response.status_code == 401
-    assert response.get_json() == {"error": "Authentication required."}
+    # Then the unrevealed Pick is absent
+    assert response.status_code == 200
+    assert response.get_json() == {"picks": []}
