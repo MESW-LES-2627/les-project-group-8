@@ -139,6 +139,8 @@ jobs:
             GH_TOKEN=$PROJECT_TOKEN python3 scripts/iteration_backlog.py "$OUT/traceability.json" "$OUT" \
               --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" "${iteration[@]}"
             GH_TOKEN=$PROJECT_TOKEN python3 scripts/board_history.py "$OUT" --repo "$GITHUB_REPOSITORY" "${iteration[@]}"
+          else
+            echo "::warning::No PROJECT_TOKEN: the iteration backlog and the board history are not published."
           fi
           python3 scripts/publish_views.py "$OUT/traceability.json" "$OUT" \
             --ref "$GITHUB_REF_NAME" --sha "$GITHUB_SHA" --run-url "$RUN_URL" --repo "$GITHUB_REPOSITORY"
