@@ -4,13 +4,13 @@
     python3 scripts/board_history.py OUT_DIR --repo OWNER/REPO [--iteration N]
 
 Reads the board "Group 8 — Iteration N" (--iteration), or the open one with the highest number, and replays each
-item's timeline: its project status changes on this board, its assignments, and when it was opened, closed and reopened. Writes
-OUT_DIR/board-history.md and OUT_DIR/board-history.json with one table per view, the Iteration N board (label
-user-story, never an epic) and Technical work (issue type Task or Bug). A row holds when the item joined the board, its
-first In progress, its first Done, its first assignment and to whom, its linked PRs, its current Estimate and its
-status at T. T is one second before the first story left To do, not counting a story closed as not planned or a
-duplicate; the script computes and prints it, so nobody picks
-the moment shown. The timeline does not record Estimate changes, so estimates are current values.
+item's timeline: its project status changes on this board, its assignments, and when it was opened, closed and
+reopened. Writes OUT_DIR/board-history.md and OUT_DIR/board-history.json with one table per view, the Iteration N
+board (label user-story, never an epic) and Technical work (issue type Task or Bug). A row holds when the item joined
+the board, its first In progress, its first Done, its first assignment and to whom, its linked PRs, its current
+Estimate and its status at T. T is one second before the first story left To do, not counting a story closed as not
+planned or a duplicate; the script computes and prints it, so nobody picks the moment shown. The timeline does not
+record Estimate changes, so estimates are current values.
 A failed board read, or no such board, warns and writes nothing: the other views still publish.
 Needs a token with the project scope in GH_TOKEN (PROJECT_TOKEN in CI). Self-check: scripts/test_board_history.py.
 """
@@ -21,7 +21,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from board import READ_ERRORS, board_items, current_board, warn
+from iteration_backlog import cell, labels
 
+# shortcut: replays only the first EVENTS timeline events per issue and warns past it; paginate timelineItems if one does.
 EVENTS = 100
 CONTENT = (
     "... on Issue{number title url createdAt closedAt issueType{name} labels(first:20){nodes{name}} "
@@ -37,10 +39,6 @@ def fetch_board(owner, iteration=None):
     """(board, item nodes) through `gh api graphql`, or None when there is no such board."""
     board = current_board(owner, iteration)
     return board and (board, list(board_items(owner, board["number"], CONTENT)))
-
-
-def labels(issue):
-    return {label["name"] for label in issue.get("labels", {}).get("nodes", [])}
 
 
 def is_story(issue):
@@ -107,10 +105,6 @@ def history_rows(items, number, t):
     technical = [row(item, number, t) for item in issues
                  if (item["content"].get("issueType") or {}).get("name") in ("Task", "Bug")]
     return stories, technical
-
-
-def cell(text):
-    return str(text).replace("|", "\\|")
 
 
 def render_markdown(title, iteration, t, stories, technical):
