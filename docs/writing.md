@@ -2,7 +2,7 @@
 
 ## Summary
 
-- [The summary](#the-summary): how every document opens, in at most 50 words of pointing bullets.
+- [The summary](#the-summary): the bullet form every document opens with.
 - [Deliverables](#deliverables-the-executive-summary): the `## Summary` heading, its review and its check.
 - [Why](#why): the professor's feedback behind the rule.
 
@@ -44,7 +44,7 @@ This applies to every document, not only those the iteration claim (`docs/iterat
 A deliverable is a document the iteration claim links. Every deliverable opens with an executive summary in the form [above](#the-summary), so a reader who opens it from the claim finds the detail first:
 
 - The first `##` heading after the `#` title is exactly `## Summary`.
-- The summary is everything from that heading to the next `##` heading: only its 1 to 4 bullets and blank lines.
+- The summary is everything from that heading to the next `##` heading.
 - Nothing but blank lines sits between the `#` title and `## Summary`. Text that used to open the document moves under its own heading after the summary.
 
 A deliverable not written yet, such as a retrospective before the review, still links to the empty heading and says when it will be filled:
@@ -57,7 +57,7 @@ The AI agent that writes or updates a deliverable writes or updates its summary 
 
 The API contract, [`openapi.yaml`](openapi.yaml), is YAML, not Markdown: its summary is the first paragraph of `info.description`, in the same bullet form. Only the human review before tagging checks it.
 
-[`scripts/summaries.py`](../scripts/summaries.py) runs on traceability CI and fails when a document of the current iteration does not open with `## Summary`. [Issue #709](https://github.com/MESW-LES-2627/les-project-group-8/issues/709) extends it to fail unless the section is only bullets and blank lines, each bullet has a link, there are 1 to 4 bullets and there are at most 50 words. The current iteration is the highest `docs/iterations/N/`. The check covers its deliverables (`iNN.dNNN-*.md`), the living documents the script lists, and every `.md` the iteration's claim links. An earlier iteration's documents the claim links, such as the previous retrospective, are frozen and exempt.
+[`scripts/summaries.py`](../scripts/summaries.py) runs on traceability CI and fails when a document of the current iteration does not open with `## Summary`. The current iteration is the highest `docs/iterations/N/`. The check covers its deliverables (`iNN.dNNN-*.md`), the living documents the script lists, and every `.md` the iteration's claim links. An earlier iteration's documents the claim links, such as the previous retrospective, are frozen and exempt. [Issue #709](https://github.com/MESW-LES-2627/les-project-group-8/issues/709) will extend the check to enforce the [bullet form](#the-summary); until then, only the review does.
 
 Decided in decision 15 of the [Pages site redesign grilling record](https://github.com/MESW-LES-2627/les-project-group-8/blob/8a61199f6df4ad3176f7c0faa0ba8d94635c62b8/docs/assets/iterations/4/grilling-staging-site-redesign.md) and in [ADR 0017](https://github.com/MESW-LES-2627/les-project-group-8/blob/8a61199f6df4ad3176f7c0faa0ba8d94635c62b8/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md). The check's move to traceability CI and the review before tagging are decisions 4 to 6 of the [no-site grilling record](assets/iterations/4/grilling-no-site.md), under [ADR 0018](adr/0018-the-claim-is-the-reading-surface-there-is-no-site.md). The bullet form, the 50-word cap and the check that will enforce them are decided in the [short summaries grilling record](assets/iterations/4/grilling-short-summaries.md).
 
