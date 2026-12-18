@@ -7,8 +7,8 @@
       "title": "US47: Per-Bet lock and deadline",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
       "joined": "2026-12-05T14:43:53Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-17T19:01:26Z",
+      "first_done": "2026-12-17T02:12:17Z",
       "first_assigned": null,
       "prs": [
         {
@@ -26,8 +26,8 @@
       "title": "US56: Withdraw a Pick",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/458",
       "joined": "2026-12-05T14:52:41Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-17T01:14:42Z",
+      "first_done": "2026-12-17T16:27:25Z",
       "first_assigned": {
         "at": "2026-12-08T02:54:07Z",
         "login": "denisdpt"
@@ -48,9 +48,12 @@
       "title": "US46: Lock picks",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/408",
       "joined": "2026-12-05T14:43:18Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:17:48Z",
+      "first_done": "2026-12-17T00:43:20Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:17:40Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 546,
@@ -67,9 +70,12 @@
       "title": "US48: Pick visibility and reveal",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/419",
       "joined": "2026-12-05T14:45:57Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T23:15:09Z",
+      "first_done": "2026-12-17T15:55:52Z",
+      "first_assigned": {
+        "at": "2026-12-16T23:00:23Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 563,
@@ -86,9 +92,12 @@
       "title": "US41: Filter Pools by Creator",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/349",
       "joined": "2026-12-05T12:15:58Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T11:17:14Z",
+      "first_done": "2026-12-17T00:21:16Z",
+      "first_assigned": {
+        "at": "2026-12-11T14:58:58Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 544,
@@ -105,9 +114,12 @@
       "title": "US40: Search Pools by name",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/348",
       "joined": "2026-12-05T12:15:56Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-11T15:31:35Z",
+      "first_done": "2026-12-17T00:21:19Z",
+      "first_assigned": {
+        "at": "2026-12-11T14:58:55Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 540,
@@ -124,9 +136,12 @@
       "title": "US42: Filter Pools by Member",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/350",
       "joined": "2026-12-05T12:16:01Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:10:19Z",
+      "first_done": "2026-12-17T00:21:15Z",
+      "first_assigned": {
+        "at": "2026-12-11T14:59:01Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 545,
@@ -144,7 +159,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/425",
       "joined": "2026-12-05T14:47:05Z",
       "first_in_progress": "2026-12-09T15:17:29Z",
-      "first_done": null,
+      "first_done": "2026-12-09T15:56:17Z",
       "first_assigned": {
         "at": "2026-12-09T14:02:00Z",
         "login": "negarpoormehdi"
@@ -165,9 +180,12 @@
       "title": "US58: Confirm my email",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/472",
       "joined": "2026-12-05T15:17:35Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T00:53:11Z",
+      "first_done": "2026-12-17T15:26:00Z",
+      "first_assigned": {
+        "at": "2026-12-16T00:49:45Z",
+        "login": "Joaolfc0"
+      },
       "prs": [
         {
           "number": 558,
@@ -184,9 +202,12 @@
       "title": "US50: Edit a Bet",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/430",
       "joined": "2026-12-05T14:47:49Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-10T15:47:03Z",
+      "first_done": "2026-12-16T23:52:29Z",
+      "first_assigned": {
+        "at": "2026-12-10T15:46:58Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 538,
@@ -203,8 +224,8 @@
       "title": "US51: Delete a Bet",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/435",
       "joined": "2026-12-05T14:48:43Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-10T10:14:16Z",
+      "first_done": "2026-12-11T09:46:44Z",
       "first_assigned": {
         "at": "2026-12-08T02:54:01Z",
         "login": "denisdpt"
@@ -227,7 +248,10 @@
       "joined": "2026-12-05T15:16:54Z",
       "first_in_progress": "2026-12-08T19:53:24Z",
       "first_done": "2026-12-09T13:30:11Z",
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-09T22:16:51Z",
+        "login": "Joaolfc0"
+      },
       "prs": [
         {
           "number": 501,
@@ -244,8 +268,8 @@
       "title": "US52: Delete a Pool",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/440",
       "joined": "2026-12-05T14:49:39Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-10T18:23:48Z",
+      "first_done": "2026-12-17T00:28:26Z",
       "first_assigned": {
         "at": "2026-12-08T02:54:04Z",
         "login": "denisdpt"
@@ -288,9 +312,12 @@
       "title": "US54: Bets awaiting Resolution and Resolved Pools",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/450",
       "joined": "2026-12-05T14:51:20Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-10T15:33:31Z",
+      "first_done": "2026-12-15T13:26:50Z",
+      "first_assigned": {
+        "at": "2026-12-10T15:33:00Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 537,
@@ -395,8 +422,8 @@
       "title": "US53: Confirm before Resolution",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/445",
       "joined": "2026-12-05T14:50:35Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-09T15:58:42Z",
+      "first_done": "2026-12-15T13:03:03Z",
       "first_assigned": {
         "at": "2026-12-09T15:35:26Z",
         "login": "negarpoormehdi"
@@ -417,9 +444,12 @@
       "title": "US55: Warn about a Pool with no Bets",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/455",
       "joined": "2026-12-05T14:52:09Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-10T15:24:00Z",
+      "first_done": "2026-12-15T13:11:53Z",
+      "first_assigned": {
+        "at": "2026-12-10T15:23:38Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 536,
@@ -459,7 +489,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/352",
       "joined": "2026-12-05T12:16:07Z",
       "first_in_progress": null,
-      "first_done": null,
+      "first_done": "2026-12-17T02:12:36Z",
       "first_assigned": null,
       "prs": [],
       "estimate": 12,
@@ -473,7 +503,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
       "joined": "2026-12-05T12:16:04Z",
       "first_in_progress": null,
-      "first_done": null,
+      "first_done": "2026-12-17T02:12:30Z",
       "first_assigned": null,
       "prs": [],
       "estimate": 15,
@@ -956,9 +986,12 @@
       "title": "US40 Contract: search Pools by name",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/373",
       "joined": "2026-12-05T12:16:00Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-11T15:31:32Z",
+      "first_done": "2026-12-17T00:21:21Z",
+      "first_assigned": {
+        "at": "2026-12-11T15:09:24Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 540,
@@ -1019,9 +1052,12 @@
       "title": "US41 Contract: User search and the Creator filter",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/377",
       "joined": "2026-12-05T12:16:02Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T11:17:14Z",
+      "first_done": "2026-12-17T00:21:17Z",
+      "first_assigned": {
+        "at": "2026-12-15T11:17:05Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 544,
@@ -1060,9 +1096,12 @@
       "title": "US40 Backend: name search with regex mode",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/374",
       "joined": "2026-12-05T12:16:03Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-11T15:31:53Z",
+      "first_done": "2026-12-17T00:21:23Z",
+      "first_assigned": {
+        "at": "2026-12-11T15:31:46Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 540,
@@ -1123,9 +1162,12 @@
       "title": "US41 Backend: search Users by name and filter Pools by Creator",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/378",
       "joined": "2026-12-05T12:16:05Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T11:18:29Z",
+      "first_done": "2026-12-17T00:21:19Z",
+      "first_assigned": {
+        "at": "2026-12-15T11:18:21Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 544,
@@ -1164,9 +1206,12 @@
       "title": "US40 Frontend: search box and regex toggle",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/375",
       "joined": "2026-12-05T12:16:06Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-11T15:32:05Z",
+      "first_done": "2026-12-17T00:21:25Z",
+      "first_assigned": {
+        "at": "2026-12-11T15:31:59Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 540,
@@ -1183,9 +1228,12 @@
       "title": "US42 Contract: the Member filter",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/381",
       "joined": "2026-12-05T12:16:06Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:10:18Z",
+      "first_done": "2026-12-17T00:21:17Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:10:13Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 545,
@@ -1202,9 +1250,12 @@
       "title": "US41 Frontend: User type-ahead and the Created by filter",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/379",
       "joined": "2026-12-05T12:16:07Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T11:22:29Z",
+      "first_done": "2026-12-17T00:21:21Z",
+      "first_assigned": {
+        "at": "2026-12-15T11:22:24Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 544,
@@ -1257,9 +1308,12 @@
       "title": "US40 Acceptance: e2e tests and story recording",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/376",
       "joined": "2026-12-05T12:16:09Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-11T15:32:17Z",
+      "first_done": "2026-12-17T00:21:27Z",
+      "first_assigned": {
+        "at": "2026-12-11T15:32:11Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 540,
@@ -1276,9 +1330,12 @@
       "title": "US42 Backend: filter Pools by Member",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/382",
       "joined": "2026-12-05T12:16:09Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:11:13Z",
+      "first_done": "2026-12-17T00:21:19Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:11:08Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 545,
@@ -1295,9 +1352,12 @@
       "title": "US41 Acceptance: e2e tests and story recording",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/380",
       "joined": "2026-12-05T12:16:10Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T11:26:16Z",
+      "first_done": "2026-12-17T00:21:22Z",
+      "first_assigned": {
+        "at": "2026-12-15T11:26:10Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 544,
@@ -1342,9 +1402,12 @@
       "title": "US42 Frontend: the Member filter",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/383",
       "joined": "2026-12-05T12:16:12Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:14:32Z",
+      "first_done": "2026-12-17T00:21:20Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:14:27Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 545,
@@ -1389,9 +1452,12 @@
       "title": "US42 Acceptance: e2e tests and story recording",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/384",
       "joined": "2026-12-05T12:16:13Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:16:36Z",
+      "first_done": "2026-12-17T00:21:21Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:16:31Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 545,
@@ -1552,9 +1618,12 @@
       "title": "US46 Contract: the Pick lock and the `LOCKED` status",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/409",
       "joined": "2026-12-05T14:43:23Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:17:56Z",
+      "first_done": "2026-12-17T00:43:21Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:17:49Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 546,
@@ -1571,9 +1640,12 @@
       "title": "US46 Backend: Picks, Bets and Join requests stop at the lock",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/410",
       "joined": "2026-12-05T14:43:30Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:18:46Z",
+      "first_done": "2026-12-17T00:43:23Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:18:26Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 546,
@@ -1590,9 +1662,12 @@
       "title": "US46 Frontend: lock time, Lock picks now and the Locked badge",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/411",
       "joined": "2026-12-05T14:43:38Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:18:55Z",
+      "first_done": "2026-12-17T00:43:24Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:18:48Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 546,
@@ -1609,9 +1684,12 @@
       "title": "US46 Acceptance: e2e tests and story recording",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/412",
       "joined": "2026-12-05T14:43:46Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-15T12:19:05Z",
+      "first_done": "2026-12-17T00:43:27Z",
+      "first_assigned": {
+        "at": "2026-12-15T12:18:57Z",
+        "login": "negarpoormehdi"
+      },
       "prs": [
         {
           "number": 546,
@@ -1628,9 +1706,12 @@
       "title": "US47 Contract: per-Bet lock and deadline",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/414",
       "joined": "2026-12-05T14:45:02Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:09:03Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:08:57Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 656,
@@ -1647,9 +1728,12 @@
       "title": "US47 Backend: BetState phases and per-Bet actions from one Schedule",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/415",
       "joined": "2026-12-05T14:45:17Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:15:32Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:15:27Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 657,
@@ -1666,9 +1750,12 @@
       "title": "US47 Backend: per-Bet now buttons (stretch, AC 47.6)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/416",
       "joined": "2026-12-05T14:45:32Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:32:46Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:32:41Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 662,
@@ -1685,9 +1772,12 @@
       "title": "US47 Frontend: Bet times, per-Bet status and the Leaderboard at the first closed Bet",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/417",
       "joined": "2026-12-05T14:45:41Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:15:34Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:15:30Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 660,
@@ -1704,9 +1794,12 @@
       "title": "US47 Acceptance: e2e tests and story recording (47.1\u201347.5, 47.7\u201347.9)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/418",
       "joined": "2026-12-05T14:45:48Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:40:58Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:40:52Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 661,
@@ -1723,9 +1816,12 @@
       "title": "US48 Contract: Pick visibility and the reveal",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/420",
       "joined": "2026-12-05T14:46:05Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T23:15:18Z",
+      "first_done": "2026-12-17T15:55:52Z",
+      "first_assigned": {
+        "at": "2026-12-16T23:15:12Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 563,
@@ -1742,9 +1838,12 @@
       "title": "US48 Backend: the reveal rule and hidden Picks",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/421",
       "joined": "2026-12-05T14:46:21Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T23:15:26Z",
+      "first_done": "2026-12-17T15:55:55Z",
+      "first_assigned": {
+        "at": "2026-12-16T23:15:21Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 563,
@@ -1761,9 +1860,12 @@
       "title": "US48 Backend: results hidden until the reveal in Bets, Records and Leaderboards",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/422",
       "joined": "2026-12-05T14:46:28Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T23:15:35Z",
+      "first_done": "2026-12-17T15:55:57Z",
+      "first_assigned": {
+        "at": "2026-12-16T23:15:30Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 563,
@@ -1780,9 +1882,12 @@
       "title": "US48 Frontend: Pick visibility, Reveal now and hidden results",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/423",
       "joined": "2026-12-05T14:46:38Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T23:15:45Z",
+      "first_done": "2026-12-17T15:55:59Z",
+      "first_assigned": {
+        "at": "2026-12-16T23:15:39Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 563,
@@ -1799,9 +1904,12 @@
       "title": "US48 Acceptance: e2e tests and story recording",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/424",
       "joined": "2026-12-05T14:46:55Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-16T23:15:52Z",
+      "first_done": "2026-12-17T15:56:01Z",
+      "first_assigned": {
+        "at": "2026-12-16T23:15:47Z",
+        "login": "PedroLunet"
+      },
       "prs": [
         {
           "number": 563,
@@ -1819,7 +1927,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/426",
       "joined": "2026-12-05T14:47:13Z",
       "first_in_progress": "2026-12-09T15:17:16Z",
-      "first_done": null,
+      "first_done": "2026-12-09T15:56:18Z",
       "first_assigned": {
         "at": "2026-12-09T14:02:04Z",
         "login": "negarpoormehdi"
@@ -1996,7 +2104,10 @@
       "joined": "2026-12-05T14:48:52Z",
       "first_in_progress": "2026-12-10T10:14:19Z",
       "first_done": "2026-12-11T09:46:45Z",
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T23:14:02Z",
+        "login": "denisdpt"
+      },
       "prs": [
         {
           "number": 534,
@@ -2379,7 +2490,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/459",
       "joined": "2026-12-05T14:52:47Z",
       "first_in_progress": "2026-12-17T01:14:41Z",
-      "first_done": null,
+      "first_done": "2026-12-17T16:27:28Z",
       "first_assigned": {
         "at": "2026-12-17T01:14:35Z",
         "login": "denisdpt"
@@ -2401,7 +2512,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/460",
       "joined": "2026-12-05T14:52:55Z",
       "first_in_progress": "2026-12-17T01:45:51Z",
-      "first_done": null,
+      "first_done": "2026-12-17T16:27:30Z",
       "first_assigned": {
         "at": "2026-12-17T01:34:05Z",
         "login": "denisdpt"
@@ -2423,7 +2534,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/461",
       "joined": "2026-12-05T14:53:03Z",
       "first_in_progress": "2026-12-17T01:46:11Z",
-      "first_done": null,
+      "first_done": "2026-12-17T16:27:26Z",
       "first_assigned": {
         "at": "2026-12-17T01:34:13Z",
         "login": "denisdpt"
@@ -2445,7 +2556,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/462",
       "joined": "2026-12-05T14:53:13Z",
       "first_in_progress": "2026-12-17T01:46:27Z",
-      "first_done": null,
+      "first_done": "2026-12-17T16:27:27Z",
       "first_assigned": {
         "at": "2026-12-17T01:34:19Z",
         "login": "denisdpt"
@@ -2467,7 +2578,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/466",
       "joined": "2026-12-05T15:16:46Z",
       "first_in_progress": "2026-12-16T01:25:16Z",
-      "first_done": null,
+      "first_done": "2026-12-17T15:26:00Z",
       "first_assigned": null,
       "prs": [
         {
@@ -2566,7 +2677,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/473",
       "joined": "2026-12-05T15:17:41Z",
       "first_in_progress": "2026-12-16T01:28:11Z",
-      "first_done": null,
+      "first_done": "2026-12-17T15:26:02Z",
       "first_assigned": null,
       "prs": [
         {
@@ -2585,7 +2696,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/474",
       "joined": "2026-12-05T15:17:52Z",
       "first_in_progress": "2026-12-16T01:28:13Z",
-      "first_done": null,
+      "first_done": "2026-12-17T15:26:03Z",
       "first_assigned": null,
       "prs": [
         {
@@ -2846,7 +2957,7 @@
       "title": "Move infrastructure to Cloudflare",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/184",
       "joined": "2026-12-15T15:52:03Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T17:01:56Z",
       "first_done": null,
       "first_assigned": {
         "at": "2026-11-24T20:32:22Z",
@@ -3024,8 +3135,11 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/573",
       "joined": "2026-12-17T14:15:28Z",
       "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_done": "2026-12-17T17:33:48Z",
+      "first_assigned": {
+        "at": "2026-12-17T14:58:13Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": null,
       "opened": "2026-12-17T14:15:24Z",
@@ -3038,7 +3152,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/574",
       "joined": "2026-12-17T14:15:32Z",
       "first_in_progress": "2026-12-17T14:32:23Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:36Z",
       "first_assigned": {
         "at": "2026-12-17T14:32:19Z",
         "login": "Alef-Keuffer"
@@ -3060,7 +3174,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/575",
       "joined": "2026-12-17T14:15:39Z",
       "first_in_progress": "2026-12-17T14:32:24Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:40Z",
       "first_assigned": {
         "at": "2026-12-17T14:32:18Z",
         "login": "Alef-Keuffer"
@@ -3082,7 +3196,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/576",
       "joined": "2026-12-17T14:15:45Z",
       "first_in_progress": "2026-12-17T14:32:26Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:39Z",
       "first_assigned": {
         "at": "2026-12-17T14:32:20Z",
         "login": "Alef-Keuffer"
@@ -3104,7 +3218,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/577",
       "joined": "2026-12-17T14:15:52Z",
       "first_in_progress": "2026-12-17T14:32:29Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:38Z",
       "first_assigned": {
         "at": "2026-12-17T14:32:23Z",
         "login": "Alef-Keuffer"
@@ -3126,7 +3240,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/578",
       "joined": "2026-12-17T14:17:08Z",
       "first_in_progress": "2026-12-17T14:32:33Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:38Z",
       "first_assigned": {
         "at": "2026-12-17T14:32:25Z",
         "login": "Alef-Keuffer"
@@ -3148,7 +3262,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/579",
       "joined": "2026-12-17T14:17:17Z",
       "first_in_progress": "2026-12-17T14:32:34Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:44Z",
       "first_assigned": {
         "at": "2026-12-17T14:32:27Z",
         "login": "Alef-Keuffer"
@@ -3170,7 +3284,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/580",
       "joined": "2026-12-17T14:17:27Z",
       "first_in_progress": "2026-12-17T14:40:21Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:39Z",
       "first_assigned": {
         "at": "2026-12-17T14:40:14Z",
         "login": "Alef-Keuffer"
@@ -3191,9 +3305,12 @@
       "title": "Migrate US1\u2013US46 into story files",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/581",
       "joined": "2026-12-17T14:17:38Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T14:57:10Z",
+      "first_done": "2026-12-17T17:33:38Z",
+      "first_assigned": {
+        "at": "2026-12-17T14:57:05Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 605,
@@ -3211,7 +3328,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/582",
       "joined": "2026-12-17T14:17:51Z",
       "first_in_progress": "2026-12-17T14:34:49Z",
-      "first_done": null,
+      "first_done": "2026-12-17T17:33:42Z",
       "first_assigned": {
         "at": "2026-12-17T14:34:44Z",
         "login": "Alef-Keuffer"
@@ -3232,9 +3349,12 @@
       "title": "Playwright specs name their ACs; JUnit uploaded per tree key",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/583",
       "joined": "2026-12-17T14:18:03Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T14:51:52Z",
+      "first_done": "2026-12-17T17:33:39Z",
+      "first_assigned": {
+        "at": "2026-12-17T14:51:45Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 603,
@@ -3251,9 +3371,12 @@
       "title": "Traceability check: AC-to-test matrix in the PR job summary",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/584",
       "joined": "2026-12-17T14:18:16Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T15:22:22Z",
+      "first_done": "2026-12-17T17:33:39Z",
+      "first_assigned": {
+        "at": "2026-12-17T15:22:17Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 608,
@@ -3270,9 +3393,12 @@
       "title": "Derived story status and MVP progress",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/585",
       "joined": "2026-12-17T14:18:34Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T15:41:34Z",
+      "first_done": "2026-12-17T17:33:41Z",
+      "first_assigned": {
+        "at": "2026-12-17T15:41:29Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 609,
@@ -3289,9 +3415,12 @@
       "title": "Publish generated views to Pages and the iter-N Release",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/586",
       "joined": "2026-12-17T14:18:48Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T15:49:03Z",
+      "first_done": "2026-12-17T17:33:42Z",
+      "first_assigned": {
+        "at": "2026-12-17T15:48:58Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 613,
@@ -3308,9 +3437,12 @@
       "title": "Pages site: claim front page, version switcher and link check",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/587",
       "joined": "2026-12-17T14:19:00Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:17:37Z",
+      "first_done": "2026-12-17T17:33:40Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:17:33Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 616,
@@ -3327,9 +3459,12 @@
       "title": "Pages site: traceability explorer",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/588",
       "joined": "2026-12-17T14:19:14Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:29:28Z",
+      "first_done": "2026-12-17T17:33:41Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:29:23Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 617,
@@ -3346,9 +3481,12 @@
       "title": "Pages site: MVP burn-up across tags",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/589",
       "joined": "2026-12-17T14:19:29Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:32:04Z",
+      "first_done": "2026-12-17T17:33:42Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:31:58Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 618,
@@ -3365,9 +3503,12 @@
       "title": "Pages site: iteration panel and in-iteration flow",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/590",
       "joined": "2026-12-17T14:19:40Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:29:42Z",
+      "first_done": "2026-12-17T17:33:42Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:29:36Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 620,
@@ -3384,9 +3525,12 @@
       "title": "Generated iteration backlog",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/591",
       "joined": "2026-12-17T14:19:55Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:20:08Z",
+      "first_done": "2026-12-17T17:33:42Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:20:03Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 615,
@@ -3403,9 +3547,12 @@
       "title": "Generated Product Increment: MVP progress block and Delivered in iter-N",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/592",
       "joined": "2026-12-17T14:20:12Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:17:41Z",
+      "first_done": "2026-12-17T17:33:40Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:17:36Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 614,
@@ -3422,9 +3569,12 @@
       "title": "Pages site: retrospective chain and story gallery",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/593",
       "joined": "2026-12-17T14:20:24Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:29:35Z",
+      "first_done": "2026-12-17T17:33:41Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:29:31Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 619,
@@ -3441,9 +3591,12 @@
       "title": "board-in-review.yml never runs: invalid permission scope and github.token cannot reach the board",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/604",
       "joined": "2026-12-17T15:15:23Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T15:16:12Z",
+      "first_done": "2026-12-17T17:33:40Z",
+      "first_assigned": {
+        "at": "2026-12-17T15:16:06Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 607,
@@ -3460,9 +3613,12 @@
       "title": "Add the story-task label for story steps",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/610",
       "joined": "2026-12-17T15:59:45Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T16:45:07Z",
+      "first_done": "2026-12-17T17:34:39Z",
+      "first_assigned": {
+        "at": "2026-12-17T16:45:02Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 621,
@@ -3479,9 +3635,12 @@
       "title": "Add story-task to the existing story steps",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/611",
       "joined": "2026-12-17T15:59:46Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T17:34:44Z",
+      "first_done": "2026-12-17T19:53:32Z",
+      "first_assigned": {
+        "at": "2026-12-17T17:34:38Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 626,
@@ -3498,9 +3657,12 @@
       "title": "Make the Technical work view show only technical work, grouped by parent",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/612",
       "joined": "2026-12-17T15:59:53Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T17:46:06Z",
+      "first_done": "2026-12-17T17:55:20Z",
+      "first_assigned": {
+        "at": "2026-12-17T17:46:01Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 628,
@@ -3517,9 +3679,12 @@
       "title": "Remove the redundant \"At the bet's deadline\" Pick visibility",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/622",
       "joined": "2026-12-17T17:10:16Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T17:10:20Z",
+      "first_done": "2026-12-17T17:44:40Z",
+      "first_assigned": {
+        "at": "2026-12-17T17:10:11Z",
+        "login": "Joaolfc0"
+      },
       "prs": [],
       "estimate": null,
       "opened": "2026-12-17T17:10:05Z",
@@ -3531,9 +3696,12 @@
       "title": "US47 Backend: Schedule value object behind the Pool's phase (prefactor)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/629",
       "joined": "2026-12-17T17:57:33Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:08:57Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:08:52Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 655,
@@ -3550,9 +3718,12 @@
       "title": "US47 Backend: Pick reveal, awaiting Resolution and Leaderboard per Bet",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/630",
       "joined": "2026-12-17T17:57:38Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:32:46Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:32:40Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 658,
@@ -3569,9 +3740,12 @@
       "title": "US47 Frontend and acceptance: per-Bet now buttons (stretch, AC 47.6)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/632",
       "joined": "2026-12-17T17:57:43Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:51:23Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:51:17Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 663,
@@ -3588,9 +3762,12 @@
       "title": "Design report: the per-Bet phase and Schedule (ADR 0016)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/631",
       "joined": "2026-12-17T17:59:13Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-17T18:32:55Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-17T18:32:49Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 659,
@@ -3607,9 +3784,12 @@
       "title": "Vision board i04: one footnote instead of a link on each block prompt",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/633",
       "joined": "2026-12-17T18:25:29Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T18:32:02Z",
+      "first_done": "2026-12-17T19:54:42Z",
+      "first_assigned": {
+        "at": "2026-12-17T18:31:57Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 634,
@@ -3626,9 +3806,12 @@
       "title": "Site pages in the PR screenshot diff",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/637",
       "joined": "2026-12-17T18:52:14Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:17Z",
+      "first_done": "2026-12-18T11:34:16Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:11:28Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 3,
       "opened": "2026-12-17T18:50:58Z",
@@ -3640,9 +3823,12 @@
       "title": "Site shell in the product's look, light and dark",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/638",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:19Z",
+      "first_done": "2026-12-18T11:34:19Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:13:45Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 5,
       "opened": "2026-12-17T18:51:01Z",
@@ -3654,9 +3840,12 @@
       "title": "Home page: a ledger of the ten grading lines",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/639",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:20Z",
+      "first_done": "2026-12-18T11:34:21Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:20:57Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 8,
       "opened": "2026-12-17T18:51:05Z",
@@ -3668,9 +3857,12 @@
       "title": "Story recordings show their outcome",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/640",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:23Z",
+      "first_done": "2026-12-18T11:34:23Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:23:07Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 5,
       "opened": "2026-12-17T18:51:08Z",
@@ -3682,9 +3874,12 @@
       "title": "Home page hero: core journey, MVP progress, environments",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/641",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:24Z",
+      "first_done": "2026-12-18T11:34:26Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:32:07Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 3,
       "opened": "2026-12-17T18:51:11Z",
@@ -3696,9 +3891,12 @@
       "title": "Acceptance Tests line page (the line-page template)",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/642",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:28Z",
+      "first_done": "2026-12-18T11:34:29Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:30:11Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 5,
       "opened": "2026-12-17T18:51:15Z",
@@ -3710,9 +3908,12 @@
       "title": "Every deliverable opens with an executive summary",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/643",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:05:43Z",
+      "first_done": "2026-12-18T07:09:04Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:05:37Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [
         {
           "number": 679,
@@ -3729,9 +3930,12 @@
       "title": "Deliverable documents render as site pages",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/644",
       "joined": "2026-12-17T18:52:15Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:29Z",
+      "first_done": "2026-12-18T11:34:32Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:20:43Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 8,
       "opened": "2026-12-17T18:51:21Z",
@@ -3743,9 +3947,12 @@
       "title": "House components in rendered Markdown",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/645",
       "joined": "2026-12-17T18:52:16Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:07:30Z",
+      "first_done": "2026-12-18T11:34:33Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:26:52Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 5,
       "opened": "2026-12-17T18:51:24Z",
@@ -3757,9 +3964,12 @@
       "title": "OpenAPI as a browsable API reference",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/646",
       "joined": "2026-12-17T18:52:16Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:30:03Z",
+      "first_done": "2026-12-18T11:34:35Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:29:58Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 3,
       "opened": "2026-12-17T18:51:28Z",
@@ -3771,9 +3981,12 @@
       "title": "GitHub snapshot frozen with the tag, and the Repository health page",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/647",
       "joined": "2026-12-17T18:52:16Z",
-      "first_in_progress": null,
-      "first_done": null,
-      "first_assigned": null,
+      "first_in_progress": "2026-12-17T19:40:21Z",
+      "first_done": "2026-12-18T11:34:38Z",
+      "first_assigned": {
+        "at": "2026-12-17T19:40:15Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 8,
       "opened": "2026-12-17T18:51:32Z",
