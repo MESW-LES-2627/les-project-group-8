@@ -44,9 +44,8 @@
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <symbol id="p" viewBox="0 0 20 30"><circle cx="10" cy="7" r="6"/><path d="M0 30v-6a10 10 0 0 1 20 0v6z"/></symbol>
+    <symbol id="trio" viewBox="0 0 40 22"><use href="#p" x="0" y="4" width="12" height="18"/><use href="#p" x="14" y="0" width="12" height="18"/><use href="#p" x="28" y="4" width="12" height="18"/></symbol>
     <symbol id="lock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#6c8cff"/><rect x="14" y="21" width="20" height="15" rx="3" fill="#fff"/><path d="M18 21v-4a6 6 0 0 1 12 0v4" stroke="#fff" stroke-width="3.5" fill="none"/><circle cx="24" cy="28" r="2.5" fill="#1d1b4b"/></symbol>
-    <symbol id="trophy" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ff5a5f"/><path d="M16 12h16v8a8 8 0 0 1-16 0z" fill="#ffc145" stroke="#1d1b4b" stroke-width="2.5"/><path d="M24 28v6M18 36h12" stroke="#1d1b4b" stroke-width="3" stroke-linecap="round"/></symbol>
-    <symbol id="link" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ffc145"/><path d="M21 27a5 5 0 0 0 7 0l5-5a5 5 0 0 0-7-7l-1.5 1.5M27 21a5 5 0 0 0-7 0l-5 5a5 5 0 0 0 7 7l1.5-1.5" stroke="#1d1b4b" stroke-width="3.2" fill="none" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
 
@@ -143,28 +142,56 @@
       </div>
     </section>
 
-    <!-- PRODUCT -->
+    <!-- WHAT: the vision, out of reach: friend circles in cities around the world, one shared trophy -->
     <section class="card" style="--c:var(--sky)">
       <div class="tag">What</div>
-      <svg class="art" viewBox="0 0 360 230">
-        <!-- browser frame with leaderboard -->
-        <rect x="10" y="4" width="340" height="222" rx="14" fill="#f6f1ea" stroke="#1d1b4b" stroke-width="3"/>
-        <path d="M10 34h340" stroke="#1d1b4b" stroke-width="3"/>
-        <circle cx="30" cy="19" r="5" fill="#ff5a5f"/><circle cx="47" cy="19" r="5" fill="#ffc145"/><circle cx="64" cy="19" r="5" fill="#2ec4b6"/>
-        <!-- podium -->
-        <g transform="translate(60,60)">
-          <rect x="0" y="70" width="70" height="80" rx="4" fill="#6c8cff"/><rect x="80" y="40" width="70" height="110" rx="4" fill="#ffc145"/><rect x="160" y="95" width="70" height="55" rx="4" fill="#ff5a5f"/>
-          <g font-size="30" font-weight="800" fill="#fff" text-anchor="middle"><text x="35" y="115">2</text><text x="115" y="90" fill="#1d1b4b">1</text><text x="195" y="135">3</text></g>
-          <use href="#p" x="22" y="30" width="26" height="38" fill="#1d1b4b"/>
-          <use href="#p" x="102" y="0" width="26" height="38" fill="#1d1b4b"/>
-          <use href="#p" x="182" y="55" width="26" height="38" fill="#1d1b4b"/>
-          <path d="M104 -12l5 6 6-10 6 10 5-6-2 10h-18z" fill="#ff5a5f"/>
+      <svg class="art" viewBox="0 0 360 300">
+        <defs><clipPath id="globe"><circle cx="180" cy="148" r="76"/></clipPath></defs>
+        <!-- globe -->
+        <g transform="translate(180 204) scale(1.2) translate(-180 -148)">
+          <circle cx="180" cy="148" r="76" fill="#dff4f1"/>
+          <g clip-path="url(#globe)">
+            <g fill="#2ec4b6" opacity=".6">
+              <path d="M118 96q22-14 42-4t14 26q-10 16-30 12t-30-14q-6-12 4-20z"/>
+              <path d="M196 84q26-6 40 10t6 28q-16 6-30-4t-16-34z"/>
+              <path d="M150 156q20-6 30 10t-4 38q-14 10-24-6t-2-42z"/>
+              <path d="M214 150q24-4 34 14t-8 30q-18 4-26-14t0-30z"/>
+            </g>
+            <g fill="none" stroke="#2ec4b6" stroke-width="2"><ellipse cx="180" cy="148" rx="34" ry="76"/><path d="M104 148h152M112 112h136M112 184h136"/></g>
+          </g>
+          <circle cx="180" cy="148" r="76" fill="none" stroke="#1d1b4b" stroke-width="3"/>
         </g>
+        <!-- arcs from every city to the one trophy -->
+        <g fill="none" stroke="#ff5a5f" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round">
+          <path d="M40 128Q50 72 162 72"/><path d="M320 128Q310 72 198 72"/>
+          <path d="M42 238Q-6 120 168 76"/><path d="M318 238Q366 120 192 76"/>
+          <path d="M180 180V80"/>
+        </g>
+        <!-- the shared trophy -->
+        <g stroke="#ffc145" stroke-width="4" stroke-linecap="round"><path d="M130 14l-12-7M230 14l12-7M126 36h-14M234 36h14"/></g>
+        <g transform="translate(145 2) scale(1.6)">
+          <path d="M8 2h28v14a14 14 0 0 1-28 0z" fill="#ffc145" stroke="#1d1b4b" stroke-width="2.5"/>
+          <path d="M8 6H2a7 7 0 0 0 7 9M36 6h6a7 7 0 0 1-7 9" fill="none" stroke="#1d1b4b" stroke-width="2.5"/>
+          <path d="M22 30v8M14 42h16" stroke="#1d1b4b" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+        <!-- friend circles, each in its own city -->
+        <g stroke-width="3">
+          <circle cx="40" cy="154" r="28" fill="#fff" stroke="#ffc145"/>
+          <circle cx="320" cy="154" r="28" fill="#fff" stroke="#6c8cff"/>
+          <circle cx="58" cy="264" r="28" fill="#fff" stroke="#ff5a5f"/>
+          <circle cx="302" cy="264" r="28" fill="#fff" stroke="#1d1b4b"/>
+          <circle cx="180" cy="206" r="28" fill="#fff" stroke="#2ec4b6"/>
+        </g>
+        <use href="#trio" x="20" y="143" width="40" height="22" fill="#ffc145"/>
+        <use href="#trio" x="300" y="143" width="40" height="22" fill="#6c8cff"/>
+        <use href="#trio" x="38" y="253" width="40" height="22" fill="#ff5a5f"/>
+        <use href="#trio" x="282" y="253" width="40" height="22" fill="#1d1b4b"/>
+        <use href="#trio" x="160" y="195" width="40" height="22" fill="#2ec4b6"/>
       </svg>
       <div class="icons three">
-        <div><svg><use href="#link"/></svg>share a link</div>
-        <div><svg><use href="#trophy"/></svg>scores itself</div>
-        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#2ec4b6"/><rect x="17" y="11" width="20" height="25" rx="3" fill="#fff" opacity=".55"/><rect x="13" y="15" width="20" height="25" rx="3" fill="#fff" stroke="#1d1b4b" stroke-width="2.5"/><path d="M18 23h10M18 29h10M18 35h6" stroke="#1d1b4b" stroke-width="2.5" stroke-linecap="round"/></svg>every pool kept</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ffc145"/><path d="M24 11l3.8 7.8 8.6 1.2-6.2 6 1.5 8.5-7.7-4-7.7 4 1.5-8.5-6.2-6 8.6-1.2z" fill="#1d1b4b"/></svg>every event</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#2ec4b6"/><path d="M24 11a9 9 0 0 1 9 9c0 7-9 17-9 17s-9-10-9-17a9 9 0 0 1 9-9z" fill="#fff"/><circle cx="24" cy="20" r="3.5" fill="#1d1b4b"/></svg>any distance</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ff5a5f"/><path d="M24 24c-3-4-6-6-9-6a6 6 0 0 0 0 12c3 0 6-2 9-6s6-6 9-6a6 6 0 0 1 0 12c-3 0-6-2-9-6z" fill="none" stroke="#fff" stroke-width="3.5"/></svg>for life</div>
       </div>
     </section>
   </div>

@@ -1,0 +1,10 @@
+# Vision poster What panel redrawn as the globe
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), `implement` and `code-review` skills, the Figma MCP server (read only), headless Chrome and `pdftoppm` for the exports.
+- **Outcome:** #695: the What panel of [`vision-poster.html`](../../../assets/vision-poster.html) is now the globe (friend circles in five cities, dashed arcs to one shared trophy, icons "every event", "any distance", "for life"), with the [PNG](../../../assets/vision-poster.png), the [PDF](../../../assets/vision-poster.pdf) and the alt text in [`docs/vision.md`](../../../vision.md) updated.
+- **Delegated:** the AI read the grilling thread to find the accepted option 1 sketch, redrew it at poster size in v3's style, removed the `#link` and `#trophy` symbols the old panel used, exported the PDF and rasterized it to the PNG, rewrote the alt text, and ran a two-axis review.
+- **What we decided ourselves, and why:** Alef pointed the AI at the grilling thread that holds the accepted globe sketch, rather than the earlier v1 to v9 session, and allowed a search of that session's files for the Figma link.
+- **Where it was wrong:** the first PNG was a screen screenshot whose layout differs from #694's PNG in the Why panel ("less admin" wraps). Who and Why render pixel-identical to #694's source under the same export, so the source is unchanged; the PNG is now rasterized from the PDF, so the PNG and the print version match. #694's PNG export could not be reproduced.
+- **How we checked:** the AI looked at the PNG and a PDF render; ImageMagick pixel diffs of the Who and Why area between #694's source and this one (0 pixels); lychee offline over `docs/vision.md` (0 errors); the review checked each acceptance criterion.
+- **Notes:** the Figma file (`yohdfbM0zpFs452ettYeWH`) holds one frame, "Vision Poster v9 (A3 landscape)", so nothing newer than v9. The review's note that the new icons no longer match the Product block was dismissed: Q4 and Q12 of the grilling chose that.
