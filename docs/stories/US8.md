@@ -4,6 +4,7 @@ title: Open a single pool
 epic: E3
 outcome: O3
 status: Done
+route: /pools/{id}
 ---
 
 # US8: Open a single pool

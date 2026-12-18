@@ -4,6 +4,7 @@ title: Create a two-option pool
 epic: E2
 outcome: O2
 status: Done
+route: /pools/new
 ---
 
 # US2: Create a two-option pool
