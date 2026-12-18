@@ -1,4 +1,4 @@
-Generated from `staging` at commit ded4d9195b10ba98b569d34ac7d95840d813512d by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50296770483. Do not edit: CI writes it.
+Generated from `staging` at commit 292a00a52aaccf8314e8ace1e98a423e612fa777 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50310401493. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -15,32 +15,35 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-LES-2627/projects/27) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-LES-2627/projects/27) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |
-| [US34: See a User's Record over the Pools they played](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md), [#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289) | O6 | Done | `/record/{userId}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US34.gif) | None |
-| [US35: Request to join and leave a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md), [#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343) | O3 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US35.gif) | None |
-| [US37: Unlisted Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md), [#345](https://github.com/MESW-LES-2627/les-project-group-8/issues/345) | O3 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US37.gif) | None |
-| [US38: Manage Members](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md), [#346](https://github.com/MESW-LES-2627/les-project-group-8/issues/346) | O3 | Done | `/pools/{id}/members` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US38.gif) | None |
-| [US39: See My Pools and Explore on home](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md), [#347](https://github.com/MESW-LES-2627/les-project-group-8/issues/347) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US39.gif) | None |
-| [US40: Search Pools by name](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md), [#348](https://github.com/MESW-LES-2627/les-project-group-8/issues/348) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US40.gif) | None |
-| [US41: Filter Pools by Creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md), [#349](https://github.com/MESW-LES-2627/les-project-group-8/issues/349) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US41.gif) | None |
-| [US42: Filter Pools by Member](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md), [#350](https://github.com/MESW-LES-2627/les-project-group-8/issues/350) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US42.gif) | None |
-| [US45: Change the deadline and close picking early](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md), [#402](https://github.com/MESW-LES-2627/les-project-group-8/issues/402) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US45.gif) | None |
-| [US46: Lock picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md), [#408](https://github.com/MESW-LES-2627/les-project-group-8/issues/408) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US46.gif) | None |
+| [US34: See a User's Record over the Pools they played](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md), [#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289) | O6 | Done | `/record/{userId}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US34.gif) | None |
+| [US35: Request to join and leave a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md), [#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343) | O3 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US35.gif) | None |
+| [US36: Approval-only Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md), [#344](https://github.com/MESW-LES-2627/les-project-group-8/issues/344) | none | In progress | none | none | None |
+| [US37: Unlisted Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md), [#345](https://github.com/MESW-LES-2627/les-project-group-8/issues/345) | O3 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US37.gif) | None |
+| [US38: Manage Members](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md), [#346](https://github.com/MESW-LES-2627/les-project-group-8/issues/346) | O3 | Done | `/pools/{id}/members` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US38.gif) | None |
+| [US39: See My Pools and Explore on home](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md), [#347](https://github.com/MESW-LES-2627/les-project-group-8/issues/347) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US39.gif) | None |
+| [US40: Search Pools by name](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md), [#348](https://github.com/MESW-LES-2627/les-project-group-8/issues/348) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US40.gif) | None |
+| [US41: Filter Pools by Creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md), [#349](https://github.com/MESW-LES-2627/les-project-group-8/issues/349) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US41.gif) | None |
+| [US42: Filter Pools by Member](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md), [#350](https://github.com/MESW-LES-2627/les-project-group-8/issues/350) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US42.gif) | None |
+| [US43: Query Pools with a text query](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md), [#351](https://github.com/MESW-LES-2627/les-project-group-8/issues/351) | none | Later | none | none | None |
+| [US44: Build a Pool query visually](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md), [#352](https://github.com/MESW-LES-2627/les-project-group-8/issues/352) | none | Later | none | none | None |
+| [US45: Change the deadline and close picking early](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md), [#402](https://github.com/MESW-LES-2627/les-project-group-8/issues/402) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US45.gif) | None |
+| [US46: Lock picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md), [#408](https://github.com/MESW-LES-2627/les-project-group-8/issues/408) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US46.gif) | None |
 | [US47: Per-Bet lock and deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md), [#413](https://github.com/MESW-LES-2627/les-project-group-8/issues/413) | O2 | Done | none | none | None |
-| [US48: Pick visibility and reveal](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md), [#419](https://github.com/MESW-LES-2627/les-project-group-8/issues/419) | O4 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US48.gif) | None |
-| [US49: Edit a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md), [#425](https://github.com/MESW-LES-2627/les-project-group-8/issues/425) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US49.gif) | None |
-| [US50: Edit a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md), [#430](https://github.com/MESW-LES-2627/les-project-group-8/issues/430) | O2 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US50.gif) | None |
-| [US51: Delete a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US51.md), [#435](https://github.com/MESW-LES-2627/les-project-group-8/issues/435) | O2 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US51.gif) | None |
-| [US52: Delete a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md), [#440](https://github.com/MESW-LES-2627/les-project-group-8/issues/440) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US52.gif) | None |
-| [US53: Confirm before Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md), [#445](https://github.com/MESW-LES-2627/les-project-group-8/issues/445) | O5 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US53.gif) | None |
-| [US54: Bets awaiting Resolution and Resolved Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md), [#450](https://github.com/MESW-LES-2627/les-project-group-8/issues/450) | O5 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US54.gif) | None |
-| [US55: Warn about a Pool with no Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md), [#455](https://github.com/MESW-LES-2627/les-project-group-8/issues/455) | O2 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US55.gif) | None |
-| [US56: Withdraw a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md), [#458](https://github.com/MESW-LES-2627/les-project-group-8/issues/458) | O4 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US56.gif) | None |
-| [US57: Reset my password](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US57.md), [#467](https://github.com/MESW-LES-2627/les-project-group-8/issues/467) | O1 | Done | `/forgot-password` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US57.gif) | None |
-| [US58: Confirm my email](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US58.md), [#472](https://github.com/MESW-LES-2627/les-project-group-8/issues/472) | O1 | Done | `/signup` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/d2a071058bf41f817d2c1b337a519a326c0f5402/stories/US58.gif) | None |
+| [US48: Pick visibility and reveal](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md), [#419](https://github.com/MESW-LES-2627/les-project-group-8/issues/419) | O4 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US48.gif) | None |
+| [US49: Edit a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md), [#425](https://github.com/MESW-LES-2627/les-project-group-8/issues/425) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US49.gif) | None |
+| [US50: Edit a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md), [#430](https://github.com/MESW-LES-2627/les-project-group-8/issues/430) | O2 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US50.gif) | None |
+| [US51: Delete a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US51.md), [#435](https://github.com/MESW-LES-2627/les-project-group-8/issues/435) | O2 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US51.gif) | None |
+| [US52: Delete a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md), [#440](https://github.com/MESW-LES-2627/les-project-group-8/issues/440) | O2 | Done | `/pools/{id}/manage` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US52.gif) | None |
+| [US53: Confirm before Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md), [#445](https://github.com/MESW-LES-2627/les-project-group-8/issues/445) | O5 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US53.gif) | None |
+| [US54: Bets awaiting Resolution and Resolved Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md), [#450](https://github.com/MESW-LES-2627/les-project-group-8/issues/450) | O5 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US54.gif) | None |
+| [US55: Warn about a Pool with no Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md), [#455](https://github.com/MESW-LES-2627/les-project-group-8/issues/455) | O2 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US55.gif) | None |
+| [US56: Withdraw a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md), [#458](https://github.com/MESW-LES-2627/les-project-group-8/issues/458) | O4 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US56.gif) | None |
+| [US57: Reset my password](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US57.md), [#467](https://github.com/MESW-LES-2627/les-project-group-8/issues/467) | O1 | Done | `/forgot-password` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US57.gif) | None |
+| [US58: Confirm my email](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US58.md), [#472](https://github.com/MESW-LES-2627/les-project-group-8/issues/472) | O1 | Done | `/signup` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/01151586af5363529d39a64ad333d9fa7fe6a97d/stories/US58.gif) | None |
 
 </details>
 
@@ -83,15 +86,15 @@ One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-
 | US33 | Resolve an open-ended Bet | O5 | Done |
 | US34 | See a User's Record over the Pools they played | O6 | Done |
 | US35 | Request to join and leave a Pool | O3 | Done |
-| US36 | Approval-only Pools |  | Obsolete |
+| US36 | Approval-only Pools |  | In progress |
 | US37 | Unlisted Pools | O3 | Done |
 | US38 | Manage Members | O3 | Done |
 | US39 | See My Pools and Explore on home | O3 | Done |
 | US40 | Search Pools by name | O3 | Done |
 | US41 | Filter Pools by Creator | O3 | Done |
 | US42 | Filter Pools by Member | O3 | Done |
-| US43 | Query Pools with a text query |  | Obsolete (stretch) |
-| US44 | Build a Pool query visually |  | Obsolete (stretch) |
+| US43 | Query Pools with a text query |  | Later (stretch) |
+| US44 | Build a Pool query visually |  | Later (stretch) |
 | US45 | Change the deadline and close picking early | O2 | Done |
 | US46 | Lock picks | O2 | Done |
 | US47 | Per-Bet lock and deadline | O2 | Done |
@@ -111,7 +114,7 @@ One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-
 
 ## AC-to-test matrix
 
-242 of 272 acceptance criteria have an automated test; 30 are gaps, 0 of them checked by hand.
+242 of 293 acceptance criteria have an automated test; 51 are gaps, 0 of them checked by hand.
 
 backend results: run 50122006322 at f50c9c4f1aeb303ed0071891b8a6912c2a27bb37 (key 9fc5ab359070b5c4ad6fe11887bbbb20b6e8944a).
 
@@ -140,6 +143,27 @@ e2e results: run 50117460737 at PR head 63e6c6c1dd753c18b40af1e03d38f56be14e6dc8
 - US29 29.3: no test
 - US29 29.4: no test
 - US35 35.11: no test
+- US36 36.1: no test
+- US36 36.2: no test
+- US36 36.3: no test
+- US36 36.4: no test
+- US36 36.5: no test
+- US36 36.6: no test
+- US36 36.7: no test
+- US43 43.1: no test
+- US43 43.2: no test
+- US43 43.3: no test
+- US43 43.4: no test
+- US43 43.5: no test
+- US43 43.6: no test
+- US43 43.7: no test
+- US43 43.8: no test
+- US43 43.9: no test
+- US44 44.1: no test
+- US44 44.2: no test
+- US44 44.3: no test
+- US44 44.4: no test
+- US44 44.5: no test
 - US47 47.1: no test
 - US47 47.2: no test
 - US47 47.3: no test
@@ -482,6 +506,13 @@ e2e results: run 50117460737 at PR head 63e6c6c1dd753c18b40af1e03d38f56be14e6dc8
 | US35 | 35.10 | `tests.acceptance.test_us35_request_to_join::test_only_the_creator_sees_and_decides_requests` | passed |
 | US35 | 35.10 | `participation.spec.ts › 35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Members, and approving lets him pick` | passed |
 | US35 | 35.11 | none | no test |
+| US36 | 36.1 | none | no test |
+| US36 | 36.2 | none | no test |
+| US36 | 36.3 | none | no test |
+| US36 | 36.4 | none | no test |
+| US36 | 36.5 | none | no test |
+| US36 | 36.6 | none | no test |
+| US36 | 36.7 | none | no test |
 | US37 | 37.1 | `tests.acceptance.test_us37_unlisted_pools::test_a_new_pool_is_unlisted_unless_the_creator_lists_it` | passed |
 | US37 | 37.1 | `visibility.spec.ts › 37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are on the list` | passed |
 | US37 | 37.2 | `tests.acceptance.test_us37_unlisted_pools::test_a_non_member_sees_only_the_preview[non-member]` | passed |
@@ -570,6 +601,20 @@ e2e results: run 50117460737 at PR head 63e6c6c1dd753c18b40af1e03d38f56be14e6dc8
 | US42 | 42.2 | `member-filter.spec.ts › 42.2 picking a User reloads only the Pools that User is a Member of, combined with the other controls` | passed |
 | US42 | 42.3 | `tests.acceptance.test_us42_member_filter::test_unlisted_pool_the_user_is_a_member_of_but_the_viewer_is_not_never_appears` | passed |
 | US42 | 42.3 | `member-filter.spec.ts › 42.3 an unlisted Pool that User is a Member of is not in the results when I am not a Member` | passed |
+| US43 | 43.1 | none | no test |
+| US43 | 43.2 | none | no test |
+| US43 | 43.3 | none | no test |
+| US43 | 43.4 | none | no test |
+| US43 | 43.5 | none | no test |
+| US43 | 43.6 | none | no test |
+| US43 | 43.7 | none | no test |
+| US43 | 43.8 | none | no test |
+| US43 | 43.9 | none | no test |
+| US44 | 44.1 | none | no test |
+| US44 | 44.2 | none | no test |
+| US44 | 44.3 | none | no test |
+| US44 | 44.4 | none | no test |
+| US44 | 44.5 | none | no test |
 | US45 | 45.1 | `tests.acceptance.test_us45_change_deadline::test_the_creator_moves_an_open_pools_deadline[later]` | passed |
 | US45 | 45.1 | `tests.acceptance.test_us45_change_deadline::test_the_creator_moves_an_open_pools_deadline[earlier]` | passed |
 | US45 | 45.1 | `deadline.spec.ts › 45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open` | passed |
@@ -825,15 +870,15 @@ e2e results: run 50117460737 at PR head 63e6c6c1dd753c18b40af1e03d38f56be14e6dc8
 | [US33](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US33.md) | Resolve an open-ended Bet | E5 | O5 | Done | #180 |
 | [US34](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) | See a User's Record over the Pools they played | E6 | O6 | Done | #289 |
 | [US35](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) | Request to join and leave a Pool | E8 | O3 | Done | #343 |
-| [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) | Approval-only Pools | E8 |  | Obsolete | #344 |
+| [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) | Approval-only Pools | E8 |  | In progress | #344 |
 | [US37](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) | Unlisted Pools | E8 | O3 | Done | #345 |
 | [US38](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) | Manage Members | E8 | O3 | Done | #346 |
 | [US39](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) | See My Pools and Explore on home | E8 | O3 | Done | #347 |
 | [US40](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) | Search Pools by name | E8 | O3 | Done | #348 |
 | [US41](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) | Filter Pools by Creator | E8 | O3 | Done | #349 |
 | [US42](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) | Filter Pools by Member | E8 | O3 | Done | #350 |
-| [US43](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) | Query Pools with a text query | E8 |  | Obsolete (stretch) | #351 |
-| [US44](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) | Build a Pool query visually | E8 |  | Obsolete (stretch) | #352 |
+| [US43](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) | Query Pools with a text query | E8 |  | Later (stretch) | #351 |
+| [US44](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) | Build a Pool query visually | E8 |  | Later (stretch) | #352 |
 | [US45](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md) | Change the deadline and close picking early | E9 | O2 | Done | #402 |
 | [US46](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md) | Lock picks | E9 | O2 | Done | #408 |
 | [US47](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md) | Per-Bet lock and deadline | E9 | O2 | Done | #413 |
@@ -860,7 +905,7 @@ e2e results: run 50117460737 at PR head 63e6c6c1dd753c18b40af1e03d38f56be14e6dc8
 | E5 | 5 of 5 stories | [US17](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US17.md) (Done), [US18](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US18.md) (Done), [US19](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US19.md) (Done), [US20](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US20.md) (Done), [US21](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US21.md) (Obsolete), [US33](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US33.md) (Done) |
 | E6 | 6 of 6 stories | [US22](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US22.md) (Done), [US23](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US23.md) (Done), [US24](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US24.md) (Done), [US31](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US31.md) (Done), [US32](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US32.md) (Done), [US34](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) (Done) |
 | E7 | 4 of 5 stories | [US25](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US25.md) (Done), [US26](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US26.md) (Done), [US27](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US27.md) (Done), [US28](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US28.md) (Done), [US29](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US29.md) (Later) |
-| E8 | 7 of 7 stories | [US35](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) (Done), [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) (Obsolete), [US37](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) (Done), [US38](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) (Done), [US39](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) (Done), [US40](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) (Done), [US41](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) (Done), [US42](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) (Done), [US43](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) (Obsolete), [US44](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) (Obsolete) |
+| E8 | 7 of 10 stories | [US35](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) (Done), [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) (In progress), [US37](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) (Done), [US38](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) (Done), [US39](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) (Done), [US40](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) (Done), [US41](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) (Done), [US42](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) (Done), [US43](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) (Later), [US44](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) (Later) |
 | E9 | 12 of 12 stories | [US45](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md) (Done), [US46](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md) (Done), [US47](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md) (Done), [US48](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md) (Done), [US49](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md) (Done), [US50](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md) (Done), [US51](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US51.md) (Done), [US52](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md) (Done), [US53](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md) (Done), [US54](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md) (Done), [US55](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md) (Done), [US56](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md) (Done) |
 
 ## Iteration backlog
@@ -869,31 +914,31 @@ The stories on the board Group 8 — Iteration 4. Do not edit: CI writes it.
 
 | Story | Epic | Estimate | Assignee | Blocked by | Outcome |
 | --- | --- | --- | --- | --- | --- |
-| [US44: Build a Pool query visually](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) ([#352](https://github.com/MESW-LES-2627/les-project-group-8/issues/352)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 12 |  |  |  |
-| [US43: Query Pools with a text query](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) ([#351](https://github.com/MESW-LES-2627/les-project-group-8/issues/351)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 |  |  |  |
 | [US47: Per-Bet lock and deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md) ([#413](https://github.com/MESW-LES-2627/les-project-group-8/issues/413)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 26 |  |  | O2 |
-| [US45: Change the deadline and close picking early](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md) ([#402](https://github.com/MESW-LES-2627/les-project-group-8/issues/402)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @Joaolfc0 |  | O2 |
-| [US34: See a User's Record over the Pools they played](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) ([#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289)) | [#288](https://github.com/MESW-LES-2627/les-project-group-8/issues/288) E6: Track scores (Iteration 4) | 7 | @Joaolfc0 |  | O6 |
-| [US36: Approval-only Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) ([#344](https://github.com/MESW-LES-2627/les-project-group-8/issues/344)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 |  |  |  |
-| [US35: Request to join and leave a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) ([#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 11 | @Joaolfc0 |  | O3 |
-| [US37: Unlisted Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) ([#345](https://github.com/MESW-LES-2627/les-project-group-8/issues/345)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 12 | @Joaolfc0 |  | O3 |
-| [US38: Manage Members](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) ([#346](https://github.com/MESW-LES-2627/les-project-group-8/issues/346)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 | @Joaolfc0 |  | O3 |
-| [US39: See My Pools and Explore on home](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) ([#347](https://github.com/MESW-LES-2627/les-project-group-8/issues/347)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 10 | @Joaolfc0 |  | O3 |
-| [US40: Search Pools by name](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) ([#348](https://github.com/MESW-LES-2627/les-project-group-8/issues/348)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 8 | @PedroLunet |  | O3 |
-| [US41: Filter Pools by Creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) ([#349](https://github.com/MESW-LES-2627/les-project-group-8/issues/349)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 5 | @PedroLunet |  | O3 |
-| [US42: Filter Pools by Member](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) ([#350](https://github.com/MESW-LES-2627/les-project-group-8/issues/350)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 7 | @PedroLunet |  | O3 |
-| [US58: Confirm my email](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US58.md) ([#472](https://github.com/MESW-LES-2627/les-project-group-8/issues/472)) | [#465](https://github.com/MESW-LES-2627/les-project-group-8/issues/465) E1: Identity & access (Iteration 4) | 6 | @Joaolfc0 |  | O1 |
+| [US56: Withdraw a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md) ([#458](https://github.com/MESW-LES-2627/les-project-group-8/issues/458)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O4 |
 | [US46: Lock picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md) ([#408](https://github.com/MESW-LES-2627/les-project-group-8/issues/408)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 12 | @negarpoormehdi |  | O2 |
 | [US48: Pick visibility and reveal](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md) ([#419](https://github.com/MESW-LES-2627/les-project-group-8/issues/419)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @PedroLunet |  | O4 |
+| [US41: Filter Pools by Creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) ([#349](https://github.com/MESW-LES-2627/les-project-group-8/issues/349)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 5 | @PedroLunet |  | O3 |
+| [US40: Search Pools by name](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) ([#348](https://github.com/MESW-LES-2627/les-project-group-8/issues/348)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 8 | @PedroLunet |  | O3 |
+| [US42: Filter Pools by Member](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) ([#350](https://github.com/MESW-LES-2627/les-project-group-8/issues/350)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 7 | @PedroLunet |  | O3 |
 | [US49: Edit a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md) ([#425](https://github.com/MESW-LES-2627/les-project-group-8/issues/425)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O2 |
+| [US58: Confirm my email](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US58.md) ([#472](https://github.com/MESW-LES-2627/les-project-group-8/issues/472)) | [#465](https://github.com/MESW-LES-2627/les-project-group-8/issues/465) E1: Identity & access (Iteration 4) | 6 | @Joaolfc0 |  | O1 |
 | [US50: Edit a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md) ([#430](https://github.com/MESW-LES-2627/les-project-group-8/issues/430)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O2 |
-| [US52: Delete a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md) ([#440](https://github.com/MESW-LES-2627/les-project-group-8/issues/440)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O2 |
 | [US51: Delete a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US51.md) ([#435](https://github.com/MESW-LES-2627/les-project-group-8/issues/435)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O2 |
-| [US53: Confirm before Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md) ([#445](https://github.com/MESW-LES-2627/les-project-group-8/issues/445)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 8 | @negarpoormehdi |  | O5 |
-| [US54: Bets awaiting Resolution and Resolved Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md) ([#450](https://github.com/MESW-LES-2627/les-project-group-8/issues/450)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O5 |
-| [US55: Warn about a Pool with no Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md) ([#455](https://github.com/MESW-LES-2627/les-project-group-8/issues/455)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 2 | @negarpoormehdi |  | O2 |
-| [US56: Withdraw a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md) ([#458](https://github.com/MESW-LES-2627/les-project-group-8/issues/458)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O4 |
 | [US57: Reset my password](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US57.md) ([#467](https://github.com/MESW-LES-2627/les-project-group-8/issues/467)) | [#465](https://github.com/MESW-LES-2627/les-project-group-8/issues/465) E1: Identity & access (Iteration 4) | 9 | @Joaolfc0, @negarpoormehdi |  | O1 |
+| [US52: Delete a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md) ([#440](https://github.com/MESW-LES-2627/les-project-group-8/issues/440)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O2 |
+| [US39: See My Pools and Explore on home](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) ([#347](https://github.com/MESW-LES-2627/les-project-group-8/issues/347)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 10 | @Joaolfc0 |  | O3 |
+| [US54: Bets awaiting Resolution and Resolved Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md) ([#450](https://github.com/MESW-LES-2627/les-project-group-8/issues/450)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O5 |
+| [US38: Manage Members](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) ([#346](https://github.com/MESW-LES-2627/les-project-group-8/issues/346)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 | @Joaolfc0 |  | O3 |
+| [US45: Change the deadline and close picking early](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md) ([#402](https://github.com/MESW-LES-2627/les-project-group-8/issues/402)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @Joaolfc0 |  | O2 |
+| [US34: See a User's Record over the Pools they played](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) ([#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289)) | [#288](https://github.com/MESW-LES-2627/les-project-group-8/issues/288) E6: Track scores (Iteration 4) | 7 | @Joaolfc0 |  | O6 |
+| [US35: Request to join and leave a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) ([#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 11 | @Joaolfc0 |  | O3 |
+| [US53: Confirm before Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md) ([#445](https://github.com/MESW-LES-2627/les-project-group-8/issues/445)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 8 | @negarpoormehdi |  | O5 |
+| [US55: Warn about a Pool with no Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md) ([#455](https://github.com/MESW-LES-2627/les-project-group-8/issues/455)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 2 | @negarpoormehdi |  | O2 |
+| [US37: Unlisted Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) ([#345](https://github.com/MESW-LES-2627/les-project-group-8/issues/345)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 12 | @Joaolfc0 |  | O3 |
+| [US44: Build a Pool query visually](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) ([#352](https://github.com/MESW-LES-2627/les-project-group-8/issues/352)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 12 |  |  |  |
+| [US43: Query Pools with a text query](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) ([#351](https://github.com/MESW-LES-2627/les-project-group-8/issues/351)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 |  |  |  |
+| [US36: Approval-only Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) ([#344](https://github.com/MESW-LES-2627/les-project-group-8/issues/344)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 |  |  |  |
 
 ### Technical work
 

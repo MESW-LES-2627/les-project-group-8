@@ -2,34 +2,6 @@
   "project": "Group 8 \u2014 Iteration 4",
   "stories": [
     {
-      "issue": 352,
-      "title": "Build a Pool query visually",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/352",
-      "story": "US44",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 12,
-      "assignees": [],
-      "blocked_by": [],
-      "outcome": null
-    },
-    {
-      "issue": 351,
-      "title": "Query Pools with a text query",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
-      "story": "US43",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 15,
-      "assignees": [],
-      "blocked_by": [],
-      "outcome": null
-    },
-    {
       "issue": 413,
       "title": "Per-Bet lock and deadline",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/413",
@@ -44,178 +16,20 @@
       "outcome": "O2"
     },
     {
-      "issue": 402,
-      "title": "Change the deadline and close picking early",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/402",
-      "story": "US45",
+      "issue": 458,
+      "title": "Withdraw a Pick",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/458",
+      "story": "US56",
       "epic": {
         "number": 401,
         "title": "E9: Manage a Pool (Iteration 4)"
       },
-      "estimate": 10,
-      "assignees": [
-        "Joaolfc0"
-      ],
-      "blocked_by": [],
-      "outcome": "O2"
-    },
-    {
-      "issue": 289,
-      "title": "See a User's Record over the Pools they played",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/289",
-      "story": "US34",
-      "epic": {
-        "number": 288,
-        "title": "E6: Track scores (Iteration 4)"
-      },
       "estimate": 7,
       "assignees": [
-        "Joaolfc0"
+        "denisdpt"
       ],
       "blocked_by": [],
-      "outcome": "O6"
-    },
-    {
-      "issue": 344,
-      "title": "Approval-only Pools",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/344",
-      "story": "US36",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 15,
-      "assignees": [],
-      "blocked_by": [],
-      "outcome": null
-    },
-    {
-      "issue": 343,
-      "title": "Request to join and leave a Pool",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/343",
-      "story": "US35",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 11,
-      "assignees": [
-        "Joaolfc0"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 345,
-      "title": "Unlisted Pools",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/345",
-      "story": "US37",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 12,
-      "assignees": [
-        "Joaolfc0"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 346,
-      "title": "Manage Members",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/346",
-      "story": "US38",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 15,
-      "assignees": [
-        "Joaolfc0"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 347,
-      "title": "See My Pools and Explore on home",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/347",
-      "story": "US39",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 10,
-      "assignees": [
-        "Joaolfc0"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 348,
-      "title": "Search Pools by name",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/348",
-      "story": "US40",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 8,
-      "assignees": [
-        "PedroLunet"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 349,
-      "title": "Filter Pools by Creator",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/349",
-      "story": "US41",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 5,
-      "assignees": [
-        "PedroLunet"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 350,
-      "title": "Filter Pools by Member",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/350",
-      "story": "US42",
-      "epic": {
-        "number": 342,
-        "title": "E8: Participation (Iteration 4)"
-      },
-      "estimate": 7,
-      "assignees": [
-        "PedroLunet"
-      ],
-      "blocked_by": [],
-      "outcome": "O3"
-    },
-    {
-      "issue": 472,
-      "title": "Confirm my email",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/472",
-      "story": "US58",
-      "epic": {
-        "number": 465,
-        "title": "E1: Identity & access (Iteration 4)"
-      },
-      "estimate": 6,
-      "assignees": [
-        "Joaolfc0"
-      ],
-      "blocked_by": [],
-      "outcome": "O1"
+      "outcome": "O4"
     },
     {
       "issue": 408,
@@ -250,6 +64,54 @@
       "outcome": "O4"
     },
     {
+      "issue": 349,
+      "title": "Filter Pools by Creator",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/349",
+      "story": "US41",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 5,
+      "assignees": [
+        "PedroLunet"
+      ],
+      "blocked_by": [],
+      "outcome": "O3"
+    },
+    {
+      "issue": 348,
+      "title": "Search Pools by name",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/348",
+      "story": "US40",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 8,
+      "assignees": [
+        "PedroLunet"
+      ],
+      "blocked_by": [],
+      "outcome": "O3"
+    },
+    {
+      "issue": 350,
+      "title": "Filter Pools by Member",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/350",
+      "story": "US42",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 7,
+      "assignees": [
+        "PedroLunet"
+      ],
+      "blocked_by": [],
+      "outcome": "O3"
+    },
+    {
       "issue": 425,
       "title": "Edit a Pool",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/425",
@@ -266,6 +128,22 @@
       "outcome": "O2"
     },
     {
+      "issue": 472,
+      "title": "Confirm my email",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/472",
+      "story": "US58",
+      "epic": {
+        "number": 465,
+        "title": "E1: Identity & access (Iteration 4)"
+      },
+      "estimate": 6,
+      "assignees": [
+        "Joaolfc0"
+      ],
+      "blocked_by": [],
+      "outcome": "O1"
+    },
+    {
       "issue": 430,
       "title": "Edit a Bet",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/430",
@@ -277,22 +155,6 @@
       "estimate": 10,
       "assignees": [
         "negarpoormehdi"
-      ],
-      "blocked_by": [],
-      "outcome": "O2"
-    },
-    {
-      "issue": 440,
-      "title": "Delete a Pool",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/440",
-      "story": "US52",
-      "epic": {
-        "number": 401,
-        "title": "E9: Manage a Pool (Iteration 4)"
-      },
-      "estimate": 7,
-      "assignees": [
-        "denisdpt"
       ],
       "blocked_by": [],
       "outcome": "O2"
@@ -314,20 +176,53 @@
       "outcome": "O2"
     },
     {
-      "issue": 445,
-      "title": "Confirm before Resolution",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/445",
-      "story": "US53",
+      "issue": 467,
+      "title": "Reset my password",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/467",
+      "story": "US57",
+      "epic": {
+        "number": 465,
+        "title": "E1: Identity & access (Iteration 4)"
+      },
+      "estimate": 9,
+      "assignees": [
+        "Joaolfc0",
+        "negarpoormehdi"
+      ],
+      "blocked_by": [],
+      "outcome": "O1"
+    },
+    {
+      "issue": 440,
+      "title": "Delete a Pool",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/440",
+      "story": "US52",
       "epic": {
         "number": 401,
         "title": "E9: Manage a Pool (Iteration 4)"
       },
-      "estimate": 8,
+      "estimate": 7,
       "assignees": [
-        "negarpoormehdi"
+        "denisdpt"
       ],
       "blocked_by": [],
-      "outcome": "O5"
+      "outcome": "O2"
+    },
+    {
+      "issue": 347,
+      "title": "See My Pools and Explore on home",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/347",
+      "story": "US39",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 10,
+      "assignees": [
+        "Joaolfc0"
+      ],
+      "blocked_by": [],
+      "outcome": "O3"
     },
     {
       "issue": 450,
@@ -339,6 +234,86 @@
         "title": "E9: Manage a Pool (Iteration 4)"
       },
       "estimate": 10,
+      "assignees": [
+        "negarpoormehdi"
+      ],
+      "blocked_by": [],
+      "outcome": "O5"
+    },
+    {
+      "issue": 346,
+      "title": "Manage Members",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/346",
+      "story": "US38",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 15,
+      "assignees": [
+        "Joaolfc0"
+      ],
+      "blocked_by": [],
+      "outcome": "O3"
+    },
+    {
+      "issue": 402,
+      "title": "Change the deadline and close picking early",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/402",
+      "story": "US45",
+      "epic": {
+        "number": 401,
+        "title": "E9: Manage a Pool (Iteration 4)"
+      },
+      "estimate": 10,
+      "assignees": [
+        "Joaolfc0"
+      ],
+      "blocked_by": [],
+      "outcome": "O2"
+    },
+    {
+      "issue": 289,
+      "title": "See a User's Record over the Pools they played",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/289",
+      "story": "US34",
+      "epic": {
+        "number": 288,
+        "title": "E6: Track scores (Iteration 4)"
+      },
+      "estimate": 7,
+      "assignees": [
+        "Joaolfc0"
+      ],
+      "blocked_by": [],
+      "outcome": "O6"
+    },
+    {
+      "issue": 343,
+      "title": "Request to join and leave a Pool",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/343",
+      "story": "US35",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 11,
+      "assignees": [
+        "Joaolfc0"
+      ],
+      "blocked_by": [],
+      "outcome": "O3"
+    },
+    {
+      "issue": 445,
+      "title": "Confirm before Resolution",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/445",
+      "story": "US53",
+      "epic": {
+        "number": 401,
+        "title": "E9: Manage a Pool (Iteration 4)"
+      },
+      "estimate": 8,
       "assignees": [
         "negarpoormehdi"
       ],
@@ -362,37 +337,62 @@
       "outcome": "O2"
     },
     {
-      "issue": 458,
-      "title": "Withdraw a Pick",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/458",
-      "story": "US56",
+      "issue": 345,
+      "title": "Unlisted Pools",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/345",
+      "story": "US37",
       "epic": {
-        "number": 401,
-        "title": "E9: Manage a Pool (Iteration 4)"
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
       },
-      "estimate": 7,
+      "estimate": 12,
       "assignees": [
-        "denisdpt"
+        "Joaolfc0"
       ],
       "blocked_by": [],
-      "outcome": "O4"
+      "outcome": "O3"
     },
     {
-      "issue": 467,
-      "title": "Reset my password",
-      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/467",
-      "story": "US57",
+      "issue": 352,
+      "title": "Build a Pool query visually",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/352",
+      "story": "US44",
       "epic": {
-        "number": 465,
-        "title": "E1: Identity & access (Iteration 4)"
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
       },
-      "estimate": 9,
-      "assignees": [
-        "Joaolfc0",
-        "negarpoormehdi"
-      ],
+      "estimate": 12,
+      "assignees": [],
       "blocked_by": [],
-      "outcome": "O1"
+      "outcome": null
+    },
+    {
+      "issue": 351,
+      "title": "Query Pools with a text query",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/351",
+      "story": "US43",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 15,
+      "assignees": [],
+      "blocked_by": [],
+      "outcome": null
+    },
+    {
+      "issue": 344,
+      "title": "Approval-only Pools",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/344",
+      "story": "US36",
+      "epic": {
+        "number": 342,
+        "title": "E8: Participation (Iteration 4)"
+      },
+      "estimate": 15,
+      "assignees": [],
+      "blocked_by": [],
+      "outcome": null
     }
   ],
   "technical_work": [
