@@ -22,9 +22,11 @@ class ScoreService:
     def get_leaderboard(self, pool_id: str, viewer_id: str | None = None) -> list[LeaderboardEntry]:
         pool = self._pools.read_pool(pool_id, viewer_id)
         now = self._clock()
-        if not pool.is_past_deadline(now):
-            return []  # AC 31.6: empty while the Pool is open
-        scores = self._scores_in(pool, now)
+        if not pool.any_bet_closed(now):
+            return []  # AC 31.6, AC 47.8: empty until any Bet is closed
+        # Only Picks on closed Bets, so the Leaderboard never shows who has picked on an open one (US47).
+        picks = [pick for pick in self._picks.all_picks(pool) if pool.bet_closed(pool.find_bet(pick.bet_id), now)]
+        scores = count_scores(pool, picks, now)
         return [
             replace(entry, former_member=pool.is_former_member(entry.score.user.id))
             for entry in leaderboard(scores.values())
