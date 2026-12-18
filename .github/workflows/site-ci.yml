@@ -36,7 +36,6 @@ jobs:
             site:
               - "site/**"
               - ".github/workflows/site-ci.yml"
-              # summaries.test.ts checks that each deliverable opens with `## Summary` (docs/writing.md).
               - "docs/**/*.md"
 
   site:
