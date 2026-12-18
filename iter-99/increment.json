@@ -1,0 +1,47 @@
+{
+  "ref": "iter-99",
+  "repo": "MESW-LES-2627/les-project-group-8",
+  "progress": {
+    "available": true,
+    "overall": {
+      "done": 50,
+      "total": 50,
+      "unknown": 0
+    },
+    "outcomes": {
+      "O1": {
+        "done": 5,
+        "total": 5,
+        "unknown": 0
+      },
+      "O2": {
+        "done": 14,
+        "total": 14,
+        "unknown": 0
+      },
+      "O3": {
+        "done": 11,
+        "total": 11,
+        "unknown": 0
+      },
+      "O4": {
+        "done": 7,
+        "total": 7,
+        "unknown": 0
+      },
+      "O5": {
+        "done": 7,
+        "total": 7,
+        "unknown": 0
+      },
+      "O6": {
+        "done": 6,
+        "total": 6,
+        "unknown": 0
+      }
+    }
+  },
+  "board": null,
+  "gallery": "https://github.com/MESW-LES-2627/les-project-group-8/blob/cef3edefc74b912aa650d1a3e63795f9dedabf5e/stories/README.md",
+  "delivered": null
+}
