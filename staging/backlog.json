@@ -1055,12 +1055,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 637,
-          "title": "Site pages in the PR screenshot diff"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 639,
@@ -1071,12 +1066,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 638,
-          "title": "Site shell in the product's look, light and dark"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 640,
@@ -1087,12 +1077,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 638,
-          "title": "Site shell in the product's look, light and dark"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 641,
@@ -1103,16 +1088,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 640,
-          "title": "Story recordings show their outcome"
-        },
-        {
-          "number": 639,
-          "title": "Home page: a ledger of the ten grading lines"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 642,
@@ -1123,12 +1099,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 639,
-          "title": "Home page: a ledger of the ten grading lines"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 643,
@@ -1150,12 +1121,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 638,
-          "title": "Site shell in the product's look, light and dark"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 645,
@@ -1166,12 +1132,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 644,
-          "title": "Deliverable documents render as site pages"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 646,
@@ -1182,12 +1143,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 644,
-          "title": "Deliverable documents render as site pages"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 647,
@@ -1198,12 +1154,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 642,
-          "title": "Acceptance Tests line page (the line-page template)"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 648,
@@ -1214,12 +1165,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 642,
-          "title": "Acceptance Tests line page (the line-page template)"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 649,
@@ -1230,16 +1176,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 642,
-          "title": "Acceptance Tests line page (the line-page template)"
-        },
-        {
-          "number": 640,
-          "title": "Story recordings show their outcome"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 650,
@@ -1250,12 +1187,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 647,
-          "title": "GitHub snapshot frozen with the tag, and the Repository health page"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 651,
@@ -1266,16 +1198,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 644,
-          "title": "Deliverable documents render as site pages"
-        },
-        {
-          "number": 642,
-          "title": "Acceptance Tests line page (the line-page template)"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 652,
@@ -1286,16 +1209,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 644,
-          "title": "Deliverable documents render as site pages"
-        },
-        {
-          "number": 642,
-          "title": "Acceptance Tests line page (the line-page template)"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 653,
@@ -1306,16 +1220,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 644,
-          "title": "Deliverable documents render as site pages"
-        },
-        {
-          "number": 642,
-          "title": "Acceptance Tests line page (the line-page template)"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 654,
@@ -1326,12 +1231,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 647,
-          "title": "GitHub snapshot frozen with the tag, and the Repository health page"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 669,

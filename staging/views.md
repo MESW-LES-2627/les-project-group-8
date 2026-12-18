@@ -1,4 +1,4 @@
-Generated from `staging` at commit 803a3b370c1b99216257957f9bb980c099790d7d by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50286099193. Do not edit: CI writes it.
+Generated from `staging` at commit 0b71755a4d32c57648146c1ee9a5bbed369e9b51 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50290877301. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -961,23 +961,23 @@ The Tasks and Bugs on the board with no parent story.
 | [#631](https://github.com/MESW-LES-2627/les-project-group-8/issues/631) Design report: the per-Bet phase and Schedule (ADR 0016) | Task | 3 | @Alef-Keuffer | [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415) |
 | [#633](https://github.com/MESW-LES-2627/les-project-group-8/issues/633) Vision board i04: one footnote instead of a link on each block prompt | Task | 1 | @Alef-Keuffer |  |
 | [#637](https://github.com/MESW-LES-2627/les-project-group-8/issues/637) Site pages in the PR screenshot diff | Task | 3 | @Alef-Keuffer |  |
-| [#638](https://github.com/MESW-LES-2627/les-project-group-8/issues/638) Site shell in the product's look, light and dark | Task | 5 | @Alef-Keuffer | [#637](https://github.com/MESW-LES-2627/les-project-group-8/issues/637) |
-| [#639](https://github.com/MESW-LES-2627/les-project-group-8/issues/639) Home page: a ledger of the ten grading lines | Task | 8 | @Alef-Keuffer | [#638](https://github.com/MESW-LES-2627/les-project-group-8/issues/638) |
-| [#640](https://github.com/MESW-LES-2627/les-project-group-8/issues/640) Story recordings show their outcome | Task | 5 | @Alef-Keuffer | [#638](https://github.com/MESW-LES-2627/les-project-group-8/issues/638) |
-| [#641](https://github.com/MESW-LES-2627/les-project-group-8/issues/641) Home page hero: core journey, MVP progress, environments | Task | 3 | @Alef-Keuffer | [#640](https://github.com/MESW-LES-2627/les-project-group-8/issues/640), [#639](https://github.com/MESW-LES-2627/les-project-group-8/issues/639) |
-| [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) Acceptance Tests line page (the line-page template) | Task | 5 | @Alef-Keuffer | [#639](https://github.com/MESW-LES-2627/les-project-group-8/issues/639) |
+| [#638](https://github.com/MESW-LES-2627/les-project-group-8/issues/638) Site shell in the product's look, light and dark | Task | 5 | @Alef-Keuffer |  |
+| [#639](https://github.com/MESW-LES-2627/les-project-group-8/issues/639) Home page: a ledger of the ten grading lines | Task | 8 | @Alef-Keuffer |  |
+| [#640](https://github.com/MESW-LES-2627/les-project-group-8/issues/640) Story recordings show their outcome | Task | 5 | @Alef-Keuffer |  |
+| [#641](https://github.com/MESW-LES-2627/les-project-group-8/issues/641) Home page hero: core journey, MVP progress, environments | Task | 3 | @Alef-Keuffer |  |
+| [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) Acceptance Tests line page (the line-page template) | Task | 5 | @Alef-Keuffer |  |
 | [#643](https://github.com/MESW-LES-2627/les-project-group-8/issues/643) Every deliverable opens with an executive summary | Task | 3 | @Alef-Keuffer |  |
-| [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644) Deliverable documents render as site pages | Task | 8 | @Alef-Keuffer | [#638](https://github.com/MESW-LES-2627/les-project-group-8/issues/638) |
-| [#645](https://github.com/MESW-LES-2627/les-project-group-8/issues/645) House components in rendered Markdown | Task | 5 | @Alef-Keuffer | [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644) |
-| [#646](https://github.com/MESW-LES-2627/les-project-group-8/issues/646) OpenAPI as a browsable API reference | Task | 3 | @Alef-Keuffer | [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644) |
-| [#647](https://github.com/MESW-LES-2627/les-project-group-8/issues/647) GitHub snapshot frozen with the tag, and the Repository health page | Task | 8 | @Alef-Keuffer | [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) |
-| [#648](https://github.com/MESW-LES-2627/les-project-group-8/issues/648) Sprint Retrospective line page | Task | 3 | @Alef-Keuffer | [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) |
-| [#649](https://github.com/MESW-LES-2627/les-project-group-8/issues/649) Product Increment line page | Task | 5 | @Alef-Keuffer | [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642), [#640](https://github.com/MESW-LES-2627/les-project-group-8/issues/640) |
-| [#650](https://github.com/MESW-LES-2627/les-project-group-8/issues/650) User Stories line page with velocity per iteration | Task | 5 | @Alef-Keuffer | [#647](https://github.com/MESW-LES-2627/les-project-group-8/issues/647) |
-| [#651](https://github.com/MESW-LES-2627/les-project-group-8/issues/651) Product Vision line page with the ADR index | Task | 3 | @Alef-Keuffer | [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644), [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) |
-| [#652](https://github.com/MESW-LES-2627/les-project-group-8/issues/652) Unit Tests line page | Task | 3 | @Alef-Keuffer | [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644), [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) |
-| [#653](https://github.com/MESW-LES-2627/les-project-group-8/issues/653) AI critique line page with the AI-log timeline | Task | 5 | @Alef-Keuffer | [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644), [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) |
-| [#654](https://github.com/MESW-LES-2627/les-project-group-8/issues/654) Staging/Production and CI/CD line pages | Task | 5 | @Alef-Keuffer | [#647](https://github.com/MESW-LES-2627/les-project-group-8/issues/647) |
+| [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644) Deliverable documents render as site pages | Task | 8 | @Alef-Keuffer |  |
+| [#645](https://github.com/MESW-LES-2627/les-project-group-8/issues/645) House components in rendered Markdown | Task | 5 | @Alef-Keuffer |  |
+| [#646](https://github.com/MESW-LES-2627/les-project-group-8/issues/646) OpenAPI as a browsable API reference | Task | 3 | @Alef-Keuffer |  |
+| [#647](https://github.com/MESW-LES-2627/les-project-group-8/issues/647) GitHub snapshot frozen with the tag, and the Repository health page | Task | 8 | @Alef-Keuffer |  |
+| [#648](https://github.com/MESW-LES-2627/les-project-group-8/issues/648) Sprint Retrospective line page | Task | 3 | @Alef-Keuffer |  |
+| [#649](https://github.com/MESW-LES-2627/les-project-group-8/issues/649) Product Increment line page | Task | 5 | @Alef-Keuffer |  |
+| [#650](https://github.com/MESW-LES-2627/les-project-group-8/issues/650) User Stories line page with velocity per iteration | Task | 5 | @Alef-Keuffer |  |
+| [#651](https://github.com/MESW-LES-2627/les-project-group-8/issues/651) Product Vision line page with the ADR index | Task | 3 | @Alef-Keuffer |  |
+| [#652](https://github.com/MESW-LES-2627/les-project-group-8/issues/652) Unit Tests line page | Task | 3 | @Alef-Keuffer |  |
+| [#653](https://github.com/MESW-LES-2627/les-project-group-8/issues/653) AI critique line page with the AI-log timeline | Task | 5 | @Alef-Keuffer |  |
+| [#654](https://github.com/MESW-LES-2627/les-project-group-8/issues/654) Staging/Production and CI/CD line pages | Task | 5 | @Alef-Keuffer |  |
 | [#669](https://github.com/MESW-LES-2627/les-project-group-8/issues/669) Scaffold the iteration 4 claim | Task | 3 | @Alef-Keuffer |  |
 | [#670](https://github.com/MESW-LES-2627/les-project-group-8/issues/670) Make the vision a living document | Task | 2 | @Alef-Keuffer |  |
 | [#671](https://github.com/MESW-LES-2627/les-project-group-8/issues/671) Write the iteration 4 AI critique | Task | 3 | @Alef-Keuffer |  |
