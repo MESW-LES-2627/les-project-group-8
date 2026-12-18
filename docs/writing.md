@@ -35,7 +35,7 @@ The AI agent that writes or updates a deliverable writes or updates its summary 
 
 The API contract, [`openapi.yaml`](openapi.yaml), is YAML, not Markdown: its summary is the first paragraph of `info.description`.
 
-`site/src/lib/summaries.test.ts` fails when a deliverable the current iteration's claim links, or one of the living documents it lists, does not open with `## Summary`.
+`site/src/lib/summaries.test.ts` fails when a deliverable the current iteration's claim links, or one of the living documents it lists, does not open with `## Summary`. An earlier iteration's documents the claim links, such as the previous retrospective, are frozen and exempt.
 
 Decided in decision 15 of the [Pages site redesign grilling record](https://github.com/MESW-LES-2627/les-project-group-8/blob/8a61199f6df4ad3176f7c0faa0ba8d94635c62b8/docs/assets/iterations/4/grilling-staging-site-redesign.md) and in [ADR 0017](https://github.com/MESW-LES-2627/les-project-group-8/blob/8a61199f6df4ad3176f7c0faa0ba8d94635c62b8/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md).
 
