@@ -112,7 +112,18 @@ The AI answered with the three batches in section 2, and noted that the
 retrospective should not say skipping the screenshot was deliberate: I3-DD1
 promised one. "We replaced the manual step with CI" is the true version.
 
-## 6. The design
+## 6. Round 4: the docs that show what was built
+
+> Does any of tickets remember to update our documentation to showcase what we
+> did?
+
+| # | Decision | Recommended | Answer |
+| :- | :- | :- | :- |
+| Q19 | The pipeline doc | The board history PR also updates [`docs/pipeline.md`](../../../pipeline.md): the publish step, and a row in the published-files table | No tickets in this session; `/to-tickets` must not miss it |
+| Q20 | Showcase in the iteration backlog | Link the board history from [`i04.d008`](../../../iterations/4/i04.d008-iteration-backlog.md)'s Summary and its "generated from the board" paragraph | Asked whether it makes sense: yes, `i04.d008` is where the plan is read and already links the generated `backlog.md` |
+| Q21 | The Release body | Link `board-history.md` from the Release body instead of appending it | Agreed |
+
+## 7. The design
 
 1. **Final board.** Images 5–7 go in as `final-board-1.png` to
    `final-board-3.png` under `docs/assets/iterations/4/`, the user-story view
@@ -131,9 +142,19 @@ promised one. "We replaced the manual step with CI" is the true version.
      after work had begun. The header also says estimates are current values.
 4. **CI.** `publish.yml` runs it next to `iteration_backlog.py` with
    `PROJECT_TOKEN`, and publishes `board-history.md` and `board-history.json`
-   to Pages under `/<ref>/` and as Release assets.
-5. **Claim.** The initial-board placeholders link `iter-4/board-history.md`. The
+   to Pages under `/<ref>/` and as Release assets. The Release body links
+   `board-history.md` and does not append it.
+   - **Docs in the same change:** `docs/pipeline.md` gets the publish step and a
+     `board-history.md`, `board-history.json` row in its published-files table,
+     saying what a row holds, how T is computed, and that estimates are current
+     values.
+5. **Claim and iteration backlog.** The initial-board placeholders link `iter-4/board-history.md`. The
    final-board placeholders link the three PNGs and the history.
+   [`i04.d008`](../../../iterations/4/i04.d008-iteration-backlog.md) links the
+   `staging` and frozen `iter-4` copies of the history from its `## Summary`
+   (a 4th bullet) and from its "generated from the board" paragraph, with one
+   sentence saying it is rebuilt from GitHub's recorded events, so anyone can
+   rerun it.
 6. **Retrospective.** I3-DD1 and I4-DD2 keep "no initial screenshot was taken at
    planning". I4-DD2's action becomes "CI generates the board history from
    GitHub's recorded events", and I3-DD1's row points to it.
