@@ -131,6 +131,6 @@ The Tasks and Bugs on the board with no parent story.
 | [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 | @Alef-Keuffer |  |
 | [#703](https://github.com/MESW-LES-2627/les-project-group-8/issues/703) Add Pedro's personal statement to the iteration 4 AI critique | Task |  | @PedroLunet |  |
 | [#706](https://github.com/MESW-LES-2627/les-project-group-8/issues/706) Summaries are short bullets that point to information | Task | 1 | @Alef-Keuffer |  |
-| [#707](https://github.com/MESW-LES-2627/les-project-group-8/issues/707) Rewrite the iteration 4 deliverable summaries as pointing bullets | Task | 2 | @Alef-Keuffer | [#706](https://github.com/MESW-LES-2627/les-project-group-8/issues/706) |
-| [#708](https://github.com/MESW-LES-2627/les-project-group-8/issues/708) Rewrite the living-document summaries as pointing bullets | Task | 2 | @Alef-Keuffer | [#706](https://github.com/MESW-LES-2627/les-project-group-8/issues/706) |
-| [#709](https://github.com/MESW-LES-2627/les-project-group-8/issues/709) summaries.py enforces the short summary shape | Task | 3 |  | [#708](https://github.com/MESW-LES-2627/les-project-group-8/issues/708), [#707](https://github.com/MESW-LES-2627/les-project-group-8/issues/707) |
+| [#707](https://github.com/MESW-LES-2627/les-project-group-8/issues/707) Rewrite the iteration 4 deliverable summaries as pointing bullets | Task | 2 | @Alef-Keuffer |  |
+| [#708](https://github.com/MESW-LES-2627/les-project-group-8/issues/708) Rewrite the living-document summaries as pointing bullets | Task | 2 | @Alef-Keuffer |  |
+| [#709](https://github.com/MESW-LES-2627/les-project-group-8/issues/709) summaries.py enforces the short summary shape | Task | 3 | @Alef-Keuffer |  |

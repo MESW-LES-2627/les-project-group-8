@@ -1442,12 +1442,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 706,
-          "title": "Summaries are short bullets that point to information"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 708,
@@ -1458,12 +1453,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 706,
-          "title": "Summaries are short bullets that point to information"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 709,
@@ -1471,17 +1461,10 @@
       "title": "summaries.py enforces the short summary shape",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/709",
       "estimate": 3,
-      "assignees": [],
-      "blocked_by": [
-        {
-          "number": 708,
-          "title": "Rewrite the living-document summaries as pointing bullets"
-        },
-        {
-          "number": 707,
-          "title": "Rewrite the iteration 4 deliverable summaries as pointing bullets"
-        }
-      ]
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
     }
   ]
 }
