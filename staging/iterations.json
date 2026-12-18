@@ -528,10 +528,10 @@
       "unestimated": 0
      },
      "enabling": {
-      "items": 62,
-      "done": 33,
-      "points": 183.0,
-      "pointsDone": 95.0,
+      "items": 72,
+      "done": 41,
+      "points": 208.0,
+      "pointsDone": 118.0,
       "unestimated": 10
      },
      "bugs": {
@@ -752,14 +752,6 @@
      "points": 5.0
     },
     {
-     "number": 643,
-     "title": "Every deliverable opens with an executive summary",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/643",
-     "kind": "enabling",
-     "group": "added",
-     "points": 3.0
-    },
-    {
      "number": 644,
      "title": "Deliverable documents render as site pages",
      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/644",
@@ -846,6 +838,30 @@
      "kind": "enabling",
      "group": "added",
      "points": 5.0
+    },
+    {
+     "number": 675,
+     "title": "Post the iteration 4 board screenshots",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/675",
+     "kind": "enabling",
+     "group": "added",
+     "points": 1.0
+    },
+    {
+     "number": 677,
+     "title": "Promote staging to main and tag iter-4",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/677",
+     "kind": "enabling",
+     "group": "added",
+     "points": 2.0
+    },
+    {
+     "number": 678,
+     "title": "Check the published iter-4 evidence",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/678",
+     "kind": "enabling",
+     "group": "added",
+     "points": 2.0
     }
    ],
    "dropped": [
@@ -938,6 +954,10 @@
     {
      "date": "2026-12-17",
      "closed": 162.0
+    },
+    {
+     "date": "2026-12-18",
+     "closed": 23.0
     }
    ]
   }

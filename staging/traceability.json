@@ -8,7 +8,8 @@
         "title": "Create an account",
         "epic": "E1",
         "outcome": "O1",
-        "status": "Done"
+        "status": "Done",
+        "route": "/signup"
       },
       "acs": [
         {
@@ -65,7 +66,8 @@
         "title": "Create a two-option pool",
         "epic": "E2",
         "outcome": "O2",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/new"
       },
       "acs": [
         {
@@ -402,7 +404,8 @@
         "title": "See the pools",
         "epic": "E3",
         "outcome": "O3",
-        "status": "Done"
+        "status": "Done",
+        "route": "/"
       },
       "acs": [
         {
@@ -487,7 +490,8 @@
         "title": "See who I am",
         "epic": "E1",
         "outcome": "O1",
-        "status": "Done"
+        "status": "Done",
+        "route": "/"
       },
       "acs": [
         {
@@ -530,7 +534,8 @@
         "title": "Set a deadline in my local time",
         "epic": "E2",
         "outcome": "O2",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/new"
       },
       "acs": [
         {
@@ -566,7 +571,8 @@
         "title": "Share a pool link",
         "epic": "E2",
         "outcome": "O3",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -609,7 +615,8 @@
         "title": "Open a single pool",
         "epic": "E3",
         "outcome": "O3",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -672,7 +679,8 @@
         "title": "See a pool's status on its page",
         "epic": "E3",
         "outcome": "O3",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -708,7 +716,8 @@
         "title": "Pick an outcome",
         "epic": "E4",
         "outcome": "O4",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -853,7 +862,8 @@
         "title": "Change my pick before the deadline",
         "epic": "E4",
         "outcome": "O4",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -928,7 +938,8 @@
         "title": "See my own pick",
         "epic": "E4",
         "outcome": "O4",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -991,7 +1002,8 @@
         "title": "Be refused a pick after the deadline",
         "epic": "E4",
         "outcome": "O4",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1079,7 +1091,8 @@
         "title": "See everyone's picks after the deadline",
         "epic": "E4",
         "outcome": "O4",
-        "issue": "75"
+        "issue": "75",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1174,7 +1187,8 @@
         "title": "Not see others' picks before the deadline",
         "epic": "E4",
         "outcome": "O4",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1303,7 +1317,8 @@
         "title": "Resolve a Bet by choosing the winner",
         "epic": "E5",
         "outcome": "O5",
-        "issue": "76"
+        "issue": "76",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1424,7 +1439,8 @@
         "title": "Resolve only as the decider",
         "epic": "E5",
         "outcome": "O5",
-        "issue": "78"
+        "issue": "78",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1567,7 +1583,8 @@
         "title": "Resolve only after the deadline",
         "epic": "E5",
         "outcome": "O5",
-        "issue": "79"
+        "issue": "79",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1624,7 +1641,8 @@
         "title": "Resolve a Bet only once",
         "epic": "E5",
         "outcome": "O5",
-        "issue": "80"
+        "issue": "80",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1700,7 +1718,8 @@
         "title": "See my wins and losses",
         "epic": "E6",
         "outcome": "O6",
-        "issue": "77"
+        "issue": "77",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1797,7 +1816,8 @@
         "title": "See the correct pickers on a resolved Bet",
         "epic": "E6",
         "outcome": "O6",
-        "issue": "81"
+        "issue": "81",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1833,7 +1853,8 @@
         "title": "See another user's record in a pool",
         "epic": "E6",
         "outcome": "O6",
-        "issue": "82"
+        "issue": "82",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -1914,7 +1935,8 @@
         "title": "Create a pool as a group of Bets",
         "epic": "E7",
         "outcome": "O2",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -2032,7 +2054,8 @@
         "title": "Create a multiple-choice Bet with n options",
         "epic": "E7",
         "outcome": "O2",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -2175,7 +2198,8 @@
         "title": "Display multiple choice as a dropdown",
         "epic": "E7",
         "outcome": "O2",
-        "status": "Done"
+        "status": "Done",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -2256,7 +2280,8 @@
         "title": "Create and answer an open-ended Bet",
         "epic": "E7",
         "outcome": "O2",
-        "issue": "179"
+        "issue": "179",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -2525,7 +2550,8 @@
         "title": "Rename my User",
         "epic": "E1",
         "outcome": "O1",
-        "issue": "181"
+        "issue": "181",
+        "route": "/account"
       },
       "acs": [
         {
@@ -2672,7 +2698,8 @@
         "title": "See a pool's leaderboard",
         "epic": "E6",
         "outcome": "O6",
-        "issue": "84"
+        "issue": "84",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -2807,7 +2834,8 @@
         "title": "See a record over several pools",
         "epic": "E6",
         "outcome": "O6",
-        "issue": "182"
+        "issue": "182",
+        "route": "/record/{userId}"
       },
       "acs": [
         {
@@ -2961,7 +2989,8 @@
         "title": "Resolve an open-ended Bet",
         "epic": "E5",
         "outcome": "O5",
-        "issue": "180"
+        "issue": "180",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -3149,6 +3178,7 @@
         "epic": "E6",
         "outcome": "O6",
         "issue": "289",
+        "route": "/record/{userId}",
         "amends": "[32.6]"
       },
       "acs": [
@@ -3380,7 +3410,8 @@
         "title": "Request to join and leave a Pool",
         "epic": "E8",
         "outcome": "O3",
-        "issue": "343"
+        "issue": "343",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -3684,6 +3715,7 @@
         "epic": "E8",
         "outcome": "O3",
         "issue": "345",
+        "route": "/pools/{id}",
         "amends": "[7.2]"
       },
       "acs": [
@@ -3869,7 +3901,8 @@
         "title": "Manage Members",
         "epic": "E8",
         "outcome": "O3",
-        "issue": "346"
+        "issue": "346",
+        "route": "/pools/{id}/members"
       },
       "acs": [
         {
@@ -4035,7 +4068,9 @@
         "id": "US39",
         "title": "See My Pools and Explore on home",
         "epic": "E8",
-        "issue": "347"
+        "outcome": "O3",
+        "issue": "347",
+        "route": "/"
       },
       "acs": [
         {
@@ -4191,7 +4226,9 @@
         "id": "US40",
         "title": "Search Pools by name",
         "epic": "E8",
-        "issue": "348"
+        "outcome": "O3",
+        "issue": "348",
+        "route": "/"
       },
       "acs": [
         {
@@ -4337,7 +4374,9 @@
         "id": "US41",
         "title": "Filter Pools by Creator",
         "epic": "E8",
-        "issue": "349"
+        "outcome": "O3",
+        "issue": "349",
+        "route": "/"
       },
       "acs": [
         {
@@ -4481,7 +4520,9 @@
         "id": "US42",
         "title": "Filter Pools by Member",
         "epic": "E8",
-        "issue": "350"
+        "outcome": "O3",
+        "issue": "350",
+        "route": "/"
       },
       "acs": [
         {
@@ -4689,6 +4730,7 @@
         "epic": "E9",
         "outcome": "O2",
         "issue": "402",
+        "route": "/pools/{id}/manage",
         "amends": "[3.3, 9.2]"
       },
       "acs": [
@@ -4904,7 +4946,8 @@
         "title": "Lock picks",
         "epic": "E9",
         "outcome": "O2",
-        "issue": "408"
+        "issue": "408",
+        "route": "/pools/{id}/manage"
       },
       "acs": [
         {
@@ -5279,7 +5322,8 @@
         "title": "Pick visibility and reveal",
         "epic": "E9",
         "outcome": "O4",
-        "issue": "419"
+        "issue": "419",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -5560,7 +5604,8 @@
         "title": "Edit a Pool",
         "epic": "E9",
         "outcome": "O2",
-        "issue": "425"
+        "issue": "425",
+        "route": "/pools/{id}/manage"
       },
       "acs": [
         {
@@ -5759,7 +5804,8 @@
         "title": "Edit a Bet",
         "epic": "E9",
         "outcome": "O2",
-        "issue": "430"
+        "issue": "430",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -5910,7 +5956,8 @@
         "title": "Delete a Bet",
         "epic": "E9",
         "outcome": "O2",
-        "issue": "435"
+        "issue": "435",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -6055,7 +6102,8 @@
         "title": "Delete a Pool",
         "epic": "E9",
         "outcome": "O2",
-        "issue": "440"
+        "issue": "440",
+        "route": "/pools/{id}/manage"
       },
       "acs": [
         {
@@ -6182,7 +6230,8 @@
         "title": "Confirm before Resolution",
         "epic": "E9",
         "outcome": "O5",
-        "issue": "445"
+        "issue": "445",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -6313,7 +6362,8 @@
         "title": "Bets awaiting Resolution and Resolved Pools",
         "epic": "E9",
         "outcome": "O5",
-        "issue": "450"
+        "issue": "450",
+        "route": "/"
       },
       "acs": [
         {
@@ -6434,7 +6484,8 @@
         "title": "Warn about a Pool with no Bets",
         "epic": "E9",
         "outcome": "O2",
-        "issue": "455"
+        "issue": "455",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -6491,7 +6542,8 @@
         "title": "Withdraw a Pick",
         "epic": "E9",
         "outcome": "O4",
-        "issue": "458"
+        "issue": "458",
+        "route": "/pools/{id}"
       },
       "acs": [
         {
@@ -6817,8 +6869,8 @@
   "progress": {
     "available": true,
     "overall": {
-      "done": 46,
-      "total": 46,
+      "done": 50,
+      "total": 50,
       "unknown": 0
     },
     "outcomes": {
@@ -6833,8 +6885,8 @@
         "unknown": 0
       },
       "O3": {
-        "done": 7,
-        "total": 7,
+        "done": 11,
+        "total": 11,
         "unknown": 0
       },
       "O4": {

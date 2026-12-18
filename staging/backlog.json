@@ -151,7 +151,7 @@
         "Joaolfc0"
       ],
       "blocked_by": [],
-      "outcome": null
+      "outcome": "O3"
     },
     {
       "issue": 348,
@@ -167,7 +167,7 @@
         "PedroLunet"
       ],
       "blocked_by": [],
-      "outcome": null
+      "outcome": "O3"
     },
     {
       "issue": 349,
@@ -183,7 +183,7 @@
         "PedroLunet"
       ],
       "blocked_by": [],
-      "outcome": null
+      "outcome": "O3"
     },
     {
       "issue": 350,
@@ -199,7 +199,7 @@
         "PedroLunet"
       ],
       "blocked_by": [],
-      "outcome": null
+      "outcome": "O3"
     },
     {
       "issue": 472,
@@ -1330,6 +1330,120 @@
         {
           "number": 647,
           "title": "GitHub snapshot frozen with the tag, and the Repository health page"
+        }
+      ]
+    },
+    {
+      "issue": 669,
+      "type": "Task",
+      "title": "Scaffold the iteration 4 claim",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/669",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 670,
+      "type": "Task",
+      "title": "Make the vision a living document",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/670",
+      "estimate": 2,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 671,
+      "type": "Task",
+      "title": "Write the iteration 4 AI critique",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/671",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 672,
+      "type": "Task",
+      "title": "Fix the Product Increment gaps",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/672",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 673,
+      "type": "Task",
+      "title": "Write the sprint goal into the iteration 4 backlog",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/673",
+      "estimate": 1,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 674,
+      "type": "Task",
+      "title": "Fill the iteration 4 retrospective",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/674",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 675,
+      "type": "Task",
+      "title": "Post the iteration 4 board screenshots",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/675",
+      "estimate": 1,
+      "assignees": [],
+      "blocked_by": []
+    },
+    {
+      "issue": 676,
+      "type": "Task",
+      "title": "Fill the iteration 4 claim's verdict and placeholders",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/676",
+      "estimate": 3,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 675,
+          "title": "Post the iteration 4 board screenshots"
+        }
+      ]
+    },
+    {
+      "issue": 677,
+      "type": "Task",
+      "title": "Promote staging to main and tag iter-4",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/677",
+      "estimate": 2,
+      "assignees": [],
+      "blocked_by": []
+    },
+    {
+      "issue": 678,
+      "type": "Task",
+      "title": "Check the published iter-4 evidence",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/678",
+      "estimate": 2,
+      "assignees": [],
+      "blocked_by": [
+        {
+          "number": 677,
+          "title": "Promote staging to main and tag iter-4"
         }
       ]
     }
