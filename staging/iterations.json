@@ -529,9 +529,9 @@
      },
      "enabling": {
       "items": 79,
-      "done": 42,
+      "done": 43,
       "points": 223.0,
-      "pointsDone": 118.0,
+      "pointsDone": 119.0,
       "unestimated": 11
      },
      "bugs": {
@@ -880,14 +880,6 @@
      "points": 5.0
     },
     {
-     "number": 692,
-     "title": "A dropped story leaves the Product Increment",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/692",
-     "kind": "enabling",
-     "group": "added",
-     "points": 1.0
-    },
-    {
      "number": 693,
      "title": "Close #665's open issues as not planned",
      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/693",
@@ -1005,7 +997,7 @@
     },
     {
      "date": "2026-12-18",
-     "closed": 23.0
+     "closed": 24.0
     }
    ]
   }
