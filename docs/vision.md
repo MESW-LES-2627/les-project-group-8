@@ -2,9 +2,13 @@
 
 ## Summary
 
-PoolWithFriends exists to bring friends closer through playful, zero-money competition around the events they love. It serves first the organiser who runs a group's predictions by hand today, then the friend groups they bring in. Its key features are Pools on any event shared by link, Picks hidden until the deadline, and a trustworthy Leaderboard. The main business goal, still an open hypothesis, is repeat use: at least 3 friend groups outside the team run a second Pool before the final review. The [Product Vision Board](#product-vision-board) below has the full blocks, and [How we built this board](#how-we-built-this-board) links the checklist reviews.
+PoolWithFriends exists to bring friends closer through playful, zero-money competition around the events they love. It serves first the organiser who runs a group's predictions by hand today, then the friend groups they bring in. Its key features are Pools on any event shared by link, Picks hidden until the deadline, and a trustworthy Leaderboard. The main business goal, still an open hypothesis, is repeat use: at least 3 friend groups outside the team run a second Pool before the final review. The [Product Vision Board](#product-vision-board) below opens with a poster of the board, to print and put on a wall, then has the full blocks, and [How we built this board](#how-we-built-this-board) links the checklist reviews.
 
 ## Product Vision Board
+
+![Vision poster: "Bring friends closer through playful competition around the events they love." Who: the organiser and their friends, aged 18 to 35, around sports, gaming, film awards and reality TV. Why: five tools (Form, PPT, XLS, Drive, Notes) become one place, for less admin, my scores, more fun and fair play. What: a podium in a browser window; share a link, scores itself, every pool kept. Goals: 3 groups play again, learn from usage, then test revenue (organiser extras, sponsored pools). No real money, ever.](assets/vision-poster.png)
+
+[Print version (PDF, A3)](assets/vision-poster.pdf)
 
 ### Vision
 
