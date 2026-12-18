@@ -6,7 +6,7 @@ PoolWithFriends exists to bring friends closer through playful, zero-money compe
 
 ## Product Vision Board
 
-![Vision poster: "Bring friends closer through playful competition around the events they love." Who: the organiser and their friends, aged 18 to 35, around sports, gaming, film awards and reality TV. Why: five tools (Form, PPT, XLS, Drive, Notes) become one place, for less admin, my scores, more fun and fair play. What: a podium in a browser window; share a link, scores itself, every pool kept. Goals: 3 groups play again, learn from usage, then test revenue (organiser extras, sponsored pools). No real money, ever.](assets/vision-poster.png)
+![Vision poster: "Bring friends closer through playful competition around the events they love." with Who, Why and What panels, a Goals band and "no real money. ever."](assets/vision-poster.png)
 
 [Print version (PDF, A3)](assets/vision-poster.pdf)
 
