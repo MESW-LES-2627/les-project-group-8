@@ -528,9 +528,9 @@
       "unestimated": 0
      },
      "enabling": {
-      "items": 72,
+      "items": 78,
       "done": 41,
-      "points": 208.0,
+      "points": 223.0,
       "pointsDone": 118.0,
       "unestimated": 10
      },
@@ -862,6 +862,54 @@
      "kind": "enabling",
      "group": "added",
      "points": 2.0
+    },
+    {
+     "number": 690,
+     "title": "The summaries check runs on traceability CI",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/690",
+     "kind": "enabling",
+     "group": "added",
+     "points": 3.0
+    },
+    {
+     "number": 691,
+     "title": "There is no site",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/691",
+     "kind": "enabling",
+     "group": "added",
+     "points": 5.0
+    },
+    {
+     "number": 692,
+     "title": "A dropped story leaves the Product Increment",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/692",
+     "kind": "enabling",
+     "group": "added",
+     "points": 1.0
+    },
+    {
+     "number": 693,
+     "title": "Close #665's open issues as not planned",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/693",
+     "kind": "enabling",
+     "group": "added",
+     "points": 1.0
+    },
+    {
+     "number": 694,
+     "title": "Embed vision poster v3 in the living vision board",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/694",
+     "kind": "enabling",
+     "group": "added",
+     "points": 2.0
+    },
+    {
+     "number": 695,
+     "title": "Redraw the vision poster's What panel as the globe",
+     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/695",
+     "kind": "enabling",
+     "group": "added",
+     "points": 3.0
     }
    ],
    "dropped": [

@@ -1,4 +1,4 @@
-Generated from `staging` at commit 1f15bf87d9179f8ff755b02cc06fd97c593614ac by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50245690134. Do not edit: CI writes it.
+Generated from `staging` at commit 502f5e2135376dfebacfe6cc6a259743f5a80a56 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50255696005. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -991,3 +991,9 @@ The Tasks and Bugs on the board with no parent story.
 | [#676](https://github.com/MESW-LES-2627/les-project-group-8/issues/676) Fill the iteration 4 claim's verdict and placeholders | Task | 3 | @Alef-Keuffer | [#675](https://github.com/MESW-LES-2627/les-project-group-8/issues/675) |
 | [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) Promote staging to main and tag iter-4 | Task | 2 |  |  |
 | [#678](https://github.com/MESW-LES-2627/les-project-group-8/issues/678) Check the published iter-4 evidence | Task | 2 |  | [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) |
+| [#690](https://github.com/MESW-LES-2627/les-project-group-8/issues/690) The summaries check runs on traceability CI | Task | 3 | @Alef-Keuffer |  |
+| [#691](https://github.com/MESW-LES-2627/les-project-group-8/issues/691) There is no site | Task | 5 |  | [#690](https://github.com/MESW-LES-2627/les-project-group-8/issues/690) |
+| [#692](https://github.com/MESW-LES-2627/les-project-group-8/issues/692) A dropped story leaves the Product Increment | Task | 1 | @Alef-Keuffer |  |
+| [#693](https://github.com/MESW-LES-2627/les-project-group-8/issues/693) Close #665's open issues as not planned | Task | 1 |  |  |
+| [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) Embed vision poster v3 in the living vision board | Task | 2 | @Alef-Keuffer |  |
+| [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 |  | [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) |
