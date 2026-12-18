@@ -159,7 +159,8 @@ jobs:
             rm -rf "$DIR"
             cp -R "$OUT" "$DIR"
             touch .nojekyll # serve the files as they are
-            rm -f versions.json index.html # the removed site's root files (ADR 0018)
+            # shortcut: removes the old site's root files (ADR 0018) on every run; delete once gh-pages has no versions.json.
+            rm -f versions.json index.html
             git add -A
             if git diff --cached --quiet; then return 1; fi
             git commit -q -m "Publish /$DIR/ from $GITHUB_SHA (run $GITHUB_RUN_ID)" || exit 1

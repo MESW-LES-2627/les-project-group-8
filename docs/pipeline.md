@@ -120,7 +120,7 @@ the iteration backlog.
 | `staging`, on each push | `/staging/`, replaced each time | None |
 | Tag `iter-N`, when pushed | `/iter-N/`, frozen | `iter-N`, titled "Iteration N" |
 
-The Pages copies are under <https://mesw-les-2627.github.io/les-project-group-8/>. Pages
+Each directory is served under `https://mesw-les-2627.github.io/les-project-group-8/`, such as <https://mesw-les-2627.github.io/les-project-group-8/staging/>; the root has no page. Pages
 serves the `gh-pages` branch, and each run replaces only its own directory,
 so the `/iter-N/` directories accumulate. The first run creates `gh-pages`;
 after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
