@@ -2,6 +2,13 @@
 
 ## Summary
 
+- [Testing policy](#testing-policy): what each layer covers, what is left out and why, and the known gaps.
+- [Running them](#running-them): how to run the backend tests, locally and in CI.
+- [Coverage](#coverage): line and branch coverage per file, from CI.
+- [End-to-end tests](#end-to-end-tests): how Playwright drives the real app.
+
+## Overview
+
 Five automated layers check the product: backend acceptance and integration tests (pytest), frontend unit and component tests (Vitest), and end-to-end tests (Playwright) through the real app and a throwaway local Supabase. CI runs each layer on the pull requests that touch it, and a red run blocks the merge. Coverage is reported per file, not enforced. The [testing policy](#testing-policy) says what each layer covers, what is left out and why, and the known gaps with their issues.
 
 ## Running them
