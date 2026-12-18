@@ -6,7 +6,7 @@ PoolWithFriends exists to bring friends closer through playful, zero-money compe
 
 ## Product Vision Board
 
-![Vision poster: "Bring friends closer through playful competition around the events they love." with Who, Why and What panels, a Goals band and "no real money. ever."](assets/vision-poster.png)
+![Vision poster: "Bring friends closer through playful competition around the events they love." with Who and Why panels, a What panel of friend circles in cities around a globe linked to one shared trophy ("every event", "any distance", "for life"), a Goals band and "no real money. ever."](assets/vision-poster.png)
 
 [Print version (PDF, A3)](assets/vision-poster.pdf)
 
