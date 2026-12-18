@@ -1331,12 +1331,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/677",
       "estimate": 2,
       "assignees": [],
-      "blocked_by": [
-        {
-          "number": 722,
-          "title": "Link the board evidence from the claim, backlog and retrospective"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 678,
@@ -1491,12 +1486,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 719,
-          "title": "Generate the board history in CI"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 721,
@@ -1518,16 +1508,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 721,
-          "title": "Add the iteration 4 final board screenshots"
-        },
-        {
-          "number": 719,
-          "title": "Generate the board history in CI"
-        }
-      ]
+      "blocked_by": []
     }
   ]
 }
