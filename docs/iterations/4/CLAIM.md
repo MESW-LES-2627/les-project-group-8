@@ -20,7 +20,7 @@ Previous tag: [`iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/tr
 | API contract | [API contract](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/openapi.yaml) |
 | Pipeline | [`docs/pipeline.md`](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/pipeline.md) |
 | Retrospective | [Retrospective](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d009-retrospective.md) |
-| AI critique | `docs/iterations/4/i04.d010-ai-critique.md`: _To fill before tagging_ |
+| AI critique | [AI critique](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d010-ai-critique.md) |
 | Raw AI log | [Session entries](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-4/docs/iterations/4/ai-log) |
 | Production | [Production app](https://les-frontend.les-h.workers.dev) |
 | Staging | [Staging app](https://les-frontend-staging.les-h.workers.dev) |
@@ -67,4 +67,4 @@ Open the initial board screenshots (_To fill before tagging_), the final ones (_
 
 ## AI critique
 
-Open the AI critique (`docs/iterations/4/i04.d010-ai-critique.md`: _To fill before tagging_) for the tools used, the key human decision, a concrete miss with its fix and the verdict, backed by the raw [session entries](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-4/docs/iterations/4/ai-log).
+Open the [AI critique](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d010-ai-critique.md) for the tools used, the key human decision, a concrete miss with its fix and the verdict, backed by the raw [session entries](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-4/docs/iterations/4/ai-log).
