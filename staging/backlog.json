@@ -1421,6 +1421,67 @@
         "PedroLunet"
       ],
       "blocked_by": []
+    },
+    {
+      "issue": 706,
+      "type": "Task",
+      "title": "Summaries are short bullets that point to information",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/706",
+      "estimate": 1,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 707,
+      "type": "Task",
+      "title": "Rewrite the iteration 4 deliverable summaries as pointing bullets",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/707",
+      "estimate": 2,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 706,
+          "title": "Summaries are short bullets that point to information"
+        }
+      ]
+    },
+    {
+      "issue": 708,
+      "type": "Task",
+      "title": "Rewrite the living-document summaries as pointing bullets",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/708",
+      "estimate": 2,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 706,
+          "title": "Summaries are short bullets that point to information"
+        }
+      ]
+    },
+    {
+      "issue": 709,
+      "type": "Task",
+      "title": "summaries.py enforces the short summary shape",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/709",
+      "estimate": 3,
+      "assignees": [],
+      "blocked_by": [
+        {
+          "number": 708,
+          "title": "Rewrite the living-document summaries as pointing bullets"
+        },
+        {
+          "number": 707,
+          "title": "Rewrite the iteration 4 deliverable summaries as pointing bullets"
+        }
+      ]
     }
   ]
 }
