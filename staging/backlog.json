@@ -1467,12 +1467,7 @@
       "assignees": [
         "Alef-Keuffer"
       ],
-      "blocked_by": [
-        {
-          "number": 690,
-          "title": "The summaries check runs on traceability CI"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 692,

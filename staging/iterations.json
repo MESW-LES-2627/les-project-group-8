@@ -529,9 +529,9 @@
      },
      "enabling": {
       "items": 79,
-      "done": 45,
+      "done": 46,
       "points": 223.0,
-      "pointsDone": 124.0,
+      "pointsDone": 127.0,
       "unestimated": 11
      },
      "bugs": {
@@ -864,14 +864,6 @@
      "points": 2.0
     },
     {
-     "number": 690,
-     "title": "The summaries check runs on traceability CI",
-     "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/690",
-     "kind": "enabling",
-     "group": "added",
-     "points": 3.0
-    },
-    {
      "number": 691,
      "title": "There is no site",
      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/691",
@@ -981,7 +973,7 @@
     },
     {
      "date": "2026-12-18",
-     "closed": 29.0
+     "closed": 32.0
     }
    ]
   }

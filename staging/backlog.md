@@ -124,7 +124,7 @@ The Tasks and Bugs on the board with no parent story.
 | [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) Promote staging to main and tag iter-4 | Task | 2 |  |  |
 | [#678](https://github.com/MESW-LES-2627/les-project-group-8/issues/678) Check the published iter-4 evidence | Task | 2 |  | [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) |
 | [#690](https://github.com/MESW-LES-2627/les-project-group-8/issues/690) The summaries check runs on traceability CI | Task | 3 | @Alef-Keuffer |  |
-| [#691](https://github.com/MESW-LES-2627/les-project-group-8/issues/691) There is no site | Task | 5 | @Alef-Keuffer | [#690](https://github.com/MESW-LES-2627/les-project-group-8/issues/690) |
+| [#691](https://github.com/MESW-LES-2627/les-project-group-8/issues/691) There is no site | Task | 5 | @Alef-Keuffer |  |
 | [#692](https://github.com/MESW-LES-2627/les-project-group-8/issues/692) A dropped story leaves the Product Increment | Task | 1 | @Alef-Keuffer |  |
 | [#693](https://github.com/MESW-LES-2627/les-project-group-8/issues/693) Close #665's open issues as not planned | Task | 1 |  |  |
 | [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) Embed vision poster v3 in the living vision board | Task | 2 | @Alef-Keuffer |  |
