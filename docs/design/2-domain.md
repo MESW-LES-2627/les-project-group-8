@@ -45,7 +45,7 @@ Accounts and logs people in. No external system supplies
 results: the Decider resolves each Bet by hand. Members get no notifications,
 so no notification system crosses the boundary either.
 
-**Outside the MVP.** The [vision](../iterations/3/i03.d001-vision.md) leaves
+**Outside the MVP.** The [vision](../vision.md) leaves
 Templates, multiple Rounds and richer statistics for future work. In the MVP a
 Pick counts as a win or a loss rather than points, and a Bet is resolved at most
 once, so maximum points and correcting a Resolution are outside it too. The
@@ -73,7 +73,7 @@ associations:
 
 [PlantUML source](../diagrams/domain-model.puml)
 
-The model describes the product of the [vision](../iterations/3/i03.d001-vision.md)
+The model describes the product of the [vision](../vision.md)
 in the [glossary](../../GLOSSARY.md)'s terms. Like the board, it keeps what is
 outside the MVP: Templates, multiple Rounds, numerical and list-selection Bets,
 points and Statistics.

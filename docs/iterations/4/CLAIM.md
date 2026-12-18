@@ -12,7 +12,7 @@ Previous tag: [`iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/tr
 | This tag | [`iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-4) |
 | Changes since previous tag | [`iter-3...iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/compare/iter-3...iter-4) |
 | Generated views | [Release `iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/releases/tag/iter-4) and its [Pages copy](https://mesw-les-2627.github.io/les-project-group-8/iter-4/) |
-| Vision | [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d001-vision.md) |
+| Vision | [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/vision.md) |
 | MVP and Definition of Done | [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md) |
 | Stories in this increment | [Iteration backlog](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d008-iteration-backlog.md) |
 | Tests, policy and how to run | [Testing](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/testing.md) |
@@ -27,7 +27,7 @@ Previous tag: [`iter-3`](https://github.com/MESW-LES-2627/les-project-group-8/tr
 
 ## Product Vision
 
-Open the [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/iterations/4/i04.d001-vision.md) for the Product Vision Board and its non-goals, and the [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md) for its outcomes and the [Definition of Done](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md#definition-of-done).
+Open the [Vision](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/vision.md) for the Product Vision Board and its non-goals, and the [MVP](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md) for its outcomes and the [Definition of Done](https://github.com/MESW-LES-2627/les-project-group-8/blob/iter-4/docs/mvp.md#definition-of-done).
 
 ## User Stories
 

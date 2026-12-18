@@ -9,7 +9,7 @@ const claim = new URL(`docs/iterations/${iteration}/CLAIM.md`, root);
 
 /** The iteration's deliverables before its claim exists; once it does, every Markdown file it links is added. */
 const deliverables = new Set([
-	`${prefix}.d001-vision.md`,
+	'docs/vision.md',
 	'docs/mvp.md',
 	'docs/testing.md',
 	'docs/data-model.md',
