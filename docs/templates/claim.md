@@ -4,16 +4,14 @@ Copy everything below the horizontal rule into `docs/iterations/N/CLAIM.md`, rep
 
 ## Format rules
 
-- **Start here first.** The claim opens with the "Start here" line linking the Pages site for `iter-N`, which walks the grading sheet's lines with this claim's evidence ([ADR 0017](https://github.com/MESW-LES-2627/les-project-group-8/blob/8a61199f6df4ad3176f7c0faa0ba8d94635c62b8/docs/adr/0017-the-site-is-the-reading-surface-the-claim-is-the-contract.md)). The site does not replace the claim: the claim still carries every permalink the rules require.
-- **One `##` section per line, headings exactly as below, in sheet order.** The site's home page takes each line's links from the section with that heading (`site/src/lib/lines.ts`), so a renamed heading shows on the site as a line with no evidence and a section with no line. The Finale's claim adds `## Product Delivery` last.
-- **Links, not prose.** Each section names what to open and links it; the site shows those links under the line. Never type a figure the CI generates ([ADR 0014](../adr/0014-generated-views-are-published-never-committed.md)); embed the badge instead.
+- **The claim is the reading surface.** It is the only page a grader reads; there is no site ([ADR 0018](../adr/0018-the-claim-is-the-reading-surface-there-is-no-site.md)).
+- **One `##` section per line, in sheet order.** The Finale's claim adds `## Product Delivery` last.
+- **Links, not prose.** Each section names what to open and links it. Never type a figure the CI generates ([ADR 0014](../adr/0014-generated-views-are-published-never-committed.md)); embed the badge instead.
 - **No self-score.** No score, band or "meets 8–10" label.
 
 ---
 
 # CLAIM — Iteration N
-
-**Start here:** [the iteration N site](https://mesw-les-2627.github.io/les-project-group-8/iter-N/) walks the grading sheet line by line, with the evidence this claim links.
 
 Team: Group 8 — PoolWithFriends
 

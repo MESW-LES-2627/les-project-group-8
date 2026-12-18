@@ -1,7 +1,5 @@
 # CLAIM — Iteration 4
 
-**Start here:** [the iteration 4 site](https://mesw-les-2627.github.io/les-project-group-8/iter-4/) walks the grading sheet line by line, with the evidence this claim links.
-
 Team: Group 8 — PoolWithFriends
 
 Tag: [`iter-4`](https://github.com/MESW-LES-2627/les-project-group-8/tree/iter-4).

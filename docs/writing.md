@@ -25,7 +25,7 @@ This applies to every document, not only those the iteration claim (`docs/iterat
 
 ## Deliverables: the executive summary
 
-A deliverable is a document the iteration claim links. Every deliverable opens with an executive summary in this form, which the [Pages site](pipeline.md#the-site) is to read as the summary:
+A deliverable is a document the iteration claim links. Every deliverable opens with an executive summary in this form, so a reader who opens it from the claim gets the answer first:
 
 - The first `##` heading after the `#` title is exactly `## Summary`.
 - The summary is everything from that heading to the next `##` heading. Keep it to one or two short paragraphs: what the document is, its answer or decision, and the one figure or link the reader needs.

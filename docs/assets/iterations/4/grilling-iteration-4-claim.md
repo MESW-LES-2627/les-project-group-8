@@ -28,7 +28,7 @@ and, after the first round:
 - [`docs/evaluation.md`](../../../evaluation.md) on `staging` says the claim
   links living documents through the `iter-N` tag permalink, links the Release
   `iter-N` and its Pages copy, and embeds the MVP progress badge.
-- [`site/src/lib/claim.ts`](../../../../site/src/lib/claim.ts) splits the claim
+- [`site/src/lib/claim.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/8a61199f6df4ad3176f7c0faa0ba8d94635c62b8/site/src/lib/claim.ts) splits the claim
   at its `##` headings and matches `User Stories`, `Acceptance Tests` and
   `Product Increment` by name. Issue #639 reads each line's links from the
   claim section of the same name, and requires the iteration 4 claim to open
