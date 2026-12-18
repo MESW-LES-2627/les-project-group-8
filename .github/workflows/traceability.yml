@@ -5,8 +5,8 @@ name: Traceability
 # derived status and the MVP progress (Q2, Q25, Q26). It fails on a
 # test naming an unknown or superseded AC, or a story file missing a required field. It never waits on the test
 # workflows: a suite whose results are not uploaded yet shows "no result yet".
-# scripts/summaries.py fails on a current-iteration document without `## Summary`, or whose summary breaks the bullet
-# form (docs/writing.md).
+# scripts/summaries.py fails on a current-iteration document without `## Summary`,
+# or whose summary breaks the bullet form (docs/writing.md).
 on:
   pull_request:
   push:

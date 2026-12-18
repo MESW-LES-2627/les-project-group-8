@@ -9,7 +9,7 @@ NO_SUMMARY = "# Title\n\nWhat it is.\n\n## Detail\n"
 BLOB = "https://github.com/o/r/blob"
 
 
-class Missing(unittest.TestCase):
+class Repo(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -21,6 +21,8 @@ class Missing(unittest.TestCase):
         (self.root / path).parent.mkdir(parents=True, exist_ok=True)
         (self.root / path).write_text(text)
 
+
+class Missing(Repo):
     def test_deliverables_that_open_with_a_summary_pass(self):
         self.write("docs/iterations/3/i03.d009-retrospective.md", NO_SUMMARY)
         self.write("docs/iterations/4/i04.d008-iteration-backlog.md", SUMMARY)
@@ -58,18 +60,13 @@ def doc(summary):
     return f"# Title\n\n## Summary\n\n{summary}\n## Detail\n\nText.\n"
 
 
-class Broken(unittest.TestCase):
+class Broken(Repo):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        for path in LIVING:
-            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / path).write_text(SUMMARY)
+        super().setUp()
         (self.root / "docs/iterations/4").mkdir(parents=True)
 
     def check(self, summary):
-        (self.root / LIVING[0]).write_text(doc(summary))
+        self.write(LIVING[0], doc(summary))
         return broken(self.root)
 
     def test_a_summary_of_linked_bullets_passes(self):
