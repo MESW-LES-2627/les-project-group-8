@@ -68,3 +68,7 @@ Why the site was dropped:
 
 > The reason the site was dropped was because the team heavily disagreed.
 > There was a whole other conversation in another claude session about it
+
+At Alef's request, the AI read that other session and summarized the team's
+objections in ADR 0018: size, scope, evaluation risk and process. The
+interpersonal parts of that conversation are left out on purpose.
