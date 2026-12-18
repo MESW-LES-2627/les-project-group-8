@@ -141,6 +141,7 @@ test('every screen', async ({ page, browser }) => {
 	await screen(page, '/reset-password', 'reset-password.png');
 	await screen(page, '/auth/confirm?type=recovery', 'auth-confirm-expired.png');
 	await screen(page, '/no-user', 'no-user.png');
+	await screen(page, '/this-page-does-not-exist', 'error-404.png');
 	await logInAsNewUser(page, ANA);
 	await screen(page, '/account', 'account.png');
 	await screen(page, '/pools/new', 'new-pool.png');
