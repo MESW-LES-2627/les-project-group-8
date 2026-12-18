@@ -81,15 +81,9 @@ jobs:
     env:
       DIR: ${{ needs.find.outputs.dir }}
       KEY: ${{ needs.find.outputs.key }}
-      # What the claim's relative links become permalinks to: the tag, or on staging the commit.
-      TARGET: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      # The burn-up reads iterations 0 to 3 from their tags' frozen user-stories documents.
-      - name: Fetch the iteration tags
-        run: git fetch --depth 1 origin '+refs/tags/iter-*:refs/tags/iter-*'
 
       - name: Download the JUnit results this run produced
         if: needs.find.outputs.backend != 'true' || needs.find.outputs.e2e != 'true'
@@ -105,7 +99,6 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
           python3 -m unittest discover -s scripts -p 'test_product_increment.py'
           python3 -m unittest discover -s scripts -p 'test_iteration_backlog.py'
-          python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
           python3 -m unittest discover -s scripts -p 'test_board.py'
 
       # The same generator as the Traceability check, with the story issues and board read through PROJECT_TOKEN.
@@ -149,48 +142,6 @@ jobs:
           if [ -f "$OUT/backlog.md" ]; then
             { echo; cat "$OUT/backlog.md"; } >> "$OUT/views.md"
           fi
-          # The site's iteration panel and flow chart (grilling Q25b). Without PROJECT_TOKEN it warns, and the page says so.
-          GH_TOKEN=${PROJECT_TOKEN:-$GH_TOKEN} python3 scripts/iteration_panel.py "$OUT/iterations.json" \
-            --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
-
-      # The site (grilling Q10, Q13): the claim's visual layer, with the files above next to it.
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.6.0 # keep in sync with site-ci.yml
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22 # keep in sync with site-ci.yml
-          cache: pnpm
-          cache-dependency-path: site/pnpm-lock.yaml
-
-      - name: Build the site
-        working-directory: site
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}/${{ needs.find.outputs.dir }}
-          SITE_REF: ${{ github.ref_name }}
-          SITE_TARGET: ${{ env.TARGET }}
-          SITE_REPO: ${{ github.repository }}
-        run: |
-          pnpm install --frozen-lockfile
-          SITE_VIEWS=$OUT pnpm build
-          cp -R build/. "$OUT/"
-
-      # Offline, like Docs links: the site's own files and anchors, and the repo links remapped to this checkout.
-      # Those are the permalinks to TARGET, the views' links to this ref (staging or iter-N), and the claim's own
-      # absolute iter-N links, which Docs links remaps the same way. A dead link fails the run before anything is
-      # published. Unchecked: issue, PR and run URLs, and the version switcher's links, which the browser builds.
-      - name: Check the site's links
-        uses: lycheeverse/lychee-action@v2
-        with:
-          args: >-
-            --offline
-            --include-fragments
-            --no-progress
-            --remap 'https://github\.com/${{ github.repository }}/(blob|raw|tree)/(${{ env.TARGET }}|staging|iter-[0-9]+)/?(.*) file://${{ github.workspace }}/$3'
-            '${{ runner.temp }}/views/**/*.html'
 
       - name: Publish to Pages
         run: |
@@ -208,17 +159,14 @@ jobs:
             rm -rf "$DIR"
             cp -R "$OUT" "$DIR"
             touch .nojekyll # serve the files as they are
-            # The site root: the version switcher's list of directories, and a redirect to /staging/.
-            find . -maxdepth 1 -type d \( -name staging -o -name 'iter-*' \) | sed 's#^\./##' | sort | jq -R . | jq -sc . \
-              > versions.json
-            echo '<!doctype html><meta http-equiv="refresh" content="0; url=staging/"><a href="staging/">Staging</a>' > index.html
+            # shortcut: removes the old site's root files (ADR 0018) on every run; delete once gh-pages has no versions.json.
+            rm -f versions.json index.html
             git add -A
             if git diff --cached --quiet; then return 1; fi
             git commit -q -m "Publish /$DIR/ from $GITHUB_SHA (run $GITHUB_RUN_ID)" || exit 1
           }
           copy || { echo "Pages already up to date."; exit 0; }
-          # Another ref's run may push first: start again from the branch it pushed, and copy again, versions.json
-          # included, so its directory stays listed.
+          # Another ref's run may push first: start again from the branch it pushed, and copy again.
           for _ in 1 2 3; do
             git push origin HEAD:gh-pages && exit 0
             git fetch --depth 1 origin gh-pages

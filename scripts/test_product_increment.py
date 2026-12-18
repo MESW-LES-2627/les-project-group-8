@@ -74,10 +74,6 @@ class IncrementTest(unittest.TestCase):
         self.assertEqual(us46["debt"], [{"number": 601, "title": "Locking races | a Pick save"}])
         self.assertEqual(us58["debt"], [])
 
-    def test_the_gallery_read_is_kept_for_the_site_even_without_a_board(self):
-        self.assertEqual(self.delivered(board=None)["gifs"], GALLERY)
-        self.assertIsNone(self.delivered(gallery=None)["gifs"])
-
     def test_with_no_board_read_the_table_is_not_available_but_progress_still_is(self):
         result = self.delivered(board=None, gallery=None)
         self.assertIsNone(result["delivered"])

@@ -115,7 +115,6 @@ def increment(report, board, gallery, ref, repo):
     return {"ref": ref, "repo": repo, "progress": report["progress"],
             "board": board and {"title": board["board"], "url": board["url"]},
             "gallery": gallery and f"https://github.com/{repo}/blob/{gallery['sha']}/stories/README.md",
-            "gifs": gallery,  # the site's story gallery reads this instead of GitHub
             "delivered": delivered}
 
 

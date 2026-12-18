@@ -43,7 +43,6 @@ jobs:
               - "scripts/*traceability.py"
               - "scripts/junit-artifacts*.sh"
               - "scripts/*publish_views.py"
-              - "scripts/*iteration_panel.py"
               - "scripts/*board.py"
               - "scripts/*summaries.py"
               # summaries.py checks that each deliverable opens with `## Summary` (docs/writing.md).
@@ -67,7 +66,6 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p 'test_traceability.py'
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
-          python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
           python3 -m unittest discover -s scripts -p 'test_board.py'
           python3 -m unittest discover -s scripts -p 'test_summaries.py'
           scripts/junit-artifacts.test.sh
