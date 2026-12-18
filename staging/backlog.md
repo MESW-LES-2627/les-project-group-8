@@ -121,7 +121,7 @@ The Tasks and Bugs on the board with no parent story.
 | [#674](https://github.com/MESW-LES-2627/les-project-group-8/issues/674) Fill the iteration 4 retrospective | Task | 3 | @Alef-Keuffer |  |
 | [#675](https://github.com/MESW-LES-2627/les-project-group-8/issues/675) Post the iteration 4 board screenshots | Task | 1 |  |  |
 | [#676](https://github.com/MESW-LES-2627/les-project-group-8/issues/676) Fill the iteration 4 claim's verdict and placeholders | Task | 3 | @Alef-Keuffer | [#675](https://github.com/MESW-LES-2627/les-project-group-8/issues/675) |
-| [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) Promote staging to main and tag iter-4 | Task | 2 |  |  |
+| [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) Promote staging to main and tag iter-4 | Task | 2 |  | [#722](https://github.com/MESW-LES-2627/les-project-group-8/issues/722) |
 | [#678](https://github.com/MESW-LES-2627/les-project-group-8/issues/678) Check the published iter-4 evidence | Task | 2 |  | [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) |
 | [#690](https://github.com/MESW-LES-2627/les-project-group-8/issues/690) The summaries check runs on traceability CI | Task | 3 | @Alef-Keuffer |  |
 | [#691](https://github.com/MESW-LES-2627/les-project-group-8/issues/691) There is no site | Task | 5 | @Alef-Keuffer |  |
@@ -134,3 +134,7 @@ The Tasks and Bugs on the board with no parent story.
 | [#707](https://github.com/MESW-LES-2627/les-project-group-8/issues/707) Rewrite the iteration 4 deliverable summaries as pointing bullets | Task | 2 | @Alef-Keuffer |  |
 | [#708](https://github.com/MESW-LES-2627/les-project-group-8/issues/708) Rewrite the living-document summaries as pointing bullets | Task | 2 | @Alef-Keuffer |  |
 | [#709](https://github.com/MESW-LES-2627/les-project-group-8/issues/709) summaries.py enforces the short summary shape | Task | 3 | @Alef-Keuffer |  |
+| [#719](https://github.com/MESW-LES-2627/les-project-group-8/issues/719) Generate the board history in CI | Task | 5 | @Alef-Keuffer |  |
+| [#720](https://github.com/MESW-LES-2627/les-project-group-8/issues/720) Document the board history in the pipeline doc | Task | 1 | @Alef-Keuffer | [#719](https://github.com/MESW-LES-2627/les-project-group-8/issues/719) |
+| [#721](https://github.com/MESW-LES-2627/les-project-group-8/issues/721) Add the iteration 4 final board screenshots | Task | 1 | @Alef-Keuffer |  |
+| [#722](https://github.com/MESW-LES-2627/les-project-group-8/issues/722) Link the board evidence from the claim, backlog and retrospective | Task | 2 | @Alef-Keuffer | [#721](https://github.com/MESW-LES-2627/les-project-group-8/issues/721), [#719](https://github.com/MESW-LES-2627/les-project-group-8/issues/719) |

@@ -1331,7 +1331,12 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/677",
       "estimate": 2,
       "assignees": [],
-      "blocked_by": []
+      "blocked_by": [
+        {
+          "number": 722,
+          "title": "Link the board evidence from the claim, backlog and retrospective"
+        }
+      ]
     },
     {
       "issue": 678,
@@ -1465,6 +1470,64 @@
         "Alef-Keuffer"
       ],
       "blocked_by": []
+    },
+    {
+      "issue": 719,
+      "type": "Task",
+      "title": "Generate the board history in CI",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/719",
+      "estimate": 5,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 720,
+      "type": "Task",
+      "title": "Document the board history in the pipeline doc",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/720",
+      "estimate": 1,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 719,
+          "title": "Generate the board history in CI"
+        }
+      ]
+    },
+    {
+      "issue": 721,
+      "type": "Task",
+      "title": "Add the iteration 4 final board screenshots",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/721",
+      "estimate": 1,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 722,
+      "type": "Task",
+      "title": "Link the board evidence from the claim, backlog and retrospective",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/722",
+      "estimate": 2,
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": [
+        {
+          "number": 721,
+          "title": "Add the iteration 4 final board screenshots"
+        },
+        {
+          "number": 719,
+          "title": "Generate the board history in CI"
+        }
+      ]
     }
   ]
 }
