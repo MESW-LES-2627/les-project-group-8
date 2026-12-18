@@ -144,12 +144,15 @@ jobs:
           fi
           python3 scripts/publish_views.py "$OUT/traceability.json" "$OUT" \
             --ref "$GITHUB_REF_NAME" --sha "$GITHUB_SHA" --run-url "$RUN_URL" --repo "$GITHUB_REPOSITORY"
+          # The backlog and board history are long: the Release body links their Pages copies, since a body holds
+          # 125,000 characters and iter-4's was 133,666 with the backlog inline.
+          pages="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
           if [ -f "$OUT/backlog.md" ]; then
-            { echo; cat "$OUT/backlog.md"; } >> "$OUT/views.md"
+            { echo; echo "## Iteration backlog"; echo
+              echo "The iteration backlog: [backlog.md]($pages/$DIR/backlog.md)."
+            } >> "$OUT/views.md"
           fi
-          # The board history is long: the Release body links its Pages copy instead of appending it.
           if [ -f "$OUT/board-history.md" ]; then
-            pages="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
             { echo; echo "## Board history"; echo
               echo "The board rebuilt from GitHub's recorded timeline events: [board-history.md]($pages/$DIR/board-history.md)."
             } >> "$OUT/views.md"
