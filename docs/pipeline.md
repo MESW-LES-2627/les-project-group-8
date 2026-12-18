@@ -154,17 +154,17 @@ after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
    [`scripts/iteration_backlog.py`](../scripts/iteration_backlog.py) reads the
    board through `PROJECT_TOKEN`: on tag `iter-N`, the board "Group 8 —
    Iteration N"; on `staging`, a manual run (`workflow_dispatch`) or a tag
-   with no iteration folder, the open board. With no `PROJECT_TOKEN`, or when
-   the board read fails, there is no backlog: the read warns, and the other
-   views still publish. Next,
+   with no iteration folder, the open board. With no `PROJECT_TOKEN`, the step
+   warns and runs neither this script nor the next; with no such board, or
+   when the board read fails, the script warns. Either way there is no
+   backlog, and the other views still publish. Next,
    [`scripts/board_history.py`](../scripts/board_history.py) reads the same
-   board through `PROJECT_TOKEN` and writes the board history (#719). It
-   follows the same rules: no token, no board, or a failed read means no board
-   history, a warning, and the other views still publish. The run's log shows
-   the T it computed. The history is long, so `views.md` links its Pages copy
-   under "Board history" instead of appending it. Then
+   board and writes the board history (`board-history.md` below), with the
+   same warnings in the same cases. The run's log shows the T it computed. Then
    [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
-   directory and the job pushes it to `gh-pages`. On a tag, it creates the
+   directory, the step appends `backlog.md` and a "Board history" section
+   linking the history's Pages copy to `views.md`, and the job pushes the
+   directory to `gh-pages`. On a tag, it creates the
    Release, or replaces the body and assets of an existing one that this
    workflow wrote. It fails rather than replace a Release whose body does not
    start with "Generated from", such as the hand-written `iter-1` to `iter-3`
@@ -175,13 +175,13 @@ Each directory holds:
 
 | File | Content |
 | --- | --- |
-| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then `backlog.md`. |
+| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then `backlog.md`, then a "Board history" section linking the Pages copy of `board-history.md`. |
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
 | `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
-| `board-history.md`, `board-history.json` | The board history (#719), rebuilt from GitHub's recorded timeline events: one table for the story view (issues labelled `user-story`, not `epic`) and one for technical work (issue type Task or Bug). A row holds the issue, when it joined the board, its first `In progress`, its first `Done`, its first assignment and to whom, the PRs that close it, its Estimate and its status at T. T is one second before the first story on the board left `To do`. A story closed as not planned or as a duplicate when it left `To do` does not count: the board's workflow moves it to `Done`, but no work began. The script computes T and prints it, so nobody picks it. Estimates are current values, because the timeline does not record Estimate changes. Also Release assets. |
+| `board-history.md`, `board-history.json` | The board history, rebuilt from GitHub's recorded timeline events: one table for the story view (issues labelled `user-story`, not `epic`) and one for technical work (issue type Task or Bug). A row holds the issue, when it joined the board, its first `In progress`, its first `Done`, its first assignment and to whom, the PRs that close it, its Estimate and its status at T. T is one second before the first story on the board left `To do`. A story closed as not planned or as a duplicate when it left `To do` does not count: the board's workflow moves it to `Done`, but no work began. The script computes T and prints it, so nobody picks it. Estimates are current values, because the timeline does not record Estimate changes. Also Release assets. |
 | `index.html` | A plain page with the badge, the ref, commit and run, linking every file above: what the claim's "Pages copy" link opens. |
 
 There is no site ([ADR 0018](adr/0018-the-claim-is-the-reading-surface-there-is-no-site.md)): the publish job
