@@ -20,25 +20,41 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from board import READ_ERRORS, board_items, current_board, warn
+from board import READ_ERRORS, board_items, current_board, gql, warn
 from iteration_backlog import cell, labels
 
 # shortcut: replays only the first EVENTS timeline events per issue and warns past it; paginate timelineItems if one does.
 EVENTS = 100
-CONTENT = (
-    "... on Issue{number title url createdAt closedAt issueType{name} labels(first:20){nodes{name}} "
-    "closedByPullRequestsReferences(first:5){nodes{number url}} "
+TIMELINE = (
     f"timelineItems(first:{EVENTS},itemTypes:[PROJECT_V2_ITEM_STATUS_CHANGED_EVENT,ASSIGNED_EVENT,CLOSED_EVENT,REOPENED_EVENT]){{totalCount nodes{{"
     "__typename ... on ProjectV2ItemStatusChangedEvent{createdAt previousStatus status project{number}} "
     "... on AssignedEvent{createdAt assignee{... on User{login}}} ... on ClosedEvent{createdAt stateReason} "
-    "... on ReopenedEvent{createdAt}}}}"
+    "... on ReopenedEvent{createdAt}}}"
 )
+CONTENT = (
+    "... on Issue{id number title url createdAt closedAt issueType{name} labels(first:20){nodes{name}} "
+    "closedByPullRequestsReferences(first:5){nodes{number url}}}"
+)
+# PROJECT_TOKEN (project scope only) gets timeline events silently left out of large queries: nested in the board's
+# 100 items it lost 231, 50 issues per query lost 2, 10 per query lost none (iter-99 test runs, #719).
+# shortcut: batch size found by trial; compare a CI run with a repo-scoped local run if rows look sparse again.
+BATCH = 10
 
 
 def fetch_board(owner, iteration=None):
     """(board, item nodes) through `gh api graphql`, or None when there is no such board."""
     board = current_board(owner, iteration)
-    return board and (board, list(board_items(owner, board["number"], CONTENT)))
+    if not board:
+        return None
+    items = list(board_items(owner, board["number"], CONTENT))
+    issues = [item["content"] for item in items if (item["content"] or {}).get("id")]
+    for i in range(0, len(issues), BATCH):
+        batch = issues[i:i + BATCH]
+        ids = json.dumps([issue["id"] for issue in batch])
+        nodes = gql("{nodes(ids:" + ids + "){... on Issue{" + TIMELINE + "}}}")["nodes"]
+        for issue, node in zip(batch, nodes):
+            issue["timelineItems"] = node["timelineItems"]
+    return board, items
 
 
 def is_story(issue):

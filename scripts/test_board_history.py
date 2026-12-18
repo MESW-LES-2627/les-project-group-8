@@ -4,8 +4,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from board_history import history_rows, main, time_t
+import board_history
+from board_history import fetch_board, history_rows, main, time_t
 
 BOARD = 27
 REPO = "MESW-LES-2627/les-project-group-8"
@@ -129,6 +131,22 @@ class MainTest(unittest.TestCase):
             self.assertEqual(main([out, "--repo", REPO], fetch_board=fail), 0)
             self.assertEqual(list(Path(out).iterdir()), [])
         self.assertIn("::warning::", stderr.getvalue())
+
+
+class FetchBoard(unittest.TestCase):
+    def test_reads_each_issue_timeline_by_id_in_batches(self):
+        items = [{"content": {"id": f"I{n}"}} for n in range(3)] + [{"content": None}]
+        queries = []
+
+        def gql(query):
+            queries.append(query)
+            ids = json.loads(query[query.index("["):query.index("]") + 1])
+            return {"nodes": [{"timelineItems": {"totalCount": 0, "nodes": [i]}} for i in ids]}
+        with mock.patch.multiple(board_history, BATCH=2, gql=gql, current_board=lambda owner, iteration: {"number": BOARD},
+                                 board_items=lambda owner, number, content: iter(items)):
+            board, got = fetch_board("o")
+        self.assertEqual(len(queries), 2)
+        self.assertEqual([i["content"]["timelineItems"]["nodes"] for i in got[:3]], [["I0"], ["I1"], ["I2"]])
 
 
 if __name__ == "__main__":
