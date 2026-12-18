@@ -64,6 +64,7 @@ decision 1.
 
 > Our goal is progressive disclosure and not overwhelming the reader.
 
-## 5. Open
+Why the site was dropped:
 
-ADR 0018 records the decision but not Alef's reason for dropping the site.
+> The reason the site was dropped was because the team heavily disagreed.
+> There was a whole other conversation in another claude session about it

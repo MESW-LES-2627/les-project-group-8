@@ -6,8 +6,9 @@ deployed to `gh-pages` or captured in screenshots, and the claim has no
 "Start here" link. `gh-pages` keeps only what `publish.yml` generates, the
 views and `badge.svg`, because the claim's badge and "Pages copy" links depend
 on them ([ADR 0014](0014-generated-views-are-published-never-committed.md)).
-Alef decided this on 2026-12-18, after the site redesign (#665) was closed
-unmerged.
+We dropped the site because the team disagreed heavily about it. That
+discussion happened outside this record, and the site redesign (#665) was
+closed unmerged on 2026-12-17.
 
 Progressive disclosure stays the goal, without a site: every deliverable opens
 with an executive summary, the first `##` section headed exactly `## Summary`
