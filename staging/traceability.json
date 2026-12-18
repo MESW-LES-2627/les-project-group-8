@@ -3658,52 +3658,52 @@
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         },
         {
           "id": "36.2",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         },
         {
           "id": "36.3",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         },
         {
           "id": "36.4",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         },
         {
           "id": "36.5",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         },
         {
           "id": "36.6",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         },
         {
           "id": "36.7",
           "superseded": false,
           "manual": null,
           "tests": [],
-          "live": true
+          "live": false
         }
       ],
-      "status": "In progress",
+      "status": "Obsolete",
       "stretch": false
     },
     {
@@ -7010,41 +7010,6 @@
     {
       "story": "US35",
       "ac": "35.11",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.1",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.2",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.3",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.4",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.5",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.6",
-      "manual": null
-    },
-    {
-      "story": "US36",
-      "ac": "36.7",
       "manual": null
     },
     {

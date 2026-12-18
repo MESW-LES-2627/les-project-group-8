@@ -68,16 +68,6 @@
       "debt": []
     },
     {
-      "id": "US36",
-      "title": "Approval-only Pools",
-      "issue": "344",
-      "outcome": null,
-      "status": "In progress",
-      "route": null,
-      "gif": null,
-      "debt": []
-    },
-    {
       "id": "US37",
       "title": "Unlisted Pools",
       "issue": "345",

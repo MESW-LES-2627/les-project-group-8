@@ -1,4 +1,4 @@
-Generated from `staging` at commit af672fe81156773a1f634c41b6543eeb568c2e86 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50322143069. Do not edit: CI writes it.
+Generated from `staging` at commit 91c9440e0ec89a1607171a188dff1d1e2a3b28e2 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50331057162. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -21,7 +21,6 @@ One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-
 | --- | --- | --- | --- | --- | --- |
 | [US34: See a User's Record over the Pools they played](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md), [#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289) | O6 | Done | `/record/{userId}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/66f08bfa36caaa1971e152b61924ff3ba6155cb5/stories/US34.gif) | None |
 | [US35: Request to join and leave a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md), [#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343) | O3 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/66f08bfa36caaa1971e152b61924ff3ba6155cb5/stories/US35.gif) | None |
-| [US36: Approval-only Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md), [#344](https://github.com/MESW-LES-2627/les-project-group-8/issues/344) | none | In progress | none | none | None |
 | [US37: Unlisted Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md), [#345](https://github.com/MESW-LES-2627/les-project-group-8/issues/345) | O3 | Done | `/pools/{id}` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/66f08bfa36caaa1971e152b61924ff3ba6155cb5/stories/US37.gif) | None |
 | [US38: Manage Members](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md), [#346](https://github.com/MESW-LES-2627/les-project-group-8/issues/346) | O3 | Done | `/pools/{id}/members` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/66f08bfa36caaa1971e152b61924ff3ba6155cb5/stories/US38.gif) | None |
 | [US39: See My Pools and Explore on home](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md), [#347](https://github.com/MESW-LES-2627/les-project-group-8/issues/347) | O3 | Done | `/` | [GIF](https://github.com/MESW-LES-2627/les-project-group-8/raw/66f08bfa36caaa1971e152b61924ff3ba6155cb5/stories/US39.gif) | None |
@@ -86,7 +85,7 @@ One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-
 | US33 | Resolve an open-ended Bet | O5 | Done |
 | US34 | See a User's Record over the Pools they played | O6 | Done |
 | US35 | Request to join and leave a Pool | O3 | Done |
-| US36 | Approval-only Pools |  | In progress |
+| US36 | Approval-only Pools |  | Obsolete |
 | US37 | Unlisted Pools | O3 | Done |
 | US38 | Manage Members | O3 | Done |
 | US39 | See My Pools and Explore on home | O3 | Done |
@@ -114,7 +113,7 @@ One row per story on the [Group 8 — Iteration 4](https://github.com/orgs/MESW-
 
 ## AC-to-test matrix
 
-242 of 293 acceptance criteria have an automated test; 51 are gaps, 0 of them checked by hand.
+242 of 286 acceptance criteria have an automated test; 44 are gaps, 0 of them checked by hand.
 
 backend results: run 50320218288 at 329943abc2fcb13dae8a74e6c373f69d828e753a (key a1d411822b897a02af721916e3e4d0cf8b8974db).
 
@@ -143,13 +142,6 @@ e2e results: run 50318899801 at PR head 3a9d5b75bb1627091431b2f2cb4bf43caf8993cc
 - US29 29.3: no test
 - US29 29.4: no test
 - US35 35.11: no test
-- US36 36.1: no test
-- US36 36.2: no test
-- US36 36.3: no test
-- US36 36.4: no test
-- US36 36.5: no test
-- US36 36.6: no test
-- US36 36.7: no test
 - US43 43.1: no test
 - US43 43.2: no test
 - US43 43.3: no test
@@ -506,13 +498,6 @@ e2e results: run 50318899801 at PR head 3a9d5b75bb1627091431b2f2cb4bf43caf8993cc
 | US35 | 35.10 | `tests.acceptance.test_us35_request_to_join::test_only_the_creator_sees_and_decides_requests` | passed |
 | US35 | 35.10 | `participation.spec.ts › 35.1, 35.2, 35.10 Ben asks to join, only Ana sees the request on Members, and approving lets him pick` | passed |
 | US35 | 35.11 | none | no test |
-| US36 | 36.1 | none | no test |
-| US36 | 36.2 | none | no test |
-| US36 | 36.3 | none | no test |
-| US36 | 36.4 | none | no test |
-| US36 | 36.5 | none | no test |
-| US36 | 36.6 | none | no test |
-| US36 | 36.7 | none | no test |
 | US37 | 37.1 | `tests.acceptance.test_us37_unlisted_pools::test_a_new_pool_is_unlisted_unless_the_creator_lists_it` | passed |
 | US37 | 37.1 | `visibility.spec.ts › 37.1, 37.7 a new Pool is unlisted unless ticked, and only listed Pools are on the list` | passed |
 | US37 | 37.2 | `tests.acceptance.test_us37_unlisted_pools::test_a_non_member_sees_only_the_preview[non-member]` | passed |
@@ -870,7 +855,7 @@ e2e results: run 50318899801 at PR head 3a9d5b75bb1627091431b2f2cb4bf43caf8993cc
 | [US33](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US33.md) | Resolve an open-ended Bet | E5 | O5 | Done | #180 |
 | [US34](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) | See a User's Record over the Pools they played | E6 | O6 | Done | #289 |
 | [US35](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) | Request to join and leave a Pool | E8 | O3 | Done | #343 |
-| [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) | Approval-only Pools | E8 |  | In progress | #344 |
+| [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) | Approval-only Pools | E8 |  | Obsolete | #344 |
 | [US37](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) | Unlisted Pools | E8 | O3 | Done | #345 |
 | [US38](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) | Manage Members | E8 | O3 | Done | #346 |
 | [US39](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) | See My Pools and Explore on home | E8 | O3 | Done | #347 |
@@ -905,149 +890,12 @@ e2e results: run 50318899801 at PR head 3a9d5b75bb1627091431b2f2cb4bf43caf8993cc
 | E5 | 5 of 5 stories | [US17](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US17.md) (Done), [US18](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US18.md) (Done), [US19](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US19.md) (Done), [US20](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US20.md) (Done), [US21](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US21.md) (Obsolete), [US33](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US33.md) (Done) |
 | E6 | 6 of 6 stories | [US22](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US22.md) (Done), [US23](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US23.md) (Done), [US24](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US24.md) (Done), [US31](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US31.md) (Done), [US32](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US32.md) (Done), [US34](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) (Done) |
 | E7 | 4 of 5 stories | [US25](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US25.md) (Done), [US26](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US26.md) (Done), [US27](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US27.md) (Done), [US28](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US28.md) (Done), [US29](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US29.md) (Later) |
-| E8 | 7 of 10 stories | [US35](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) (Done), [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) (In progress), [US37](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) (Done), [US38](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) (Done), [US39](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) (Done), [US40](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) (Done), [US41](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) (Done), [US42](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) (Done), [US43](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) (Later), [US44](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) (Later) |
+| E8 | 7 of 9 stories | [US35](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) (Done), [US36](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) (Obsolete), [US37](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) (Done), [US38](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) (Done), [US39](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) (Done), [US40](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) (Done), [US41](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) (Done), [US42](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) (Done), [US43](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) (Later), [US44](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) (Later) |
 | E9 | 12 of 12 stories | [US45](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md) (Done), [US46](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md) (Done), [US47](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md) (Done), [US48](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md) (Done), [US49](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md) (Done), [US50](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md) (Done), [US51](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US51.md) (Done), [US52](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md) (Done), [US53](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md) (Done), [US54](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md) (Done), [US55](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md) (Done), [US56](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md) (Done) |
 
 ## Iteration backlog
 
-The stories on the board Group 8 — Iteration 4. Do not edit: CI writes it.
-
-| Story | Epic | Estimate | Assignee | Blocked by | Outcome |
-| --- | --- | --- | --- | --- | --- |
-| [US47: Per-Bet lock and deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US47.md) ([#413](https://github.com/MESW-LES-2627/les-project-group-8/issues/413)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 26 |  |  | O2 |
-| [US56: Withdraw a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US56.md) ([#458](https://github.com/MESW-LES-2627/les-project-group-8/issues/458)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O4 |
-| [US46: Lock picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US46.md) ([#408](https://github.com/MESW-LES-2627/les-project-group-8/issues/408)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 12 | @negarpoormehdi |  | O2 |
-| [US48: Pick visibility and reveal](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US48.md) ([#419](https://github.com/MESW-LES-2627/les-project-group-8/issues/419)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @PedroLunet |  | O4 |
-| [US41: Filter Pools by Creator](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US41.md) ([#349](https://github.com/MESW-LES-2627/les-project-group-8/issues/349)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 5 | @PedroLunet |  | O3 |
-| [US40: Search Pools by name](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US40.md) ([#348](https://github.com/MESW-LES-2627/les-project-group-8/issues/348)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 8 | @PedroLunet |  | O3 |
-| [US42: Filter Pools by Member](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US42.md) ([#350](https://github.com/MESW-LES-2627/les-project-group-8/issues/350)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 7 | @PedroLunet |  | O3 |
-| [US49: Edit a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US49.md) ([#425](https://github.com/MESW-LES-2627/les-project-group-8/issues/425)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O2 |
-| [US58: Confirm my email](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US58.md) ([#472](https://github.com/MESW-LES-2627/les-project-group-8/issues/472)) | [#465](https://github.com/MESW-LES-2627/les-project-group-8/issues/465) E1: Identity & access (Iteration 4) | 6 | @Joaolfc0 |  | O1 |
-| [US50: Edit a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US50.md) ([#430](https://github.com/MESW-LES-2627/les-project-group-8/issues/430)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O2 |
-| [US51: Delete a Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US51.md) ([#435](https://github.com/MESW-LES-2627/les-project-group-8/issues/435)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O2 |
-| [US57: Reset my password](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US57.md) ([#467](https://github.com/MESW-LES-2627/les-project-group-8/issues/467)) | [#465](https://github.com/MESW-LES-2627/les-project-group-8/issues/465) E1: Identity & access (Iteration 4) | 9 | @Joaolfc0, @negarpoormehdi |  | O1 |
-| [US52: Delete a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US52.md) ([#440](https://github.com/MESW-LES-2627/les-project-group-8/issues/440)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 7 | @denisdpt |  | O2 |
-| [US39: See My Pools and Explore on home](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US39.md) ([#347](https://github.com/MESW-LES-2627/les-project-group-8/issues/347)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 10 | @Joaolfc0 |  | O3 |
-| [US54: Bets awaiting Resolution and Resolved Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US54.md) ([#450](https://github.com/MESW-LES-2627/les-project-group-8/issues/450)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @negarpoormehdi |  | O5 |
-| [US38: Manage Members](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US38.md) ([#346](https://github.com/MESW-LES-2627/les-project-group-8/issues/346)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 | @Joaolfc0 |  | O3 |
-| [US45: Change the deadline and close picking early](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US45.md) ([#402](https://github.com/MESW-LES-2627/les-project-group-8/issues/402)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 10 | @Joaolfc0 |  | O2 |
-| [US34: See a User's Record over the Pools they played](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US34.md) ([#289](https://github.com/MESW-LES-2627/les-project-group-8/issues/289)) | [#288](https://github.com/MESW-LES-2627/les-project-group-8/issues/288) E6: Track scores (Iteration 4) | 7 | @Joaolfc0 |  | O6 |
-| [US35: Request to join and leave a Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US35.md) ([#343](https://github.com/MESW-LES-2627/les-project-group-8/issues/343)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 11 | @Joaolfc0 |  | O3 |
-| [US53: Confirm before Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US53.md) ([#445](https://github.com/MESW-LES-2627/les-project-group-8/issues/445)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 8 | @negarpoormehdi |  | O5 |
-| [US55: Warn about a Pool with no Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US55.md) ([#455](https://github.com/MESW-LES-2627/les-project-group-8/issues/455)) | [#401](https://github.com/MESW-LES-2627/les-project-group-8/issues/401) E9: Manage a Pool (Iteration 4) | 2 | @negarpoormehdi |  | O2 |
-| [US37: Unlisted Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US37.md) ([#345](https://github.com/MESW-LES-2627/les-project-group-8/issues/345)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 12 | @Joaolfc0 |  | O3 |
-| [US44: Build a Pool query visually](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US44.md) ([#352](https://github.com/MESW-LES-2627/les-project-group-8/issues/352)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 12 |  |  |  |
-| [US43: Query Pools with a text query](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US43.md) ([#351](https://github.com/MESW-LES-2627/les-project-group-8/issues/351)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 |  |  |  |
-| [US36: Approval-only Pools](https://github.com/MESW-LES-2627/les-project-group-8/blob/staging/docs/stories/US36.md) ([#344](https://github.com/MESW-LES-2627/les-project-group-8/issues/344)) | [#342](https://github.com/MESW-LES-2627/les-project-group-8/issues/342) E8: Participation (Iteration 4) | 15 |  |  |  |
-
-### Technical work
-
-The Tasks and Bugs on the board with no parent story.
-
-| Issue | Type | Estimate | Assignee | Blocked by |
-| --- | --- | --- | --- | --- |
-| [#294](https://github.com/MESW-LES-2627/les-project-group-8/issues/294) Deadlines are shown in UTC, not the viewer's local time | Bug | 2 | @negarpoormehdi |  |
-| [#295](https://github.com/MESW-LES-2627/les-project-group-8/issues/295) Add an error page for 404s and other errors | Task | 1 | @negarpoormehdi |  |
-| [#296](https://github.com/MESW-LES-2627/les-project-group-8/issues/296) Footer says "Iteration 1" and the default title is "LES" | Task | 1 |  |  |
-| [#297](https://github.com/MESW-LES-2627/les-project-group-8/issues/297) On mobile, wrap the header and let the Leaderboard table scroll | Task | 2 |  |  |
-| [#298](https://github.com/MESW-LES-2627/les-project-group-8/issues/298) Tie field errors to their fields with aria-describedby | Task | 2 |  |  |
-| [#299](https://github.com/MESW-LES-2627/les-project-group-8/issues/299) Generate frontend types from the OpenAPI, or validate responses against it | Task | 3 |  |  |
-| [#393](https://github.com/MESW-LES-2627/les-project-group-8/issues/393) The Pool list may need pagination | Task | 3 |  |  |
-| [#466](https://github.com/MESW-LES-2627/les-project-group-8/issues/466) E2E: confirmed Accounts from the admin API | Task | 3 |  |  |
-| [#470](https://github.com/MESW-LES-2627/les-project-group-8/issues/470) Gmail SMTP sender in Supabase | Task | 2 |  |  |
-| [#475](https://github.com/MESW-LES-2627/les-project-group-8/issues/475) Turn on "Confirm email" in the Supabase dashboard | Task | 1 |  | [#470](https://github.com/MESW-LES-2627/les-project-group-8/issues/470) |
-| [#504](https://github.com/MESW-LES-2627/les-project-group-8/issues/504) CI: speed up e2e with a hydration marker and parallel workers | Task | 2 | @Alef-Keuffer |  |
-| [#505](https://github.com/MESW-LES-2627/les-project-group-8/issues/505) CI: cache Playwright's Chromium binary across e2e and screenshots | Task | 1 | @Alef-Keuffer |  |
-| [#506](https://github.com/MESW-LES-2627/les-project-group-8/issues/506) CI: parallelize base and PR capture and avoid duplicate builds in screenshots | Task | 3 | @Alef-Keuffer |  |
-| [#507](https://github.com/MESW-LES-2627/les-project-group-8/issues/507) CI: speed up screenshot diffing and shallow-fetch the screenshots branch | Task | 1 | @Alef-Keuffer |  |
-| [#510](https://github.com/MESW-LES-2627/les-project-group-8/issues/510) Psycopg connection pool, request transaction, users repository and integration CI | Task | 5 | @Alef-Keuffer |  |
-| [#511](https://github.com/MESW-LES-2627/les-project-group-8/issues/511) The picks repository on Psycopg | Task | 3 | @Alef-Keuffer |  |
-| [#512](https://github.com/MESW-LES-2627/les-project-group-8/issues/512) The pools repository on Psycopg, with atomic multi-row writes | Task | 8 | @Alef-Keuffer |  |
-| [#513](https://github.com/MESW-LES-2627/les-project-group-8/issues/513) Remove the supabase library from the backend | Task | 2 | @Alef-Keuffer |  |
-| [#519](https://github.com/MESW-LES-2627/les-project-group-8/issues/519) Story Estimate = sum of its Tasks: rewrite convention and backfill iteration 4 | Task | 1 | @Alef-Keuffer |  |
-| [#548](https://github.com/MESW-LES-2627/les-project-group-8/issues/548) CI: Run screenshot captures with each revision’s own showcase tests | Bug |  |  |  |
-| [#31](https://github.com/MESW-LES-2627/les-project-group-8/issues/31) Psycopg and transactions in the backend | Task |  | @denisdpt |  |
-| [#184](https://github.com/MESW-LES-2627/les-project-group-8/issues/184) Move infrastructure to Cloudflare | Task |  | @PedroLunet |  |
-| [#185](https://github.com/MESW-LES-2627/les-project-group-8/issues/185) Increase backend unit-test coverage | Task |  | @Alef-Keuffer |  |
-| [#186](https://github.com/MESW-LES-2627/les-project-group-8/issues/186) Increase frontend unit-test coverage | Task |  | @Alef-Keuffer |  |
-| [#195](https://github.com/MESW-LES-2627/les-project-group-8/issues/195) Decide: Codecov or Coveralls coverage comments on PRs | Task |  | @Alef-Keuffer |  |
-| [#196](https://github.com/MESW-LES-2627/les-project-group-8/issues/196) Decide: mutation testing on the domain services | Task |  | @Alef-Keuffer |  |
-| [#198](https://github.com/MESW-LES-2627/les-project-group-8/issues/198) Decide: automate migration data-preservation checks | Task |  | @Alef-Keuffer |  |
-| [#208](https://github.com/MESW-LES-2627/les-project-group-8/issues/208) Decide: automate the US23 correct-pickers check | Task |  | @Alef-Keuffer |  |
-| [#260](https://github.com/MESW-LES-2627/les-project-group-8/issues/260) Test US1's sign-up acceptance criteria 1.2–1.6 | Task |  | @Alef-Keuffer |  |
-| [#261](https://github.com/MESW-LES-2627/les-project-group-8/issues/261) Map US6, US7 and US9 acceptance criteria to tests | Task |  | @Alef-Keuffer |  |
-| [#560](https://github.com/MESW-LES-2627/les-project-group-8/issues/560) finish-issue.sh tries to open a second pull request when the branch already has one | Bug | 1 |  |  |
-| [#573](https://github.com/MESW-LES-2627/les-project-group-8/issues/573) Link maxxing: one home per fact, generated views on Pages | Task |  | @Alef-Keuffer |  |
-| [#574](https://github.com/MESW-LES-2627/les-project-group-8/issues/574) Writing guide: summary first, detail one click away | Task | 1 | @Alef-Keuffer |  |
-| [#575](https://github.com/MESW-LES-2627/les-project-group-8/issues/575) Split docs/design.md into a summary page and one file per section | Task | 3 | @Alef-Keuffer |  |
-| [#576](https://github.com/MESW-LES-2627/les-project-group-8/issues/576) Living documents: MVP, testing, data model and OpenAPI | Task | 3 | @Alef-Keuffer |  |
-| [#577](https://github.com/MESW-LES-2627/les-project-group-8/issues/577) Store a project-access token for workflows (PROJECT_TOKEN) | Task | 1 | @Alef-Keuffer |  |
-| [#578](https://github.com/MESW-LES-2627/les-project-group-8/issues/578) Retrospective template: problem-to-action table with I<N>-DD ids | Task | 2 | @Alef-Keuffer |  |
-| [#579](https://github.com/MESW-LES-2627/les-project-group-8/issues/579) Backend acceptance tests name their ACs; JUnit uploaded per tree key | Task | 3 | @Alef-Keuffer |  |
-| [#580](https://github.com/MESW-LES-2627/les-project-group-8/issues/580) Story files for the iteration 4 stories (US47–US58) | Task | 3 | @Alef-Keuffer |  |
-| [#581](https://github.com/MESW-LES-2627/les-project-group-8/issues/581) Migrate US1–US46 into story files | Task | 5 | @Alef-Keuffer |  |
-| [#582](https://github.com/MESW-LES-2627/les-project-group-8/issues/582) Action that keeps a story's Estimate equal to the sum of its Tasks | Task | 3 | @Alef-Keuffer |  |
-| [#583](https://github.com/MESW-LES-2627/les-project-group-8/issues/583) Playwright specs name their ACs; JUnit uploaded per tree key | Task | 3 | @Alef-Keuffer |  |
-| [#584](https://github.com/MESW-LES-2627/les-project-group-8/issues/584) Traceability check: AC-to-test matrix in the PR job summary | Task | 5 | @Alef-Keuffer |  |
-| [#585](https://github.com/MESW-LES-2627/les-project-group-8/issues/585) Derived story status and MVP progress | Task | 3 | @Alef-Keuffer |  |
-| [#586](https://github.com/MESW-LES-2627/les-project-group-8/issues/586) Publish generated views to Pages and the iter-N Release | Task | 5 | @Alef-Keuffer |  |
-| [#587](https://github.com/MESW-LES-2627/les-project-group-8/issues/587) Pages site: claim front page, version switcher and link check | Task | 5 | @Alef-Keuffer |  |
-| [#588](https://github.com/MESW-LES-2627/les-project-group-8/issues/588) Pages site: traceability explorer | Task | 3 | @Alef-Keuffer |  |
-| [#589](https://github.com/MESW-LES-2627/les-project-group-8/issues/589) Pages site: MVP burn-up across tags | Task | 3 | @Alef-Keuffer |  |
-| [#590](https://github.com/MESW-LES-2627/les-project-group-8/issues/590) Pages site: iteration panel and in-iteration flow | Task | 5 | @Alef-Keuffer |  |
-| [#591](https://github.com/MESW-LES-2627/les-project-group-8/issues/591) Generated iteration backlog | Task | 3 | @Alef-Keuffer |  |
-| [#592](https://github.com/MESW-LES-2627/les-project-group-8/issues/592) Generated Product Increment: MVP progress block and Delivered in iter-N | Task | 3 | @Alef-Keuffer |  |
-| [#593](https://github.com/MESW-LES-2627/les-project-group-8/issues/593) Pages site: retrospective chain and story gallery | Task | 3 | @Alef-Keuffer |  |
-| [#604](https://github.com/MESW-LES-2627/les-project-group-8/issues/604) board-in-review.yml never runs: invalid permission scope and github.token cannot reach the board | Bug | 2 | @Alef-Keuffer |  |
-| [#610](https://github.com/MESW-LES-2627/les-project-group-8/issues/610) Add the story-task label for story steps | Task | 1 | @Alef-Keuffer |  |
-| [#611](https://github.com/MESW-LES-2627/les-project-group-8/issues/611) Add story-task to the existing story steps | Task | 1 | @Alef-Keuffer |  |
-| [#612](https://github.com/MESW-LES-2627/les-project-group-8/issues/612) Make the Technical work view show only technical work, grouped by parent | Task | 1 | @Alef-Keuffer |  |
-| [#622](https://github.com/MESW-LES-2627/les-project-group-8/issues/622) Remove the redundant "At the bet's deadline" Pick visibility | Task |  | @Joaolfc0 |  |
-| [#631](https://github.com/MESW-LES-2627/les-project-group-8/issues/631) Design report: the per-Bet phase and Schedule (ADR 0016) | Task | 3 | @Alef-Keuffer | [#415](https://github.com/MESW-LES-2627/les-project-group-8/issues/415) |
-| [#633](https://github.com/MESW-LES-2627/les-project-group-8/issues/633) Vision board i04: one footnote instead of a link on each block prompt | Task | 1 | @Alef-Keuffer |  |
-| [#637](https://github.com/MESW-LES-2627/les-project-group-8/issues/637) Site pages in the PR screenshot diff | Task | 3 | @Alef-Keuffer |  |
-| [#638](https://github.com/MESW-LES-2627/les-project-group-8/issues/638) Site shell in the product's look, light and dark | Task | 5 | @Alef-Keuffer |  |
-| [#639](https://github.com/MESW-LES-2627/les-project-group-8/issues/639) Home page: a ledger of the ten grading lines | Task | 8 | @Alef-Keuffer |  |
-| [#640](https://github.com/MESW-LES-2627/les-project-group-8/issues/640) Story recordings show their outcome | Task | 5 | @Alef-Keuffer |  |
-| [#641](https://github.com/MESW-LES-2627/les-project-group-8/issues/641) Home page hero: core journey, MVP progress, environments | Task | 3 | @Alef-Keuffer |  |
-| [#642](https://github.com/MESW-LES-2627/les-project-group-8/issues/642) Acceptance Tests line page (the line-page template) | Task | 5 | @Alef-Keuffer |  |
-| [#643](https://github.com/MESW-LES-2627/les-project-group-8/issues/643) Every deliverable opens with an executive summary | Task | 3 | @Alef-Keuffer |  |
-| [#644](https://github.com/MESW-LES-2627/les-project-group-8/issues/644) Deliverable documents render as site pages | Task | 8 | @Alef-Keuffer |  |
-| [#645](https://github.com/MESW-LES-2627/les-project-group-8/issues/645) House components in rendered Markdown | Task | 5 | @Alef-Keuffer |  |
-| [#646](https://github.com/MESW-LES-2627/les-project-group-8/issues/646) OpenAPI as a browsable API reference | Task | 3 | @Alef-Keuffer |  |
-| [#647](https://github.com/MESW-LES-2627/les-project-group-8/issues/647) GitHub snapshot frozen with the tag, and the Repository health page | Task | 8 | @Alef-Keuffer |  |
-| [#648](https://github.com/MESW-LES-2627/les-project-group-8/issues/648) Sprint Retrospective line page | Task | 3 | @Alef-Keuffer |  |
-| [#649](https://github.com/MESW-LES-2627/les-project-group-8/issues/649) Product Increment line page | Task | 5 | @Alef-Keuffer |  |
-| [#650](https://github.com/MESW-LES-2627/les-project-group-8/issues/650) User Stories line page with velocity per iteration | Task | 5 | @Alef-Keuffer |  |
-| [#651](https://github.com/MESW-LES-2627/les-project-group-8/issues/651) Product Vision line page with the ADR index | Task | 3 | @Alef-Keuffer |  |
-| [#652](https://github.com/MESW-LES-2627/les-project-group-8/issues/652) Unit Tests line page | Task | 3 | @Alef-Keuffer |  |
-| [#653](https://github.com/MESW-LES-2627/les-project-group-8/issues/653) AI critique line page with the AI-log timeline | Task | 5 | @Alef-Keuffer |  |
-| [#654](https://github.com/MESW-LES-2627/les-project-group-8/issues/654) Staging/Production and CI/CD line pages | Task | 5 | @Alef-Keuffer |  |
-| [#669](https://github.com/MESW-LES-2627/les-project-group-8/issues/669) Scaffold the iteration 4 claim | Task | 3 | @Alef-Keuffer |  |
-| [#670](https://github.com/MESW-LES-2627/les-project-group-8/issues/670) Make the vision a living document | Task | 2 | @Alef-Keuffer |  |
-| [#671](https://github.com/MESW-LES-2627/les-project-group-8/issues/671) Write the iteration 4 AI critique | Task | 3 | @Alef-Keuffer |  |
-| [#672](https://github.com/MESW-LES-2627/les-project-group-8/issues/672) Fix the Product Increment gaps | Task | 5 | @Alef-Keuffer |  |
-| [#673](https://github.com/MESW-LES-2627/les-project-group-8/issues/673) Write the sprint goal into the iteration 4 backlog | Task | 1 | @Alef-Keuffer |  |
-| [#674](https://github.com/MESW-LES-2627/les-project-group-8/issues/674) Fill the iteration 4 retrospective | Task | 3 | @Alef-Keuffer |  |
-| [#675](https://github.com/MESW-LES-2627/les-project-group-8/issues/675) Post the iteration 4 board screenshots | Task | 1 |  |  |
-| [#676](https://github.com/MESW-LES-2627/les-project-group-8/issues/676) Fill the iteration 4 claim's verdict and placeholders | Task | 3 | @Alef-Keuffer | [#675](https://github.com/MESW-LES-2627/les-project-group-8/issues/675) |
-| [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) Promote staging to main and tag iter-4 | Task | 2 |  |  |
-| [#678](https://github.com/MESW-LES-2627/les-project-group-8/issues/678) Check the published iter-4 evidence | Task | 2 |  | [#677](https://github.com/MESW-LES-2627/les-project-group-8/issues/677) |
-| [#690](https://github.com/MESW-LES-2627/les-project-group-8/issues/690) The summaries check runs on traceability CI | Task | 3 | @Alef-Keuffer |  |
-| [#691](https://github.com/MESW-LES-2627/les-project-group-8/issues/691) There is no site | Task | 5 | @Alef-Keuffer |  |
-| [#692](https://github.com/MESW-LES-2627/les-project-group-8/issues/692) A dropped story leaves the Product Increment | Task | 1 | @Alef-Keuffer |  |
-| [#693](https://github.com/MESW-LES-2627/les-project-group-8/issues/693) Close #665's open issues as not planned | Task | 1 |  |  |
-| [#694](https://github.com/MESW-LES-2627/les-project-group-8/issues/694) Embed vision poster v3 in the living vision board | Task | 2 | @Alef-Keuffer |  |
-| [#695](https://github.com/MESW-LES-2627/les-project-group-8/issues/695) Redraw the vision poster's What panel as the globe | Task | 3 | @Alef-Keuffer |  |
-| [#703](https://github.com/MESW-LES-2627/les-project-group-8/issues/703) Add Pedro's personal statement to the iteration 4 AI critique | Task |  | @PedroLunet |  |
-| [#706](https://github.com/MESW-LES-2627/les-project-group-8/issues/706) Summaries are short bullets that point to information | Task | 1 | @Alef-Keuffer |  |
-| [#707](https://github.com/MESW-LES-2627/les-project-group-8/issues/707) Rewrite the iteration 4 deliverable summaries as pointing bullets | Task | 2 | @Alef-Keuffer |  |
-| [#708](https://github.com/MESW-LES-2627/les-project-group-8/issues/708) Rewrite the living-document summaries as pointing bullets | Task | 2 | @Alef-Keuffer |  |
-| [#709](https://github.com/MESW-LES-2627/les-project-group-8/issues/709) summaries.py enforces the short summary shape | Task | 3 | @Alef-Keuffer |  |
-| [#719](https://github.com/MESW-LES-2627/les-project-group-8/issues/719) Generate the board history in CI | Task | 5 | @Alef-Keuffer |  |
-| [#720](https://github.com/MESW-LES-2627/les-project-group-8/issues/720) Document the board history in the pipeline doc | Task | 1 | @Alef-Keuffer |  |
-| [#721](https://github.com/MESW-LES-2627/les-project-group-8/issues/721) Add the iteration 4 final board screenshots | Task | 1 | @Alef-Keuffer |  |
-| [#722](https://github.com/MESW-LES-2627/les-project-group-8/issues/722) Link the board evidence from the claim, backlog and retrospective | Task | 2 | @Alef-Keuffer |  |
+The iteration backlog: [backlog.md](https://mesw-les-2627.github.io/les-project-group-8/staging/backlog.md).
 
 ## Board history
 
