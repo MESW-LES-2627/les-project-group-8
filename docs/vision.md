@@ -3,8 +3,8 @@
 ## Summary
 
 - [Product Vision Board](#product-vision-board): the vision, target group, needs, product and goals, with a printable poster.
-- [Non-goals](#non-goals): what the product and MVP leave out.
 - [Horizon and relationship to the MVP](#horizon-and-relationship-to-the-mvp): what the course delivers and what may come later.
+- [Non-goals](#non-goals): what the product and MVP leave out.
 - [How we built this board](#how-we-built-this-board): the checklist reviews and decisions behind it.
 
 ## Overview

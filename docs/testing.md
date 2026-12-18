@@ -2,8 +2,8 @@
 
 ## Summary
 
-- [Testing policy](#testing-policy): what each layer covers, what is left out and why, and the known gaps.
 - [Running them](#running-them): how to run the backend tests, locally and in CI.
+- [Testing policy](#testing-policy): what each layer covers, what is left out and why, and the known gaps.
 - [Coverage](#coverage): line and branch coverage per file, from CI.
 - [End-to-end tests](#end-to-end-tests): how Playwright drives the real app.
 
