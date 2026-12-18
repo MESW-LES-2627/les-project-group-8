@@ -2,6 +2,13 @@
 
 ## Summary
 
+- [Ruleset](#ruleset): how a change reaches `staging` or `main`, and its five required checks.
+- [Workflows](#workflows): what each workflow runs, when, and whether it blocks a merge.
+- [Deployment](#deployment): how a merge reaches staging and a tag reaches production.
+- [Generated views](#generated-views): what `publish.yml` publishes on each push and tag.
+
+## Overview
+
 A change reaches `staging` or `main` only through a pull request with one approval and five passing required checks (`test`, `verify`, `e2e`, `lychee`, `traceability`), and nobody can bypass them. Production and staging each run a Cloudflare Workers frontend and a Render backend. Each merge to `staging` deploys the staging environment; a promotion pull request takes `staging` to `main` and production, and the `iter-N` tag marks that merge commit. On each push to `staging` and each tag, `publish.yml` publishes the generated views.
 
 ## Environments

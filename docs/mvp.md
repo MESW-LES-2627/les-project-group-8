@@ -2,6 +2,13 @@
 
 ## Summary
 
+- [MVP outcomes](#mvp-outcomes-what-the-user-can-do): the six things a user can do, O1–O6.
+- [Core user journey](#core-user-journey-mvp-path): those outcomes walked in order.
+- [Definition of Done](#definition-of-done): when a story counts as delivered.
+- [Vision](vision.md): the broader product beyond the MVP.
+
+## Overview
+
 The MVP is six outcomes a user can do, [O1–O6](#mvp-outcomes-what-the-user-can-do): have an Account, make a Pool, join a Pool, make and change Picks, resolve Bets, and track your score. The [core user journey](#core-user-journey-mvp-path) walks them in order, and the [Definition of Done](#definition-of-done) says when a story counts as delivered.
 
 ## The product

@@ -2,6 +2,13 @@
 
 ## Summary
 
+- [Product Vision Board](#product-vision-board): the vision, target group, needs, product and goals, with a printable poster.
+- [Horizon and relationship to the MVP](#horizon-and-relationship-to-the-mvp): what the course delivers and what may come later.
+- [Non-goals](#non-goals): what the product and MVP leave out.
+- [How we built this board](#how-we-built-this-board): the checklist reviews and decisions behind it.
+
+## Overview
+
 PoolWithFriends exists to bring friends closer through playful, zero-money competition around the events they love. It serves first the organiser who runs a group's predictions by hand today, then the friend groups they bring in. Its key features are Pools on any event shared by link, Picks hidden until the deadline, and a trustworthy Leaderboard. The main business goal, still an open hypothesis, is repeat use: at least 3 friend groups outside the team run a second Pool before the final review. The [Product Vision Board](#product-vision-board) below opens with a poster of the board, to print and put on a wall, then has the full blocks, and [How we built this board](#how-we-built-this-board) links the checklist reviews.
 
 ## Product Vision Board
