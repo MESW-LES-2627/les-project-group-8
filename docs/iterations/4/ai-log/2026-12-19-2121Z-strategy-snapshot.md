@@ -1,0 +1,8 @@
+# §5.1 Strategy rewritten as a snapshot of the current code
+
+- **Who:** João Cerqueira.
+- **Tools:** Claude Code (Claude Opus 5.5), `design-md-doo` skill.
+- **Outcome:** [design.md §5.1](../../../design/5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) describes `236a207` only, with a short history note, in about 900 words instead of 1,700; the [PlantUML source](../../../diagrams/3/answer-strategy.puml) matches the code again.
+- **Delegated:** The AI read the strategy code at `236a207`, rewrote the section, pinned every link there, checked each line range and anchor, and updated the PlantUML source.
+- **What we decided ourselves, and why:** Patterns describe the latest code; only a two- or three-sentence history says how each pattern was first thought out, so the section stays short and the timeline lives in §4.
+- **How we checked:** A script confirmed every pinned line range exists at `236a207` and every `#anchor` exists. João reviews the text.

@@ -8,59 +8,34 @@ hide empty members
 title Strategy pattern — a Bet parses its answer and its Resolution
 
 package "pools" {
-  class SupabasePoolRepository <<Client>> {
+  class PostgresPoolRepository <<Client>> {
     + get_pool(pool_id) : Pool
   }
 
   class Pool {
-    + bets : tuple[Bet, ...]
-    + answer(bet_id, payload, by) : Answer
-    + resolve(bet_id, payload, by, pick_ids) : Bet
+    + answer(bet_id, fields, by, now) : Answer
+    + resolve(bet_id, fields, by, pick_ids, now) : Bet
   }
 
   class Bet <<Context>> {
-    + options : tuple[Outcome, ...]
     + answer_strategy : AnswerStrategy
-    + resolution : Resolution
     + answer_type() : AnswerType
-    + parse_answer(payload) : Answer
-    + resolve(payload, pick_ids)
+    + parse_answer(fields) : Answer
+    + resolve(fields, pick_ids) : Bet
   }
 
-  interface AnswerStrategy <<Strategy>> {
-    + answer_type : AnswerType
-    + parse_answer(payload, bet) : Answer
-    + parse_resolution(payload, bet, pick_ids) : Resolution
+  abstract class AnswerStrategy <<Strategy>> {
+    + {abstract} parse_answer(fields, bet) : Answer
+    + {abstract} parse_resolution(fields, bet, pick_ids) : Resolution
   }
 
-  class ChoiceAnswerStrategy <<ConcreteStrategy>> {
-    + parse_answer(payload, bet) : ChoiceAnswer
-    + parse_resolution(payload, bet, pick_ids) : ChoiceResolution
-  }
-
-  class TextAnswerStrategy <<ConcreteStrategy>> {
-    + parse_answer(payload, bet) : TextAnswer
-    + parse_resolution(payload, bet, pick_ids) : TextResolution
-  }
+  class ChoiceAnswerStrategy <<ConcreteStrategy>>
+  class TextAnswerStrategy <<ConcreteStrategy>>
 }
 
-package "picks" {
-  class PickService {
-    + save_pick(pool_id, bet_id, payload, user) : Pick
-  }
-}
-
-package "resolutions" {
-  class ResolutionService {
-    + resolve_bet(pool_id, bet_id, payload, user) : Bet
-  }
-}
-
-SupabasePoolRepository ..> Bet : chooses, with answer_strategy_for(answer_type)
-PickService ..> Pool : answer(bet_id, payload, by)
-ResolutionService ..> Pool : resolve(bet_id, payload, by, pick_ids)
-Pool ..> Bet : uses, with parse_answer and resolve
+PostgresPoolRepository ..> Bet : chooses, with answer_strategy_for
+Pool ..> Bet : parse_answer, resolve
 Bet o--> "1" AnswerStrategy : answer_strategy
-AnswerStrategy <|.. ChoiceAnswerStrategy
-AnswerStrategy <|.. TextAnswerStrategy
+AnswerStrategy <|-- ChoiceAnswerStrategy
+AnswerStrategy <|-- TextAnswerStrategy
 @enduml
