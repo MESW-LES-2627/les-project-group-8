@@ -14,15 +14,16 @@ from users.models import User
 
 # ChoiceResolution and TextResolution are also imported from here by other modules.
 from .answers import (
-    CHOICE_ANSWER,
     Answer,
     AnswerInput,
     AnswerStrategy,
     AnswerType,
+    BetPresentation,
     ChoiceResolution,
     Resolution,
     ResolutionInput,
     TextResolution,
+    answer_strategy_for,
 )
 from .states import (
     CLOSED_POOL,
@@ -39,17 +40,6 @@ from .states import (
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
 MAX_STATEMENT_LENGTH = 500
-MIN_OPTIONS = 2
-MAX_OPTIONS = 10
-MAX_OPTION_LENGTH = 100
-OPTIONS_RULE = f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
-
-
-class BetPresentation(str, Enum):
-    """How a Bet renders its options."""
-
-    RADIO = "radio"
-    DROPDOWN = "dropdown"
 
 
 class PickVisibility(str, Enum):
@@ -228,8 +218,9 @@ class Bet:
     statement: str
     options: tuple[Outcome, ...]
     created_at: datetime
-    presentation: BetPresentation = BetPresentation.RADIO
-    answer_strategy: AnswerStrategy = CHOICE_ANSWER
+    # No defaults: whoever builds a Bet chooses both, so a text Bet never gets the choice rules by omission.
+    presentation: BetPresentation
+    answer_strategy: AnswerStrategy
     resolution: Resolution | None = None
 
     @property
@@ -359,7 +350,7 @@ class Pool:
         self.state(now).require_bet_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
-        return _bet_changes(fields, current_type=bet.answer_type)
+        return _bet_changes(fields, current=bet.answer_strategy)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
         if by.id != self.creator.id:
@@ -675,48 +666,20 @@ def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
 
 def new_bet(fields: BetInput) -> NewBet:
     statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    options, presentation = _answer_fields(fields.answer_type, fields.options, fields.presentation)
+    options, presentation = answer_strategy_for(fields.answer_type).parse_shape(fields.options, fields.presentation)
     return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
 
 
-def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChanges:
-    """The changes in `fields` to a Bet of `current_type`, checked with the rules of a new Bet (US50)."""
+def _bet_changes(fields: BetChangesInput, current: AnswerStrategy) -> BetChanges:
+    """The changes in `fields` to a Bet with the strategy `current`, checked with the rules of a new Bet (US50)."""
     statement = None
     if fields.statement is not None:
         statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = fields.answer_type or current_type
-    if answer_type != current_type:
+    if fields.answer_type is not None and fields.answer_type != current.answer_type:
         # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
-        options, presentation = _answer_fields(answer_type, fields.options, fields.presentation)
-    elif answer_type == AnswerType.TEXT:
-        _answer_fields(answer_type, fields.options, fields.presentation)
-        options, presentation = None, None
+        options, presentation = answer_strategy_for(fields.answer_type).parse_shape(fields.options, fields.presentation)
     else:
-        options = _options(fields.options) if fields.options is not None else None
-        presentation = fields.presentation
+        options, presentation = current.parse_shape_changes(fields.options, fields.presentation)
     return BetChanges(
         statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
     )
-
-
-def _answer_fields(
-    answer_type: AnswerType, options: tuple[str, ...] | None, presentation: BetPresentation | None
-) -> tuple[tuple[str, ...], BetPresentation]:
-    """The Outcomes and presentation of a Bet of `answer_type`; a text Bet takes neither."""
-    if answer_type == AnswerType.TEXT:
-        for field, value in (("options", options), ("presentation", presentation)):
-            if value is not None:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return (), BetPresentation.RADIO
-    return _options(options), presentation or BetPresentation.RADIO
-
-
-def _options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
-    if raw is None or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS or not all(option.strip() for option in raw):
-        raise ValidationError(OPTIONS_RULE)
-    options = tuple(option.strip() for option in raw)
-    if any(len(option) > MAX_OPTION_LENGTH for option in options):
-        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
-    if len({option.casefold() for option in options}) != len(options):
-        raise ValidationError(OPTIONS_RULE)
-    return options

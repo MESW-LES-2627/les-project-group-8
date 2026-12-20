@@ -1,10 +1,11 @@
-"""How a Bet reads what is submitted for it: one strategy per answer type (Strategy pattern).
+"""The rules of each answer type: one strategy per type (Strategy pattern).
 
-Every Bet holds the strategy for its answer type, given to it by whoever builds the
-Bet (the repositories, through `answer_strategy_for`). Callers ask the Bet for a
-Pick's answer with `Bet.parse_answer`, or for its Resolution with `Bet.resolve`, and
-never see the strategy. A new answer type adds a strategy here and an entry in
-`_STRATEGIES`.
+A strategy checks the Outcomes and presentation of a Bet of its type, a Pick's
+answer and the Resolution. Every Bet holds the strategy for its answer type, given
+to it by whoever builds the Bet (the repositories, through `answer_strategy_for`).
+Callers ask the Bet for a Pick's answer with `Bet.parse_answer`, or for its
+Resolution with `Bet.resolve`, and never see the strategy. A new answer type adds a
+strategy here and an entry in `_STRATEGIES`; storage and JSON still map each type.
 """
 
 from __future__ import annotations
@@ -22,6 +23,10 @@ if TYPE_CHECKING:
     from .models import Bet
 
 MAX_TEXT_ANSWER_LENGTH = 500
+MIN_OPTIONS = 2
+MAX_OPTIONS = 10
+MAX_OPTION_LENGTH = 100
+OPTIONS_RULE = f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
 
 _ANSWER_FIELDS = ("outcome_id", "answer_text")
 _RESOLUTION_FIELDS = ("winning_outcome_id", "judgements")
@@ -41,6 +46,13 @@ class ResolutionInput:
 
     winning_outcome_id: str | None = None
     judgements: dict[str, bool] | None = None
+
+
+class BetPresentation(str, Enum):
+    """How a Bet renders its options."""
+
+    RADIO = "radio"
+    DROPDOWN = "dropdown"
 
 
 class AnswerType(str, Enum):
@@ -73,12 +85,20 @@ class ChoiceResolution:
 
     winning_outcome_id: str
 
+    def judge(self, pick_id: str, answer: Answer) -> bool:
+        """Whether the Pick `pick_id` with `answer` chose the winning Outcome."""
+        return answer == ChoiceAnswer(self.winning_outcome_id)
+
 
 @dataclass(frozen=True)
 class TextResolution:
     """Resolution of an open-ended Bet: correctness by Pick ID."""
 
     judgements: dict[str, bool]
+
+    def judge(self, pick_id: str, answer: Answer) -> bool | None:
+        """The Decider's judgement of the Pick `pick_id`; None if it was not judged."""
+        return self.judgements.get(pick_id)
 
 
 Resolution = ChoiceResolution | TextResolution
@@ -88,6 +108,18 @@ class AnswerStrategy(ABC):
     """The Strategy interface. Every answer type implements it by subclassing."""
 
     answer_type: AnswerType
+
+    @abstractmethod
+    def parse_shape(
+        self, options: tuple[str, ...] | None, presentation: BetPresentation | None
+    ) -> tuple[tuple[str, ...], BetPresentation]:
+        """Return the Outcomes and presentation of a new Bet of this type, or raise ValidationError."""
+
+    @abstractmethod
+    def parse_shape_changes(
+        self, options: tuple[str, ...] | None, presentation: BetPresentation | None
+    ) -> tuple[tuple[str, ...] | None, BetPresentation | None]:
+        """Return what an edit changes in the Outcomes and presentation of a Bet of this type; None keeps it."""
 
     @abstractmethod
     def parse_answer(self, fields: AnswerInput, bet: Bet) -> Answer:
@@ -107,6 +139,16 @@ class ChoiceAnswerStrategy(AnswerStrategy):
     """A choice answer, like a choice Resolution, is the id of one of the Bet's own Outcomes."""
 
     answer_type = AnswerType.CHOICE
+
+    def parse_shape(
+        self, options: tuple[str, ...] | None, presentation: BetPresentation | None
+    ) -> tuple[tuple[str, ...], BetPresentation]:
+        return _valid_options(options), presentation or BetPresentation.RADIO
+
+    def parse_shape_changes(
+        self, options: tuple[str, ...] | None, presentation: BetPresentation | None
+    ) -> tuple[tuple[str, ...] | None, BetPresentation | None]:
+        return (_valid_options(options) if options is not None else None), presentation
 
     def parse_answer(self, fields: AnswerInput, bet: Bet) -> ChoiceAnswer:
         _refuse_other_fields(fields, _ANSWER_FIELDS, "outcome_id", "a multiple-choice bet")
@@ -135,6 +177,18 @@ class TextAnswerStrategy(AnswerStrategy):
     """
 
     answer_type = AnswerType.TEXT
+
+    def parse_shape(
+        self, options: tuple[str, ...] | None, presentation: BetPresentation | None
+    ) -> tuple[tuple[str, ...], BetPresentation]:
+        _refuse_shape(options, presentation)
+        return (), BetPresentation.RADIO
+
+    def parse_shape_changes(
+        self, options: tuple[str, ...] | None, presentation: BetPresentation | None
+    ) -> tuple[tuple[str, ...] | None, BetPresentation | None]:
+        _refuse_shape(options, presentation)
+        return None, None
 
     def parse_answer(self, fields: AnswerInput, bet: Bet) -> TextAnswer:
         _refuse_other_fields(fields, _ANSWER_FIELDS, "answer_text", "a text bet")
@@ -177,3 +231,21 @@ def _refuse_other_fields(
     for field in names:
         if field != expected and getattr(fields, field) is not None:
             raise ValidationError(f"Field '{field}' is not accepted for {bet_kind}.")
+
+
+def _refuse_shape(options: tuple[str, ...] | None, presentation: BetPresentation | None) -> None:
+    """A text Bet has neither Outcomes nor a presentation."""
+    for field, value in (("options", options), ("presentation", presentation)):
+        if value is not None:
+            raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
+
+
+def _valid_options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
+    if raw is None or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS or not all(option.strip() for option in raw):
+        raise ValidationError(OPTIONS_RULE)
+    options = tuple(option.strip() for option in raw)
+    if any(len(option) > MAX_OPTION_LENGTH for option in options):
+        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
+    if len({option.casefold() for option in options}) != len(options):
+        raise ValidationError(OPTIONS_RULE)
+    return options

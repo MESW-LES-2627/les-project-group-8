@@ -5,8 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from picks.models import Pick
-from pools.answers import ChoiceAnswer
-from pools.models import ChoiceResolution, Pool, Resolution, TextResolution
+from pools.models import Pool
 from users.models import User
 
 
@@ -34,16 +33,10 @@ def count_scores(pool: Pool, picks: Iterable[Pick], now: datetime) -> dict[str, 
     scores: dict[str, Score] = {}
     for pick in picks:
         score = scores.get(pick.user_id, Score(pick.user))
-        scores[pick.user_id] = score.counting(_is_correct(pick, resolutions.get(pick.bet_id)))
+        resolution = resolutions.get(pick.bet_id)
+        # The Resolution judges the Pick, so the count does not depend on `pick.is_correct` (§6.5).
+        scores[pick.user_id] = score.counting(resolution.judge(pick.id, pick.answer) if resolution else None)
     return scores
-
-
-def _is_correct(pick: Pick, resolution: Resolution | None) -> bool | None:
-    if isinstance(resolution, ChoiceResolution):
-        return pick.answer == ChoiceAnswer(resolution.winning_outcome_id)
-    if isinstance(resolution, TextResolution):
-        return pick.is_correct
-    return None
 
 
 @dataclass(frozen=True)

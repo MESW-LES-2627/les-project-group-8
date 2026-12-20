@@ -88,14 +88,15 @@ class PickService:
         if not pool.bets:
             return []
         picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
-        judgements = {
-            bet.id: bet.resolution.judgements
+        # Only text Picks carry `is_correct`: a choice Pick's result follows from the winning Outcome.
+        text_resolutions = {
+            bet.id: bet.resolution
             for bet in pool.bets
             if isinstance(bet.resolution, TextResolution)
         }
         return [
-            replace(pick, is_correct=judgements[pick.bet_id].get(pick.id))
-            if pick.bet_id in judgements else pick
+            replace(pick, is_correct=text_resolutions[pick.bet_id].judge(pick.id, pick.answer))
+            if pick.bet_id in text_resolutions else pick
             for pick in picks
         ]
 
