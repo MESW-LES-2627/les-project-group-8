@@ -16,7 +16,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
 | 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Implemented |
 | 6.4 | Long Method | Pool page `load()` | Extract Method | Implemented |
-| 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
+| 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
@@ -305,7 +305,13 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 
 ### Implementation status
 
-Not implemented.
+Implemented. [Bet](../../backend/pools/models.py) delegates to its
+[AnswerStrategy](../../backend/pools/answers.py). Choice Picks are compared
+with the winning Outcome. Text Picks use the judgement for their Pick ID
+and return `None` if it is missing. [Scoring](../../backend/scores/models.py)
+calls the rule only for revealed Bets, while the
+[Pick response](../../backend/picks/service.py) includes `is_correct` only
+for text Picks whose result the viewer can see.
 
 ## 6.6. Feature Envy — the routes decide which 403 means an Account has no User
 

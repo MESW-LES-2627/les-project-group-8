@@ -240,6 +240,12 @@ class Bet:
         """Read this Bet's answer from `fields`, or raise ValidationError."""
         return self.answer_strategy.parse_answer(fields, self)
 
+    def pick_correctness(self, pick_id: str, answer: Answer) -> bool | None:
+        """Read the Pick's result from this Bet's Resolution, if available."""
+        if self.resolution is None:
+            return None
+        return self.answer_strategy.pick_correctness(pick_id, answer, self.resolution)
+
     @property
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET

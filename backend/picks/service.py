@@ -2,7 +2,8 @@
 
 from dataclasses import replace
 
-from pools.models import Pool, TextResolution
+from pools.answers import AnswerType
+from pools.models import Pool
 from pools.requests import parse_answer
 from pools.service import PoolService
 from shared.clock import Clock
@@ -62,42 +63,31 @@ class PickService:
         return self._repository.pool_ids_with_picks(user_id)
 
     def all_picks(self, pool: Pool) -> list[Pick]:
-        """Every User's Picks in `pool` with their judgements, for Scores to filter by revealed Bet."""
-        return self._all_picks(pool)
-
-    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
+        """Every saved Pick in the Pool. Callers apply visibility and Resolution rules."""
         if not pool.bets:
             return []
+        return self._repository.list_all_picks(_bet_ids(pool))
+
+    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
+        bets = {bet.id: bet for bet in pool.bets}
         visible: list[Pick] = []
-        for pick in self._all_picks(pool):
-            bet = pool.find_bet(pick.bet_id)
+        for pick in self.all_picks(pool):
+            bet = bets[pick.bet_id]
             own = pick.user_id == viewer_id
             result_visible = pool.reveals_bet_to(bet, viewer_id, now)
             if not own and not result_visible:
                 continue
             visible.append(replace(
                 pick,
-                is_correct=pick.is_correct if result_visible else None,
+                is_correct=(
+                    bet.pick_correctness(pick.id, pick.answer)
+                    if result_visible and bet.answer_type is AnswerType.TEXT else None
+                ),
                 former_member=pool.is_former_member(pick.user_id),
                 # US48: a resolved Pick whose result is still hidden until the reveal.
                 results_at_reveal=bet.resolution is not None and not result_visible,
             ))
         return visible
-
-    def _all_picks(self, pool: Pool) -> list[Pick]:
-        if not pool.bets:
-            return []
-        picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
-        judgements = {
-            bet.id: bet.resolution.judgements
-            for bet in pool.bets
-            if isinstance(bet.resolution, TextResolution)
-        }
-        return [
-            replace(pick, is_correct=judgements[pick.bet_id].get(pick.id))
-            if pick.bet_id in judgements else pick
-            for pick in picks
-        ]
 
     def pick_ids_to_judge(self, bet_id: str) -> set[str]:
         """The ids of the text Picks on `bet_id`, which its Resolution must judge."""

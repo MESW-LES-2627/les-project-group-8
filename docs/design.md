@@ -71,7 +71,7 @@ the status of each.
 - [6.2. Data Class](design/6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry)
 - [6.3. Duplicate Code](design/6-code-smells.md#63-duplicate-code--_utc_iso-and-_is_uuid) (Implemented)
 - [6.4. Long Method](design/6-code-smells.md#64-long-method--loading-the-pool-page)
-- [6.5. Feature Envy](design/6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness)
+- [6.5. Feature Envy](design/6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness) (Implemented)
 - [6.6. Feature Envy](design/6-code-smells.md#66-feature-envy--the-routes-decide-which-403-means-an-account-has-no-user)
 - [6.7. Large Class](design/6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)
 - [6.8. Divergent Change](design/6-code-smells.md#68-divergent-change--pool-and-bet-parse-raw-http-json-payloads-inside-domain-methods)
