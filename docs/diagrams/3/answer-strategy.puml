@@ -5,7 +5,7 @@ skinparam defaultFontName "Segoe UI"
 skinparam classAttributeIconSize 0
 hide empty members
 
-title Strategy pattern — a Bet parses its answer and its Resolution
+title Strategy pattern — the rules of each answer type
 
 package "pools" {
   class PostgresPoolRepository <<Client>> {
@@ -13,6 +13,8 @@ package "pools" {
   }
 
   class Pool {
+    + add_bet(fields, by, now) : NewBet
+    + bet_changes_from(bet_id, fields, by, now, has_picks) : BetChanges
     + answer(bet_id, fields, by, now) : Answer
     + resolve(bet_id, fields, by, pick_ids, now) : Bet
   }
@@ -25,6 +27,8 @@ package "pools" {
   }
 
   abstract class AnswerStrategy <<Strategy>> {
+    + {abstract} parse_shape(options, presentation)
+    + {abstract} parse_shape_changes(options, presentation)
     + {abstract} parse_answer(fields, bet) : Answer
     + {abstract} parse_resolution(fields, bet, pick_ids) : Resolution
   }
@@ -34,6 +38,7 @@ package "pools" {
 }
 
 PostgresPoolRepository ..> Bet : chooses, with answer_strategy_for
+Pool ..> AnswerStrategy : chooses for a new type, with answer_strategy_for
 Pool ..> Bet : parse_answer, resolve
 Bet o--> "1" AnswerStrategy : answer_strategy
 AnswerStrategy <|-- ChoiceAnswerStrategy
