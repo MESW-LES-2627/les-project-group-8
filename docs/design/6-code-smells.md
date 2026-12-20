@@ -303,7 +303,17 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 
 ### Implementation status
 
-Not implemented.
+Implemented in
+[`7343eaa`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7343eaa15767c64a9eeee9389420cee4b0b0431b),
+with one change to the plan above: the rule moved to the Resolution, not to
+`AnswerStrategy`, because neither rule uses the strategy, only the
+Resolution's data. [`ChoiceResolution.judge` and `TextResolution.judge`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L83-L101)
+decide whether a Pick is correct, and
+[`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/scores/models.py#L28-L39)
+asks the Resolution instead of reading `pick.is_correct`.
+[`PickService._all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/picks/service.py#L87-L101)
+uses the same method, and still sets `is_correct` only on text Picks, so the
+Pick response is unchanged.
 
 ## 6.6. Feature Envy — the routes decide which 403 means an Account has no User
 
