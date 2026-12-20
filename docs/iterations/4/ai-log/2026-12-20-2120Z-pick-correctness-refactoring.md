@@ -1,6 +1,6 @@
 # Pick correctness in the Bet's answer strategy
 
-- **Who:** denisdpt.
+- **Who:** Denis Dunaev.
 - **Tools:** Codex (GPT-6), Git, GitHub CLI, pytest and Import Linter.
 - **Outcome:** Implemented [code smell §6.5](../../../design/6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness) in a separate commit and renamed the branch to `refactoring-updates`.
 - **Delegated:** Moved choice comparison and text judgement lookup into the answer strategies. Updated scoring and Pick responses to call the Bet, and recorded the implementation in the design report.
