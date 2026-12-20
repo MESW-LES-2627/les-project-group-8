@@ -1,6 +1,8 @@
 """Public JSON representation of Pools and Bets."""
 
-from datetime import datetime, timezone
+from datetime import datetime
+
+from shared.json import utc_iso
 
 from .listing import PoolListItem
 from .models import Bet, ChoiceResolution, Membership, Pool, Resolution, TextResolution, UserSummary
@@ -20,10 +22,10 @@ def pool_to_json(
         "id": pool.id,
         "name": pool.name,
         "description": pool.description,
-        "deadline": _utc_iso(pool.deadline),
-        "lock_at": _utc_iso(pool.lock_at) if pool.lock_at is not None else None,
+        "deadline": utc_iso(pool.deadline),
+        "lock_at": utc_iso(pool.lock_at) if pool.lock_at is not None else None,
         "pick_visibility": pool.pick_visibility.value,
-        "reveal_at": _utc_iso(pool.reveal_at) if pool.reveal_at is not None else None,
+        "reveal_at": utc_iso(pool.reveal_at) if pool.reveal_at is not None else None,
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "decider": _user_to_json(pool.decider),
@@ -36,7 +38,7 @@ def pool_to_json(
             )
             for bet in pool.bets
         ],
-        "created_at": _utc_iso(pool.created_at),
+        "created_at": utc_iso(pool.created_at),
         "listed": pool.listed,
         "membership": pool.membership_of(viewer_id).value,
         "members": [_user_to_json(user) for user in pool.members()],
@@ -54,7 +56,7 @@ def pool_list_item_to_json(item: PoolListItem, now: datetime, viewer_id: str | N
         "id": pool.id,
         "name": pool.name,
         "description": pool.description,
-        "deadline": _utc_iso(pool.deadline),
+        "deadline": utc_iso(pool.deadline),
         "status": item.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
@@ -81,7 +83,7 @@ def pool_view_to_json(
         "id": pool.id,
         "name": pool.name,
         "description": pool.description,
-        "deadline": _utc_iso(pool.deadline),
+        "deadline": utc_iso(pool.deadline),
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
@@ -94,12 +96,12 @@ def membership_to_json(pool_id: str, membership: Membership) -> dict:
         "pool_id": pool_id,
         "user": _user_to_json(membership.user),
         "status": membership.status.value,
-        "created_at": _utc_iso(membership.created_at),
+        "created_at": utc_iso(membership.created_at),
     }
 
 
 def join_request_to_json(membership: Membership) -> dict:
-    return {"user": _user_to_json(membership.user), "created_at": _utc_iso(membership.created_at)}
+    return {"user": _user_to_json(membership.user), "created_at": utc_iso(membership.created_at)}
 
 
 def bet_to_json(
@@ -122,7 +124,7 @@ def bet_to_json(
         ),
         "revealed": revealed,
         "options": [{"id": option.id, "label": option.label} for option in bet.options],
-        "created_at": _utc_iso(bet.created_at),
+        "created_at": utc_iso(bet.created_at),
         **({"pick_count": pick_count} if pick_count is not None else {}),
     }
 
@@ -137,7 +139,3 @@ def _resolution_to_json(resolution: Resolution | None) -> dict | None:
 
 def _user_to_json(user: UserSummary) -> dict:
     return {"id": user.id, "name": user.name}
-
-
-def _utc_iso(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")

@@ -14,7 +14,7 @@ These links keep showing the code as reviewed after it changes.
 | :- | :- | :- | :- | :- |
 | 6.1 | Comments | `PickService.list_all_picks` | Rename Method, Move Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
-| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Partially implemented |
+| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Implemented |
 | 6.4 | Long Method | Pool page `load()` | Extract Method | Implemented |
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
@@ -206,13 +206,15 @@ deadline assertion and the malformed-id cases in the US18 tests check.
 
 ### Implementation status
 
-Partially implemented. Since
+Implemented. Since
 [`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
 `is_uuid` is in `shared/validation.py`, called by `users`, `pools` and `picks`.
 Since [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e),
 `pools` and `picks` call `require_uuid` and `normalize_uuid` next to it,
 which also return the id in its canonical form; `users` still calls `is_uuid`.
-`_utc_iso` still has two copies.
+The [shared JSON formatter](../../backend/shared/json.py) now provides
+`utc_iso` to both Picks and Pools. Both responses still write timestamps in
+UTC with a trailing `Z`.
 
 ## 6.4. Long Method — loading the Pool page
 
