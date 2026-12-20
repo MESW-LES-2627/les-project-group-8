@@ -21,6 +21,7 @@ from pools.models import (
     ChoiceResolution,
     Membership,
     MembershipStatus,
+    Memberships,
     NewBet,
     NewPool,
     Outcome,
@@ -112,8 +113,8 @@ class FakePoolRepository:
             return None  # like Postgres, which refuses the pattern even when no Pool is a candidate
         chosen = [
             pool for pool in reversed(self.pools)
-            if (pool.listed if mine_of is None else pool.membership_of(mine_of) == MembershipStatus.MEMBER)
-            and (member_id is None or pool.membership_of(member_id) == MembershipStatus.MEMBER)
+            if (pool.listed if mine_of is None else pool.memberships.membership_of(mine_of) == MembershipStatus.MEMBER)
+            and (member_id is None or pool.memberships.membership_of(member_id) == MembershipStatus.MEMBER)
             and matches(pool.name)
             and (creator_id is None or pool.creator.id == creator_id)
         ]
@@ -129,10 +130,9 @@ class FakePoolRepository:
     def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
         listed = self._with_current_names(pool)
         listed.decider = listed.creator
-        listed.memberships = (
-            tuple(item for item in listed.memberships if item.user.id == viewer_id)
-            if viewer_id is not None
-            else ()
+        listed.memberships = replace(
+            listed.memberships,
+            entries=tuple(item for item in listed.memberships.entries if item.user.id == viewer_id),
         )
         return listed
 
@@ -162,10 +162,12 @@ class FakePoolRepository:
         Mirrors the real read too in joining `users`, so it sees a renamed User.
         """
         read = copy(pool)
-        read.creator = self._current_user(pool.creator)
         read.decider = self._current_user(pool.decider)
-        read.memberships = tuple(
-            replace(item, user=self._current_user(item.user)) for item in pool.memberships
+        read.memberships = Memberships(
+            creator=self._current_user(pool.creator),
+            entries=tuple(
+                replace(item, user=self._current_user(item.user)) for item in pool.memberships.entries
+            ),
         )
         read.bets = tuple(copy(bet) for bet in pool.bets)
         return read
@@ -186,12 +188,14 @@ class FakePoolRepository:
             lock_at=new_pool.lock_at,
             pick_visibility=new_pool.pick_visibility,
             reveal_at=new_pool.reveal_at,
-            creator=new_pool.creator,
             decider=new_pool.decider,
             created_at=datetime.now(timezone.utc),
             listed=new_pool.listed,
             # The database trigger makes the Creator a Member (ADR 0011).
-            memberships=(Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(timezone.utc)),),
+            memberships=Memberships(
+                new_pool.creator,
+                (Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(timezone.utc)),),
+            ),
         )
         self.pools.append(pool)
         return copy(pool)
@@ -265,14 +269,14 @@ class FakePoolRepository:
             return []
         approved: list[Membership] = []
         updated: list[Membership] = []
-        for item in pool.memberships:
+        for item in pool.memberships.entries:
             if item.status == MembershipStatus.REQUESTED:
                 member = replace(item, status=MembershipStatus.MEMBER)
                 updated.append(member)
                 approved.append(replace(member, user=self._current_user(item.user)))
             else:
                 updated.append(item)
-        pool.memberships = tuple(updated)
+        pool.memberships = replace(pool.memberships, entries=tuple(updated))
         return oldest_first(approved)
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
@@ -283,13 +287,13 @@ class FakePoolRepository:
 
     def _find(self, pool_id: str, user_id: str, status: MembershipStatus) -> Membership | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
-        memberships = pool.memberships if pool is not None else ()
+        memberships = pool.memberships.entries if pool is not None else ()
         return next((m for m in memberships if m.user.id == user_id and m.status == status), None)
 
     def _update(self, pool_id: str, change) -> None:
         for pool in self.pools:
             if pool.id == pool_id:
-                pool.memberships = change(pool.memberships)
+                pool.memberships = replace(pool.memberships, entries=change(pool.memberships.entries))
 
     def create_bet(
         self,
@@ -412,7 +416,7 @@ class FakePickRepository:
         if pool is None or clock() >= (pool.lock_at or pool.deadline):
             return None
         bet = pool.find_bet(bet_id)
-        if bet is None or bet.resolution is not None or pool.membership_of(user_id) != MembershipStatus.MEMBER:
+        if bet is None or bet.resolution is not None or pool.memberships.membership_of(user_id) != MembershipStatus.MEMBER:
             return None
         return bool(self.delete_user_picks((bet_id,), user_id))
 

@@ -18,7 +18,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.4 | Long Method | Pool page `load()` | Extract Method | Implemented |
 | 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
-| 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
+| 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Implemented |
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
 | 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
@@ -486,7 +486,12 @@ must not change. Acceptance tests in `test_us35_request_to_join.py`,
 
 ### Implementation status
 
-Not implemented.
+Implemented. [Memberships](../../backend/pools/models.py) holds the Creator
+and membership rows. It owns membership queries, pending-request lookup
+and the shared Creator check. `Pool` remains the aggregate root and applies
+its lifecycle and visibility rules when deciding what callers may do. The
+[repository](../../backend/pools/repository.py) builds the value object from
+the rows it already reads, including the viewer's row in list results.
 
 ## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 

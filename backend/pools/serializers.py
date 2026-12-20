@@ -40,8 +40,8 @@ def pool_to_json(
         ],
         "created_at": utc_iso(pool.created_at),
         "listed": pool.listed,
-        "membership": pool.membership_of(viewer_id).value,
-        "members": [_user_to_json(user) for user in pool.members()],
+        "membership": pool.memberships.membership_of(viewer_id).value,
+        "members": [_user_to_json(user) for user in pool.memberships.members()],
     }
     if viewer_id is not None and viewer_id == pool.creator.id:
         data["can_delete"] = pool.can_delete
@@ -60,7 +60,7 @@ def pool_list_item_to_json(item: PoolListItem, now: datetime, viewer_id: str | N
         "status": item.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
-        "membership": pool.membership_of(viewer_id).value,
+        "membership": pool.memberships.membership_of(viewer_id).value,
         "bet_count": item.bet_count,
     }
     if viewer_id is not None and viewer_id == pool.creator.id:
@@ -87,7 +87,7 @@ def pool_view_to_json(
         "status": pool.status(now).value,
         "creator": _user_to_json(pool.creator),
         "listed": pool.listed,
-        "membership": pool.membership_of(viewer_id).value,
+        "membership": pool.memberships.membership_of(viewer_id).value,
     }
 
 

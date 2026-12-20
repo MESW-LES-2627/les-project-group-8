@@ -73,7 +73,7 @@ the status of each.
 - [6.4. Long Method](design/6-code-smells.md#64-long-method--loading-the-pool-page)
 - [6.5. Feature Envy](design/6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness) (Implemented)
 - [6.6. Feature Envy](design/6-code-smells.md#66-feature-envy--the-routes-decide-which-403-means-an-account-has-no-user)
-- [6.7. Large Class](design/6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)
+- [6.7. Large Class](design/6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests) (Implemented)
 - [6.8. Divergent Change](design/6-code-smells.md#68-divergent-change--pool-and-bet-parse-raw-http-json-payloads-inside-domain-methods)
 - [6.9. Data Clumps](design/6-code-smells.md#69-data-clumps--user_id-user_name-in-scores)
 - [6.10. Duplicate Code](design/6-code-smells.md#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)

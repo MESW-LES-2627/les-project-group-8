@@ -42,7 +42,7 @@ class PickService:
             return []
         counts: dict[str, FormerMember] = {}
         for pick in self._repository.list_all_picks(_bet_ids(pool)):
-            if pool.is_former_member(pick.user_id):
+            if pool.memberships.is_former_member(pick.user_id):
                 known = counts.get(pick.user_id)
                 counts[pick.user_id] = FormerMember(pick.user, known.picks + 1 if known else 1)
         return sorted(counts.values(), key=lambda item: (item.user.name.casefold(), item.user.id))
@@ -53,7 +53,7 @@ class PickService:
         pool.require_member_manager(creator)
         normalized_user_id = normalize_uuid(user_id)
         deleted = 0
-        if pool.bets and normalized_user_id is not None and pool.is_former_member(normalized_user_id):
+        if pool.bets and normalized_user_id is not None and pool.memberships.is_former_member(normalized_user_id):
             deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
         if not deleted:
             raise NotFoundError("Former member not found.")
@@ -83,7 +83,7 @@ class PickService:
                     bet.pick_correctness(pick.id, pick.answer)
                     if result_visible and bet.answer_type is AnswerType.TEXT else None
                 ),
-                former_member=pool.is_former_member(pick.user_id),
+                former_member=pool.memberships.is_former_member(pick.user_id),
                 # US48: a resolved Pick whose result is still hidden until the reveal.
                 results_at_reveal=bet.resolution is not None and not result_visible,
             ))
