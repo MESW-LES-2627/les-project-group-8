@@ -21,7 +21,7 @@ These links keep showing the code as reviewed after it changes.
 | 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Implemented |
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
-| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
+| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Implemented |
 
 ## 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -671,4 +671,9 @@ would cover each status.
 
 ### Implementation status
 
-Not implemented.
+Implemented. [The shared form action](../../frontend/src/lib/server/form-action.ts)
+checks the session, handles 401 and missing Users, and returns form errors
+with the submitted fields. The Pool and membership actions use it. Pick
+submission keeps its 400 mapping for form errors and its action return URL.
+Adding a Bet to a closed Pool now returns 409. An ordinary 403 when changing
+the resolution confirmation setting appears as a form error.
