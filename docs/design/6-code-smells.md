@@ -305,7 +305,7 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 
 Implemented in
 [`7343eaa`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7343eaa15767c64a9eeee9389420cee4b0b0431b),
-with one change to the plan above: the rule moved to the Resolution, not to
+with one change to the plan above. The rule moved to the Resolution, not to
 `AnswerStrategy`, because neither rule uses the strategy, only the
 Resolution's data. [`ChoiceResolution.judge` and `TextResolution.judge`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L83-L101)
 decide whether a Pick is correct, and
