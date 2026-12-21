@@ -7,6 +7,8 @@ from enum import Enum
 
 from shared.errors import ConflictError, ValidationError
 
+from .changes import PoolChanges
+
 
 class PoolStatus(str, Enum):
     OPEN = "OPEN"
@@ -64,6 +66,10 @@ class PoolState(ABC):
         """The Pick lock is set, moved or cleared only before the deadline (US46, ADR 0009)."""
 
     @abstractmethod
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        """Return the deadline moved to `now`, or refuse (US45, ADR 0009)."""
+
+    @abstractmethod
     def require_lock_now(self) -> None:
         """Lock picks now applies only while the Pool is open (US46, ADR 0009)."""
 
@@ -94,6 +100,12 @@ class OpenPoolState(PoolState):
 
     def require_lock_change(self) -> None:
         pass
+
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        # A planned Pick lock would fall after the new deadline, so it is cleared.
+        if lock_at is not None:
+            return PoolChanges(deadline=now, lock_at=None)
+        return PoolChanges(deadline=now)
 
     def require_lock_now(self) -> None:
         pass
@@ -127,6 +139,10 @@ class LockedPoolState(PoolState):
     def require_lock_change(self) -> None:
         pass
 
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        # The lock has already passed, so it stays before the new deadline.
+        return PoolChanges(deadline=now)
+
     def require_lock_now(self) -> None:
         raise ConflictError("Picks are already locked for this pool.")
 
@@ -156,6 +172,9 @@ class ClosedPoolState(PoolState):
         raise PoolClosed()
 
     def require_lock_change(self) -> None:
+        raise PoolClosed()
+
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
         raise PoolClosed()
 
     def require_lock_now(self) -> None:
