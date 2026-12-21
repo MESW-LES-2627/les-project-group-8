@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import create_bet, create_pool, join, seed_pick, seed_record, sign_in
+from tests.acceptance.steps import bearer, create_bet, create_pool, join, seed_pick, seed_record, sign_in, token_for
 
 
 @pytest.fixture
@@ -78,8 +78,23 @@ def test_a_user_without_a_pick_in_a_closed_pool_is_named_with_none(client, pool_
     # Then he is named, so his Record page can say he has none
     assert (response.status_code, response.get_json()) == (
         200,
-        {"user": {"id": bruno.id, "name": "Bruno"}, "pools": []},
+        {"user": {"id": bruno.id, "name": "Bruno"}, "viewer_id": None, "pools": []},
     )
+
+
+@pytest.mark.ac("34.6", "34.7")
+def test_viewer_id_names_the_user_reading(client, people):
+    # The Record page offers its filters only to a User reading another User's Record
+    _, (bruno, _), (carla, carla_headers) = people
+    no_user_headers = bearer(token_for(str(uuid.uuid4())))
+
+    def viewer_id(headers=None):
+        return client.get(f"/api/users/{bruno.id}/record/pools", headers=headers or {}).get_json()["viewer_id"]
+
+    assert viewer_id(carla_headers) == carla.id
+    # A visitor and an Account with no User both read as nobody
+    assert viewer_id() is None
+    assert viewer_id(no_user_headers) is None
 
 
 @pytest.mark.parametrize("user_id", [str(uuid.uuid4()), "not-a-uuid"])
