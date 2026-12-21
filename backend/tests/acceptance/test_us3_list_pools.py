@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pools.models import Pool, UserSummary
+from pools.models import Memberships, Pool, UserSummary
 from tests.acceptance.steps import pool_payload, sign_in
 
 
@@ -60,7 +60,7 @@ def test_pool_past_its_deadline_is_closed(
             name="Yesterday's match",
             description="",
             deadline=now - timedelta(hours=1),
-            creator=ana,
+            memberships=Memberships(ana),
             decider=ana,
             created_at=now - timedelta(days=1),
             listed=True,

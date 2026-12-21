@@ -1,10 +1,10 @@
-"""How a Bet reads what is submitted for it: one strategy per answer type (Strategy pattern).
+"""How a Bet reads and judges answers: one strategy per answer type (Strategy pattern).
 
 Every Bet holds the strategy for its answer type, given to it by whoever builds the
 Bet (the repositories, through `answer_strategy_for`). Callers ask the Bet for a
-Pick's answer with `Bet.parse_answer`, or for its Resolution with `Bet.resolve`, and
-never see the strategy. A new answer type adds a strategy here and an entry in
-`_STRATEGIES`.
+Pick's answer with `Bet.parse_answer`, for its Resolution with `Bet.resolve`,
+or for correctness with `Bet.pick_correctness`. A new answer type adds a
+strategy here and an entry in `_STRATEGIES`.
 """
 
 from __future__ import annotations
@@ -102,6 +102,10 @@ class AnswerStrategy(ABC):
         `pick_ids` returns the ids of the Picks to judge, for a type whose Resolution judges each Pick.
         """
 
+    @abstractmethod
+    def pick_correctness(self, pick_id: str, answer: Answer, resolution: Resolution) -> bool | None:
+        """Return the Pick's result, or None if the Resolution gives it no judgement."""
+
 
 class ChoiceAnswerStrategy(AnswerStrategy):
     """A choice answer, like a choice Resolution, is the id of one of the Bet's own Outcomes."""
@@ -125,6 +129,11 @@ class ChoiceAnswerStrategy(AnswerStrategy):
         if not isinstance(outcome_id, str) or not any(option.id == outcome_id for option in bet.options):
             raise ValidationError("Field 'winning_outcome_id' must be one of the bet's options.")
         return ChoiceResolution(outcome_id)
+
+    def pick_correctness(self, pick_id: str, answer: Answer, resolution: Resolution) -> bool | None:
+        if not isinstance(resolution, ChoiceResolution):
+            return None
+        return answer == ChoiceAnswer(resolution.winning_outcome_id)
 
 
 class TextAnswerStrategy(AnswerStrategy):
@@ -151,6 +160,11 @@ class TextAnswerStrategy(AnswerStrategy):
         if judgements.keys() != pick_ids():
             raise ValidationError("Classify every answer to this bet.")
         return TextResolution(judgements)
+
+    def pick_correctness(self, pick_id: str, answer: Answer, resolution: Resolution) -> bool | None:
+        if not isinstance(resolution, TextResolution):
+            return None
+        return resolution.judgements.get(pick_id)
 
 
 # The strategies hold no state, so every Bet of a type shares one instance.
