@@ -299,10 +299,8 @@ class Pool:
         return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.is_past_deadline(now):
-            return 0
-        return sum(1 for bet in self.bets if bet.resolution is None)
+        """How many Bets are closed and unresolved (US54)."""
+        return self.state(now).awaiting_resolution_count(lambda: sum(1 for bet in self.bets if bet.resolution is None))
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)

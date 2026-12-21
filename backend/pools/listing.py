@@ -52,10 +52,8 @@ class PoolListItem:
         return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.pool.is_past_deadline(now):
-            return 0
-        return self.unresolved_bet_count
+        """How many Bets are closed and unresolved (US54)."""
+        return self.state(now).awaiting_resolution_count(lambda: self.unresolved_bet_count)
 
 
 @dataclass(frozen=True)
