@@ -37,7 +37,12 @@ package "shared" {
   }
   class system_clock <<function>>
   class "use_request_transaction" as urt <<function>> {
-    + (app, pool) : get_connection
+    + (app, pool) : Callable[[], Connection]
+  }
+  class "get_connection" as getconn <<callable>> {
+    + () : Connection
+    --
+    the request's transaction
   }
 }
 
@@ -49,8 +54,10 @@ package "tests" {
 }
 
 client_fixture ..> create_app : passes fakes and FakeClock
-create_app ..> urt : one connection per request
+create_app ..> urt : calls once
+urt ..> getconn : returns
 create_app ..> PostgresPoolRepository : builds, injects get_connection
+PostgresPoolRepository --> getconn : get_connection
 create_app ..> PoolService : builds, injects repository and clock
 create_app ..> PickService : builds, injects repository, PoolService and clock
 PickService --> PoolService : pools

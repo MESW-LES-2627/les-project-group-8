@@ -474,10 +474,14 @@ Sources:
 
 **History.** `create_app` has received the repositories since 21 October 2026
 ([`68c2482`](https://github.com/MESW-LES-2627/les-project-group-8/commit/68c248200d85848417ac09b405432f12531bffed)). The clock joined them on 7 December
-([`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08)), when the Pool
-stopped reading the system time and tests stopped patching modules to move it.
-The move to Postgres ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md),
-[`7d3a4f0`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7d3a4f044c72c964bc65dc27a9ce1d569fb750f6)) changed only what `create_app` builds.
+([`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08)). Before it,
+[`Pool.is_past_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L149-L150) read the system time
+itself, so the [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us15_reveal_picks.py#L30-L35)
+replaced `pools.models.datetime` to check Pick visibility a microsecond before
+and exactly at the deadline, an instant no real request can be timed to hit.
+The move to Postgres ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md))
+replaced the repositories and their wiring in `create_app` without changing the
+services' behaviour.
 
 The services need collaborators whose implementation depends on where the code
 runs.
@@ -504,11 +508,15 @@ parts it is given or builds the production ones
 ([lines 44–51](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L44-L51)), then builds the services, guards and
 Blueprints and hands each its collaborators ([lines 53–69](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L53-L69)).
 In the running backend it is the only module that imports a concrete
-repository, and the only caller of the two functions that read the environment. Everywhere else code calls
-`self._repository` or `self._clock()` and does not know what it holds. Fowler
-injects implementations of Java interfaces [1]. In Python the repositories
-share an implicit interface, and a fake fits by having the methods the service
-calls.
+repository, and the only caller of the two functions that read the environment.
+That is configuration, done once. Use happens in the services, routes and
+guards, which call `self._repository` or `self._clock()` without knowing what
+they hold. Injection stops at the services. They read the clock and pass the
+instant to the Pool, as [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L134-L135)
+does with [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/models.py#L575-L577), so the Pool holds no
+clock and judges its rules against the time it receives. In Python the
+repositories share an implicit interface, so a fake fits by having the methods
+the service calls.
 
 **Mapping to the implementation.**
 
@@ -523,7 +531,7 @@ calls.
 
 **Illustration:**
 
-![Class diagram of Dependency Injection for the pools slice. The client fixture passes fakes and a FakeClock to create_app. create_app builds PostgresPoolRepository with the getter from use_request_transaction, then PoolService with a repository and the clock, and PickService with its repository, PoolService and the clock. Clock is implemented by system_clock in production and FakeClock in tests.](../diagrams/3/dependency-injection.svg)
+![Class diagram of Dependency Injection for the pools slice. The client fixture passes fakes and a FakeClock to create_app. create_app calls use_request_transaction once, which returns get_connection, and builds PostgresPoolRepository with it, then PoolService with a repository and the clock, and PickService with its repository, PoolService and the clock. Clock is implemented by system_clock in production and FakeClock in tests.](../diagrams/3/dependency-injection.svg)
 
 *Dependency Injection for the pools slice. `create_app` chooses each
 implementation, and `PoolService` and `PickService` only use what they receive.*
@@ -533,27 +541,35 @@ implementation, and `PoolService` and `PickService` only use what they receive.*
 
 **Advantages.**
 
-- *Configuration in one place.* The three commits that moved the
-  repositories to Psycopg (ADR 0012) changed the repositories, `shared/db.py`
-  and `create_app`. In the services they changed one comment [1].
-- *Explicit dependencies.* `ScoreService(pools, picks, users, clock)` says
-  what scoring needs, and the order in `create_app` shows what must exist first.
+- *An implementation is replaced without changing its users.* The three
+  commits that moved to Psycopg, [`7d3a4f0`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7d3a4f044c72c964bc65dc27a9ce1d569fb750f6)
+  (connections and Users), [`6f61dd8`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6f61dd88a5700ad119d23fe637d83922a152bbed) (Picks) and
+  [`1f83dac`](https://github.com/MESW-LES-2627/les-project-group-8/commit/1f83dac40cc7272ed0437146201971d0adf386f9) (Pools), changed one comment in the services. The
+  Repository pattern kept the operations the same ([§5.6](#56-repositories--keeping-the-database-behind-collections-of-aggregates)), and injection kept
+  the choice of implementation in `create_app`.
+- *An existing dependency reaches another user.* When US34 made scoring depend
+  on time, `ScoreService` got the clock as one more constructor argument
+  ([`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f)). The callers of
+  `create_app` still pass a single clock.
 - *The tests run the production code with other parts.* A request goes
   through the real routes, services and domain rules. The
   [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/acceptance/test_us15_reveal_picks.py#L13-L40) sets the
   clock a microsecond before and at the deadline, without waiting or patching.
-- *No container.* The graph is plain Python in one function [3].
 
 **Disadvantages.**
 
-- *Nothing checks the implicit interface.* `create_app` accepts a fake that
+- *Nothing checks the implicit interface.* This comes from our choice of
+  implicit interfaces, not from injection. `create_app` accepts a fake that
   lacks `create_or_replace`, and the error only appears when
-  [a Pick is saved](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L124-L136).
+  [a Pick is saved](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L124-L136). A `Protocol` per
+  repository would let a type checker catch it, at the cost of declaring and
+  maintaining each interface.
 - *The assembly is manual.* A new collaborator changes the constructor call
   and sometimes the order. `PickService` needs `PoolService` first.
-- *The clock also reaches two Blueprints.* The pools and resolutions routes
-  read it to serialize the status, so it is wired in four services and two
-  route factories.
+- *The clock also reaches the HTTP layer.* The pools routes read it to show a
+  Pool's status and which Bets are revealed, and the resolutions route to decide
+  whether a resolved Bet's Picks and Resolution show to the viewer. Behaviour
+  that depends on time is wired through four services and two route factories.
 
 **Alternatives.**
 
@@ -564,8 +580,10 @@ implementation, and `PoolService` and `PickService` only use what they receive.*
   finds it roughly equivalent for application classes [1], and Seemann calls it
   an anti-pattern because it hides dependencies until run time [4]. We chose
   injection so each class's collaborators show in its signature.
-- *A DI container library.* Five services, three repositories, a verifier and
-  a clock fit in one readable function [3].
+- *A DI container library.* It resolves dependencies by itself as the graph
+  grows, but adds registrations or naming conventions to learn. With five
+  services, three repositories, a verifier and a clock, manual assembly still
+  fits in one readable function and shows the construction order [3].
 
 ## 5.4. Layered Architecture — separating business rules from HTTP and storage
 
