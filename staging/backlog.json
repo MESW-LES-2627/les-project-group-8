@@ -56,7 +56,7 @@
         "number": 401,
         "title": "E9: Manage a Pool (Iteration 4)"
       },
-      "estimate": 10,
+      "estimate": 19,
       "assignees": [
         "PedroLunet"
       ],
@@ -72,7 +72,7 @@
         "number": 342,
         "title": "E8: Participation (Iteration 4)"
       },
-      "estimate": 5,
+      "estimate": 12,
       "assignees": [
         "PedroLunet"
       ],
@@ -599,7 +599,7 @@
       "type": "Bug",
       "title": "CI: Run screenshot captures with each revision\u2019s own showcase tests",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/548",
-      "estimate": null,
+      "estimate": 3,
       "assignees": [],
       "blocked_by": []
     },

@@ -82,7 +82,7 @@
           "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/563"
         }
       ],
-      "estimate": 10,
+      "estimate": 19,
       "opened": "2026-12-05T14:45:53Z",
       "closed": "2026-12-18T12:49:38Z",
       "status_at_t": null
@@ -104,7 +104,7 @@
           "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/544"
         }
       ],
-      "estimate": 5,
+      "estimate": 12,
       "opened": "2026-12-05T12:07:11Z",
       "closed": "2026-12-18T12:49:36Z",
       "status_at_t": "To do"
@@ -664,7 +664,7 @@
       "title": "Footer says \"Iteration 1\" and the default title is \"LES\"",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/296",
       "joined": "2026-12-04T14:54:29Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-20T21:55:35Z",
       "first_done": null,
       "first_assigned": {
         "at": "2026-12-04T15:01:58Z",
@@ -2930,7 +2930,7 @@
       "first_done": null,
       "first_assigned": null,
       "prs": [],
-      "estimate": null,
+      "estimate": 3,
       "opened": "2026-12-15T14:20:39Z",
       "closed": null,
       "status_at_t": null
