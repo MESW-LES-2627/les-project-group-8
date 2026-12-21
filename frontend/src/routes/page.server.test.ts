@@ -1,9 +1,11 @@
+import type { Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PoolSummary, UserSummary } from '#lib/types.ts';
 
 const { ApiError, listPools } = vi.hoisted(() => {
 	class ApiError extends Error {
 		status: number;
+		noUser = false;
 
 		constructor(message: string, status: number) {
 			super(message);
@@ -63,12 +65,13 @@ const samplePools: PoolSummary[] = [
 function loadHome(
 	search: string,
 	session: { access_token: string } | null,
-	user: UserSummary | null = session ? ana : null
+	{ locals = { session } as unknown as App.Locals, cookies = { getAll: () => [], delete: vi.fn() } as unknown as Cookies } = {}
 ) {
+	// No `parent`: waiting for the layout's User would delay the Pools list by a round trip (#522).
 	const event = {
 		url: new URL(`https://bets.example/${search}`),
-		locals: { session } as unknown as App.Locals,
-		parent: async () => ({ user, loggedIn: session !== null })
+		locals,
+		cookies
 	} as unknown as Parameters<typeof load>[0];
 	return load(event);
 }
@@ -106,6 +109,32 @@ describe('home load', () => {
 		expect(listPools).toHaveBeenCalledTimes(1);
 		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '', member: '' }, 'tok');
 		expect(exploreTab.hasUser).toBe(true);
+	});
+
+	it('shows Explore to an Account with no User, keeping the search', async () => {
+		listPools.mockRejectedValueOnce(Object.assign(new ApiError('No user exists for this account.', 403), { noUser: true }));
+
+		const result = await loadHome('?name=world', { access_token: 'tok' });
+
+		expect(listPools).toHaveBeenLastCalledWith(
+			{ scope: 'explore', name: 'world', regex: false, creator: '', member: '' },
+			'tok'
+		);
+		expect(result).toMatchObject({ pools: samplePools, hasUser: false, loadError: null, searchError: null });
+	});
+
+	it('clears a session the backend refuses and shows Explore logged out (401)', async () => {
+		listPools.mockRejectedValueOnce(new ApiError('Your session expired.', 401));
+		const locals = { session: { access_token: 'expired' } } as unknown as App.Locals;
+		const deleteCookie = vi.fn();
+		const cookies = { getAll: () => [{ name: 'sb-test-auth-token' }], delete: deleteCookie } as unknown as Cookies;
+
+		const result = await loadHome('', { access_token: 'expired' }, { locals, cookies });
+
+		expect(listPools).toHaveBeenLastCalledWith({ scope: 'explore', name: '', regex: false, creator: '', member: '' }, undefined);
+		expect(result).toMatchObject({ pools: samplePools, hasUser: false, loadError: null });
+		expect(locals.session).toBeNull();
+		expect(deleteCookie).toHaveBeenCalledExactlyOnceWith('sb-test-auth-token', { path: '/' });
 	});
 
 	it('passes the name search and regex flag to the list request', async () => {
