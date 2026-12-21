@@ -20,7 +20,7 @@
 		No account yet? <a href="/signup" class="font-semibold text-[var(--accent)] hover:underline">Sign up</a>
 	</p>
 
-	<Form action="?/logIn" error={form?.error} class="mt-7 space-y-5">
+	<Form action="?/logIn" error={form?.error} errorId="form-error" class="mt-7 space-y-5">
 		{#snippet children(submitting)}
 			<input type="hidden" name="redirectTo" value={page.url.searchParams.get('redirectTo') ?? ''} />
 			<div>
@@ -33,12 +33,18 @@
 					required
 					value={form?.values?.email ?? ''}
 					class={inputClass}
+					aria-describedby={form?.error ? 'form-error' : undefined}
 				/>
 			</div>
 
 			<div>
 				<label for="password" class={labelClass}>Password</label>
-				<PasswordInput id="password" name="password" autocomplete="current-password" />
+				<PasswordInput
+					id="password"
+					name="password"
+					autocomplete="current-password"
+					ariaDescribedby={form?.error ? 'form-error' : undefined}
+				/>
 				<p class="mt-2 text-xs">
 					<a href="/forgot-password" class="font-semibold text-[var(--accent)] hover:underline">Forgot password?</a>
 				</p>

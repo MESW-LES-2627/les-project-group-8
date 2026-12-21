@@ -27,7 +27,7 @@
 			<a href="/login" class="font-semibold text-[var(--accent)] hover:underline">Back to log in</a>
 		</p>
 	{:else}
-		<Form error={form?.error} class="mt-7 space-y-5">
+		<Form error={form?.error} errorId="form-error" class="mt-7 space-y-5">
 			{#snippet children(submitting)}
 				<div>
 					<label for="email" class={labelClass}>Email</label>
@@ -39,6 +39,7 @@
 						required
 						value={form?.values?.email ?? ''}
 						class={inputClass}
+						aria-describedby={form?.error ? 'form-error' : undefined}
 					/>
 				</div>
 
