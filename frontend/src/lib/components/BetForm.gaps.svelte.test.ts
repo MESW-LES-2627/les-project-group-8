@@ -10,26 +10,34 @@ describe('BetForm gaps', () => {
 
 	it('shows the answer type error of a failed submission', async () => {
 		const screen = await render(BetForm, {
-			form: { fields: { answer_type: 'Choose an answer type.' } }
+			form: {
+				error: 'Please fix the errors below.',
+				fields: { answer_type: 'Choose multiple choice or free text.' },
+				values: { statement: 'Who wins?', answer_type: '', options: ['Porto', 'Benfica'], presentation: 'radio' }
+			}
 		});
 		await expect
-			.element(screen.getByRole('group', { name: 'Answer type' }).getByText('Choose an answer type.'))
+			.element(screen.getByRole('group', { name: 'Answer type' }).getByText('Choose multiple choice or free text.'))
 			.toBeVisible();
 	});
 
-	it('posts the presentation the User last chose', async () => {
+	it('keeps the chosen presentation through a switch to free text and back, and posts it', async () => {
 		const screen = await render(BetForm);
+		const dropdown = screen.getByRole('radio', { name: 'Dropdown' });
+		const radioButtons = screen.getByRole('radio', { name: 'Radio buttons' });
 		await screen.getByLabelText('Bet statement').fill('Who wins?');
 		await screen.getByLabelText('Option 1').fill('Porto');
 		await screen.getByLabelText('Option 2').fill('Benfica');
-		const submit = screen.getByRole('button', { name: 'Add bet' });
 
-		await screen.getByRole('radio', { name: 'Dropdown' }).click();
-		await expect.element(screen.getByRole('radio', { name: 'Radio buttons' })).not.toBeChecked();
-		await screen.getByRole('radio', { name: 'Radio buttons' }).click();
-		await expect.element(screen.getByRole('radio', { name: 'Dropdown' })).not.toBeChecked();
-		await screen.getByRole('radio', { name: 'Dropdown' }).click();
-		await submit.click();
+		await dropdown.click();
+		await radioButtons.click();
+		await expect.element(dropdown).not.toBeChecked();
+		await dropdown.click();
+		await screen.getByRole('radio', { name: 'Free text' }).click();
+		await expect.element(dropdown).not.toBeInTheDocument();
+		await screen.getByRole('radio', { name: 'Multiple choice' }).click();
+		await expect.element(dropdown).toBeChecked();
+		await screen.getByRole('button', { name: 'Add bet' }).click();
 
 		await vi.waitFor(() => expect(submittedFormData).toHaveBeenCalledOnce());
 		expect(submittedFormData.mock.lastCall?.[0].get('presentation')).toBe('dropdown');

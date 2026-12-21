@@ -30,6 +30,10 @@ const choiceBet: Bet = {
 };
 const textBet: Bet = { ...choiceBet, answer_type: 'text', presentation: 'radio', options: [] };
 
+function failedEdit(fields: Record<string, string>, values: Record<string, unknown>) {
+	return { action: 'updateBet', betId: 'b1', error: 'Please fix the errors below.', fields, values };
+}
+
 async function openEditor(bet: Bet) {
 	const screen = await render(EditBetControl, { bet, poolStatus: 'OPEN' });
 	await screen.getByRole('button', { name: 'Edit' }).click();
@@ -44,16 +48,14 @@ describe('EditBetControl gaps', () => {
 	});
 
 	it('restores a failed multiple-choice submission over the saved Bet, with its error', async () => {
-		page.form = {
-			action: 'updateBet',
-			betId: 'b1',
-			error: 'Please fix the errors below.',
-			fields: { options: 'Options must be different.' },
-			values: { statement: 'Who scores?', answer_type: 'choice', options: ['A', 'A', 'B'], presentation: 'dropdown' }
-		};
+		page.form = failedEdit(
+			{ options: 'Options must be different.' },
+			{ statement: 'Who scores?', answer_type: 'choice', options: ['A', 'A', 'B'], presentation: 'dropdown' }
+		);
 		const screen = await openEditor(textBet);
 
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Please fix the errors below.');
+		await expect.element(screen.getByText('Options must be different.')).toBeVisible();
 		await expect.element(screen.getByLabelText('Bet statement')).toHaveValue('Who scores?');
 		await expect.element(screen.getByRole('radio', { name: 'Multiple choice' })).toBeChecked();
 		await expect.element(screen.getByLabelText('Option 1')).toHaveValue('A');
@@ -63,25 +65,19 @@ describe('EditBetControl gaps', () => {
 	});
 
 	it('restores radio buttons over a saved dropdown', async () => {
-		page.form = {
-			action: 'updateBet',
-			betId: 'b1',
-			error: 'Please fix the errors below.',
-			fields: { statement: 'Statement cannot be empty.' },
-			values: { statement: '', answer_type: 'choice', options: ['Porto', 'Benfica'], presentation: 'radio' }
-		};
+		page.form = failedEdit(
+			{ statement: 'Statement cannot be empty.' },
+			{ statement: '', answer_type: 'choice', options: ['Porto', 'Benfica'], presentation: 'radio' }
+		);
 		const screen = await openEditor(choiceBet);
 		await expect.element(screen.getByRole('radio', { name: 'Radio buttons' })).toBeChecked();
 	});
 
 	it('restores a failed free-text submission as free text, with two empty options behind it', async () => {
-		page.form = {
-			action: 'updateBet',
-			betId: 'b1',
-			error: 'Please fix the errors below.',
-			fields: { statement: 'Statement cannot be empty.' },
-			values: { statement: '', answer_type: 'text', options: [], presentation: 'radio' }
-		};
+		page.form = failedEdit(
+			{ statement: 'Statement cannot be empty.' },
+			{ statement: '', answer_type: 'text', options: [], presentation: 'radio' }
+		);
 		const screen = await openEditor(choiceBet);
 
 		await expect.element(screen.getByRole('radio', { name: 'Free text' })).toBeChecked();
@@ -92,11 +88,14 @@ describe('EditBetControl gaps', () => {
 		await expect.element(screen.getByLabelText('Option 3')).not.toBeInTheDocument();
 	});
 
-	it('hides the options and presentation when the Creator switches to free text', async () => {
+	it('hides the presentation for free text and keeps the changed one on the way back', async () => {
 		const screen = await openEditor(choiceBet);
+		await screen.getByRole('radio', { name: 'Radio buttons' }).click();
 		await screen.getByRole('radio', { name: 'Free text' }).click();
 		await expect.element(screen.getByLabelText('Option 1')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('radio', { name: 'Dropdown' })).not.toBeInTheDocument();
+		await screen.getByRole('radio', { name: 'Multiple choice' }).click();
+		await expect.element(screen.getByRole('radio', { name: 'Radio buttons' })).toBeChecked();
 	});
 
 	it('posts the options left after one is removed and another added', async () => {
