@@ -7,7 +7,10 @@ from app import create_app
 from shared.auth import TokenVerifier
 from tests.ac_markers import pytest_collection_modifyitems  # noqa: F401  (pytest hook)
 from tests.acceptance.steps import SIGNING_KEY
-from tests.fakes import FakeClock, FakePickRepository, FakePoolRepository, FakeUserRepository
+from tests.fakes.clock import FakeClock
+from tests.fakes.picks import FakePickRepository
+from tests.fakes.pools import FakePoolRepository
+from tests.fakes.users import FakeUserRepository
 
 
 @pytest.fixture
