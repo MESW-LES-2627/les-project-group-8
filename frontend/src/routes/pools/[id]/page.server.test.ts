@@ -687,14 +687,17 @@ describe('Pool action API errors', () => {
 
 	const choiceBet = { statement: 'Who wins?', options: 'Ana' };
 
-	it('shows a closed Pool as a 409 and keeps the submitted Bet', async () => {
-		vi.mocked(createBet).mockRejectedValueOnce(new ApiError('This pool is closed.', 409));
+	it.each([
+		{ status: 400, scenario: 'closed Pool', message: "Bets cannot be added after the pool's deadline." },
+		{ status: 409, scenario: 'simulated API conflict', message: 'Conflict.' }
+	])('keeps the submitted Bet on a $status response ($scenario)', async ({ status, message }) => {
+		vi.mocked(createBet).mockRejectedValueOnce(new ApiError(message, status));
 		const { event, readFormData } = poolActionEvent(choiceBet, session, 'addBet');
 		(await readFormData()).append('options', 'Bruno');
 
 		await expect(actions.addBet(event)).resolves.toMatchObject({
-			status: 409,
-			data: { action: 'addBet', values: { options: ['Ana', 'Bruno'] }, error: 'This pool is closed.' }
+			status,
+			data: { action: 'addBet', values: { options: ['Ana', 'Bruno'] }, error: message }
 		});
 	});
 

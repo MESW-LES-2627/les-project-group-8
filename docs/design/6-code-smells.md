@@ -638,8 +638,8 @@ rest. That handling is written six times, in two files:
     moved into `ApiError.noUser`; it came later, with
     [`872917c`](https://github.com/MESW-LES-2627/les-project-group-8/commit/872917cb9aaf4facbd3b5dd109796ed9b09716ee) (US53);
   - [`addBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L408-L426) does not check `noUser` either, and its list
-    of expected statuses leaves out 409, so a refusal because the Pool is
-    closed comes back as 502;
+    of expected statuses leaves out 409, so a 409 from the API would
+    become a 502 form error;
   - [`pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L463-L476) turns 400, 403 and 404 into 400, on purpose, to
     show the message on the Bet.
 
@@ -651,12 +651,11 @@ This is [Duplicate Code](https://refactoring.guru/smells/duplicate-code).
 
 ### Design consequences
 
-The copies have already drifted, and the drift is visible: an Account without
-a User who resolves a Bet or adds one sees an error on the form instead of the
-`/no-user` page, and a Creator adding a Bet to a closed Pool gets a 502. A
-change to how a session ends or where a visitor returns must be made in six
-places. The same 401 handling is also in the `account`, `pools/new` and
-`pools/[id]/members` actions, outside this smell.
+The copies have already drifted. An Account without a User who resolves a
+Bet or adds one sees an error on the form. It should go to `/no-user`.
+A change to how a session ends or where a visitor returns must be made in six
+places. Similar 401 handling was also present in `account`, `pools/new` and
+`pools/[id]/members`.
 
 ### Possible refactoring
 
@@ -671,9 +670,18 @@ would cover each status.
 
 ### Implementation status
 
-Implemented. [The shared form action](../../frontend/src/lib/server/form-action.ts)
-checks the session, handles 401 and missing Users, and returns form errors
-with the submitted fields. The Pool and membership actions use it. Pick
-submission keeps its 400 mapping for form errors and its action return URL.
-Adding a Bet to a closed Pool now returns 409. An ordinary 403 when changing
-the resolution confirmation setting appears as a form error.
+Implemented.
+
+- **Extraction.** Pool and membership actions use the
+  [shared form action](../../frontend/src/lib/server/form-action.ts) for
+  session checks, 401 responses and form failures. Pick submission keeps its
+  existing status mapping and action return URL.
+- **Behavior fixes.** Adding or resolving a Bet now redirects an Account
+  without a User to `/no-user`. An ordinary 403 when changing the resolution
+  confirmation setting appears as a form error. The Add Bet action also
+  preserves a 409 response if the API sends one.
+
+The [US29 backend acceptance test](../../backend/tests/acceptance/test_us29_pool_bets.py)
+expects 400 when adding a Bet to a closed Pool. The
+[frontend action tests](../../frontend/src/routes/pools/%5Bid%5D/page.server.test.ts)
+check that closed-Pool 400 response and a separate mocked 409 conflict.
