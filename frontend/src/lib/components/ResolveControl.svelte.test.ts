@@ -59,6 +59,7 @@ describe('ResolveControl', () => {
 		await expect.element(bruno).toHaveValue('');
 		await expect.element(bruno).toHaveAttribute('required');
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Classify every answer.');
+		await expect.element(bruno).toHaveAccessibleDescription('Classify every answer.');
 	});
 
 	it('lets the Decider confirm without classifying any answers when nobody answered', async () => {
@@ -89,6 +90,7 @@ describe('ResolveControl', () => {
 		const screen = await render(ResolveControl, { bet });
 		const select = screen.getByRole('combobox', { name: 'Winning outcome' });
 		await expect.element(select).toHaveValue('');
+		await expect.element(select).not.toHaveAttribute('aria-describedby');
 		await expect.element(screen.getByRole('button', { name: 'Resolve bet' })).toBeEnabled();
 		await select.selectOptions('Porto');
 		await expect.element(select).toHaveValue('o1');
@@ -183,6 +185,9 @@ describe('ResolveControl', () => {
 		page.form = { action: 'resolve', betId: 'b1', error: 'Try again.', winningOutcomeId: 'o2' };
 		const screen = await render(ResolveControl, { bet });
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Try again.');
+		await expect
+			.element(screen.getByRole('combobox', { name: 'Winning outcome' }))
+			.toHaveAccessibleDescription('Try again.');
 		await expect.element(screen.getByRole('combobox', { name: 'Winning outcome' })).toHaveValue('o2');
 	});
 

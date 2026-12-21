@@ -38,7 +38,7 @@
 		value={value ? toLocalInput(value) : ''}
 		class={[inputClass, 'mt-0 flex-1']}
 		aria-invalid={error ? 'true' : undefined}
-		aria-describedby="lock-at-hint"
+		aria-describedby={error ? 'lock-at-error lock-at-hint' : 'lock-at-hint'}
 	/>
 	<button type="button" onclick={clearLock} class={secondaryButtonClass}>Clear lock</button>
 </div>
@@ -47,5 +47,5 @@
 	Leave empty to lock picks at the deadline.
 </p>
 {#if error}
-	<p class={errorClass}>{error}</p>
+	<p id="lock-at-error" class={errorClass}>{error}</p>
 {/if}

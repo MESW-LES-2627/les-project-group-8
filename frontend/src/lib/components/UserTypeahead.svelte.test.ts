@@ -142,5 +142,6 @@ describe('UserTypeahead', () => {
 
 		await filter.fill('an');
 		await expect.element(screen.getByRole('alert')).toHaveTextContent('Could not search users.');
+		await expect.element(screen.getByRole('searchbox')).toHaveAccessibleDescription('Could not search users.');
 	});
 });

@@ -34,6 +34,7 @@
 						bind:value={row.value}
 						class={inputClass}
 						aria-invalid={error ? 'true' : undefined}
+						aria-describedby={error ? `${idPrefix}-options-error` : undefined}
 					/>
 					{#if rows.length > 2}
 						<button
@@ -54,6 +55,6 @@
 		</button>
 	{/if}
 	{#if error}
-		<p class={errorClass}>{error}</p>
+		<p id={`${idPrefix}-options-error`} class={errorClass}>{error}</p>
 	{/if}
 </fieldset>
