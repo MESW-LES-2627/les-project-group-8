@@ -1,2 +1,2 @@
 - [ ] Tests for this change are in this PR, or the policy says why not
-- [ ] New UI stories are in `frontend/e2e/stories.story.ts`, and any added or changed UI screen, panel, modal, or collapsed state is captured in `frontend/e2e/screens.showcase.ts` (or N/A)
+- [ ] New UI stories are in a `*.story.ts` spec, and any added or changed UI screen, panel, modal, or collapsed state is captured in a `*.showcase.ts` spec (or N/A)

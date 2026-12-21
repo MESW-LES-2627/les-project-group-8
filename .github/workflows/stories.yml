@@ -1,6 +1,6 @@
 name: Stories
 
-# A gallery with one GIF per user story: each test in frontend/e2e/*.story.ts is recorded and
+# A gallery with one GIF per user story: each test in a *.story.ts spec is recorded and
 # converted to stories/USn.gif on the screenshots branch, and stories/README.md lists them.
 # Rewritten on each push to staging. A failed story is left out of the gallery and fails the run.
 on:
@@ -119,7 +119,7 @@ jobs:
           {
             echo '# Story gallery'
             echo
-            echo "One GIF per user story, recorded from \`frontend/e2e/stories.story.ts\` at $GITHUB_SHA."
+            echo "One GIF per user story, recorded from the \`*.story.ts\` specs at $GITHUB_SHA."
             echo 'Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.'
           } > "$out/README.md"
           ls stories | sort -V | while IFS= read -r file; do
