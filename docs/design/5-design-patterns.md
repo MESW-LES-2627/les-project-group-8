@@ -531,11 +531,50 @@ the service calls.
 
 **Illustration:**
 
-![Class diagram of Dependency Injection for the pools slice. The client fixture passes fakes and a FakeClock to create_app. create_app calls use_request_transaction once, which returns get_connection, and builds PostgresPoolRepository with it, then PoolService with a repository and the clock, and PickService with its repository, PoolService and the clock. Clock is implemented by system_clock in production and FakeClock in tests.](../diagrams/3/dependency-injection.svg)
+```mermaid
+classDiagram
+    direction LR
+    class create_app {
+        <<Composition Root>>
+        +create_app(user_repo, pool_repo, pick_repo, token_verifier, clock, db_pool) Flask
+    }
+    class client_fixture {
+        <<Test composition>>
+        +client(user_repo, pool_repo, pick_repo, clock)
+    }
+    class PoolService {
+        +PoolService(repository, clock)
+    }
+    class PickService {
+        +PickService(repository, pools, clock)
+    }
+    class PostgresPoolRepository {
+        +PostgresPoolRepository(get_connection)
+    }
+    class FakePoolRepository
+    class Clock {
+        <<type>>
+        +__call__() datetime
+    }
+    class system_clock {
+        <<function>>
+    }
+    class FakeClock {
+        +now: datetime
+    }
+    client_fixture ..> create_app : passes fakes and FakeClock
+    create_app ..> PoolService : builds, injects repository and clock
+    create_app ..> PickService : builds, injects repository, PoolService and clock
+    PickService --> PoolService : pools
+    PoolService --> PostgresPoolRepository : repository, in production
+    PoolService --> FakePoolRepository : repository, in tests
+    PoolService --> Clock : clock
+    Clock <|.. system_clock : in production
+    Clock <|.. FakeClock : in tests
+```
 
 *Dependency Injection for the pools slice. `create_app` chooses each
 implementation, and `PoolService` and `PickService` only use what they receive.*
-[PlantUML source](../diagrams/3/dependency-injection.puml)
 
 ### Consequences and alternatives
 
