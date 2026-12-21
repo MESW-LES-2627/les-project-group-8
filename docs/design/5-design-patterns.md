@@ -262,8 +262,10 @@ depends on whether it has its Resolution.
 | Make or withdraw a Pick, request to join | yes | no | no | no |
 | Move the deadline or the Pick lock | yes | yes | no | no |
 | Close picking now (US45) | yes, and clears a planned lock | yes | no | no |
-| Resolve a Bet | no | no | yes | yes |
-| Bets shown as awaiting a Resolution (US54) | 0 | 0 | counted | counted |
+| Pool permits resolution | no | no | yes | yes¹ |
+| Bets awaiting Resolution (US54) | 0 | 0 | unresolved count | 0 |
+
+¹ Every Bet in a Resolved Pool already has a Resolution, so its own state refuses another.
 
 A Bet adds its own rule. An unresolved Bet takes Picks and its Resolution, and
 a resolved one refuses both and can no longer be deleted. Written as branches on
@@ -336,9 +338,10 @@ Pool and for the Pool list, and the Bet derives its own from its Resolution.*
 
 - *A conditional on the deadline in each action*, the code before this
   pattern. Shortest with two phases, but every new phase edits every action.
-- *A stored state that transitions*, the usual form of the pattern. Nothing
-  happens in the application at the deadline, so a scheduled job would have
-  to move the Pool, and a late job would leave a wrong phase.
+- *A stored state that transitions*, the usual form of the pattern. A stored
+  state would need a scheduled update or a check whenever the Pool is
+  accessed. A late update could leave the stored phase inconsistent with the
+  deadline.
 - *A table of refusals.* Less code for the checks, but `close_picking` and
   the count are behaviour, not entries, and they would go back to branches.
 
