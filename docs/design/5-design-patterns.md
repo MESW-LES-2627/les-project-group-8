@@ -460,7 +460,7 @@ the Bet to reach the same decision.
 
 ## 5.3. Dependency Injection — choosing each service's collaborators in one place
 
-The backend implementation and figure below describe [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/tree/0a00d85b92a940f7a445c2c98d45cdc649957d08) (7 December 2026).
+The code below is [`c0b733f`](https://github.com/MESW-LES-2627/les-project-group-8/tree/c0b733f7f07cbe90d035531cc9bd3b1cded3981b) (`staging`, 21 December 2026).
 
 Sources:
 
@@ -472,175 +472,100 @@ Sources:
 
 ### Problem in context
 
+**History.** `create_app` has received the repositories since 21 October 2026
+([`68c2482`](https://github.com/MESW-LES-2627/les-project-group-8/commit/68c248200d85848417ac09b405432f12531bffed)). The clock joined them on 7 December
+([`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08)), when the Pool
+stopped reading the system time and tests stopped patching modules to move it.
+The move to Postgres ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md),
+[`7d3a4f0`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7d3a4f044c72c964bc65dc27a9ce1d569fb750f6)) changed only what `create_app` builds.
+
 The services need collaborators whose implementation depends on where the code
-runs:
+runs.
 
 | Collaborator | In production | In the tests |
 | --- | --- | --- |
-| Storage of Users, Pools and Picks | Postgres repositories | in-memory fakes |
+| Storage of Users, Pools and Picks | Postgres repositories, one transaction per request | in-memory fakes |
 | Access-token check | Supabase's published keys | one test key |
 | The current time | the system clock | a time the test sets |
 
-The set grows: another storage, another identity provider or another source of
-time adds a row. A class that builds or finds its own collaborators must know
-every option and how to configure it. The clock worked this way before
-`0a00d85`: the Pool read the system time itself
-([`is_past_deadline` at `232377a`, lines 149–150](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L149-L150)),
-so tests replaced it by patching the module
-([`test_us15` at `232377a`, lines 30–35](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us15_reveal_picks.py#L30-L35)).
-
-The problem is choosing each implementation without the code that uses it
-knowing which one it got.
+A class that builds or finds its own collaborators must know every option and
+how to configure it. The problem is choosing each implementation without the
+code that uses it knowing which one it got.
 
 ### The pattern: selection and implementation
 
-**Pattern and rationale.** We applied Dependency Injection. A separate assembler gives each object the implementations it depends on, so the configuration of the services is apart from their use [1]. The assembler is a Composition Root, one place at the application's entry point where the object graph is composed [2], written by hand without a DI container, which Seemann calls Pure DI [3]. Configuring and using happen in different places:
-
-- **Configuration**, once per app, in
-  [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65), the function Gunicorn calls to start
-  the backend. It takes the repositories, verifier and clock it is given, or
-  builds the Postgres ones, the verifier for the published keys and the system
-  clock ([lines 38–45](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L38-L45)). Then it builds the services,
-  guards and blueprints and hands each its collaborators
-  ([lines 47–63](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L63)).
-- **Use**, everywhere else: `PoolService` calls `self._repository` and
-  `self._clock()`, a route calls its service, a guard calls
-  `verifier.user_id(token)`. None of them knows which implementation it holds.
-
-In the running backend, `app.py` is the only module that imports the concrete
-repositories. When the caller supplies no connection pool or verifier,
-`create_app` calls [`create_connection_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/44678a8/backend/shared/db.py#L15-L30)
-and [`TokenVerifier.from_env`](https://github.com/MESW-LES-2627/les-project-group-8/blob/44678a8/backend/shared/auth.py#L46-L51)
-to read `DATABASE_URL` and `JWKS_URL` from the environment.
-The services pass `now=self._clock()` to the Pool
-([`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/models.py#L269-L278)), which holds no clock.
-
-Fowler's assembler injects an implementation of a Java interface [1]. Our
-repositories share an implicit interface. A fake fits where a Postgres
-repository does by providing the methods the service calls.
+**Pattern and rationale.** We use Dependency Injection. A separate assembler
+gives each object the implementations it depends on, so configuring the
+services is apart from using them [1]. The assembler is a Composition Root,
+one place at the entry point where the object graph is composed [2], written
+by hand without a container, which Seemann calls Pure DI [3].
+[`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L31-L71), the function Gunicorn calls, takes the
+parts it is given or builds the production ones
+([lines 44–51](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L44-L51)), then builds the services, guards and
+Blueprints and hands each its collaborators ([lines 53–69](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L53-L69)).
+In the running backend it is the only module that imports a concrete
+repository, and the only caller of the two functions that read the environment. Everywhere else code calls
+`self._repository` or `self._clock()` and does not know what it holds. Fowler
+injects implementations of Java interfaces [1]. In Python the repositories
+share an implicit interface, and a fake fits by having the methods the service
+calls.
 
 **Mapping to the implementation.**
 
 | Role | Concrete implementation | Explanation |
 | --- | --- | --- |
-| Composition Root, the assembler [1], [2] | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65) | Builds the whole graph by hand [3]. The tests build their own app through it, passing other parts ([`client` fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/conftest.py#L32-L42)), which Flask's application factory is meant for [5]. |
-| Constructor Injection [1] | Services: [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/service.py#L12-L13), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/service.py#L13-L15), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L18-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/resolutions/service.py#L11-L14), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/scores/service.py#L16-L19) | Each receives the collaborators it uses: its repository, if it has one, and the services it calls. `PoolService`, `PickService` and `ResolutionService` also receive the clock. |
-| Constructor Injection [1] | Repositories: [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/users/repository.py#L19-L20), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/pools/repository.py#L46-L47), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/picks/repository.py#L18-L19) | Each receives the getter for the request's connection, which [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/shared/db.py#L42) returns for the pool that [`create_connection_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/shared/db.py#L24) builds from `DATABASE_URL` ([`create_app`, lines 44–48](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/app.py#L44-L48)). |
-| Constructor Injection [1] | [`TokenVerifier`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L30-L31) | Receives the function that finds a token's signing key: from the published keys ([`for_jwks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L38-L43)) or one test key ([`for_public_key`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L33-L36)). |
-| Constructor Injection [1], in a factory function | [`create_pools_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/routes.py#L22-L24) and the other `create_*_blueprint`, [`create_login_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L69), [`create_viewer_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L87) | Each receives its collaborators once, from `create_app`, and builds a Blueprint or a guard that keeps them in a closure. Fowler's forms are written for classes; we treat these factories as constructors, since they play that role. |
-| Dependencies with two implementations | [`Clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L6): [`system_clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L9-L10) or [`FakeClock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/fakes.py#L32-L39). Repositories: `Postgres*Repository` or `Fake*Repository` | The code that uses them sees only the calls it makes. |
+| Composition Root [1], [2] | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L31-L71) | Builds the graph by hand [3]. The tests call it with other parts ([`client` fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/conftest.py#L33-L43)), which Flask's application factory is meant for [5]. |
+| Constructor Injection [1] | [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/users/service.py#L14-L15), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/service.py#L25-L27), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L17-L20), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/resolutions/service.py#L12-L15), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/scores/service.py#L16-L20) | Each receives its repository, if it has one, the services it calls and, except `UserService`, the clock. |
+| Constructor Injection [1] | [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/users/repository.py#L21-L22), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/repository.py#L63-L64), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/repository.py#L22-L23) | Each receives `get_connection`, which [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/db.py#L38-L72) returns for the request's transaction. |
+| Constructor Injection [1] | [`TokenVerifier`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/auth.py#L27-L51) | Receives how to find a token's signing key, from the published keys (`for_jwks`) or one test key (`for_public_key`). |
+| Constructor Injection, in a factory function | `create_*_blueprint`, such as [`create_pools_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/routes.py#L22-L24), and [`create_login_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/auth.py#L69) | Receive their collaborators once and keep them in a closure. We treat these factories as constructors because they play that role. |
+| Two implementations of a dependency | [`Clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/clock.py#L6-L10), with `system_clock` or [`FakeClock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/fakes.py#L38-L45), and `Postgres*Repository` or `Fake*Repository` | The code that uses them sees only the calls it makes. |
 
 **Illustration:**
 
-```mermaid
-classDiagram
-    direction LR
-    class create_app {
-        <<Composition Root>>
-        +create_app(user_repo, pool_repo, pick_repo, token_verifier, clock) Flask
-    }
-    class client_fixture {
-        <<Test composition>>
-        +client(user_repo, pool_repo, pick_repo, clock)
-    }
-    class PoolService {
-        +PoolService(repository, clock)
-    }
-    class PickService {
-        +PickService(repository, pools, clock)
-    }
-    class PostgresPoolRepository {
-        +PostgresPoolRepository(get_connection)
-    }
-    class FakePoolRepository
-    class Clock {
-        <<type>>
-        +__call__() datetime
-    }
-    class system_clock {
-        <<function>>
-    }
-    class FakeClock {
-        +now: datetime
-    }
-    client_fixture ..> create_app : passes fakes and FakeClock
-    create_app ..> PoolService : builds, injects repository and clock
-    create_app ..> PickService : builds, injects repository, PoolService and clock
-    PickService --> PoolService : pools
-    PoolService --> PostgresPoolRepository : repository, in production
-    PoolService --> FakePoolRepository : repository, in tests
-    PoolService --> Clock : clock
-    Clock <|.. system_clock : in production
-    Clock <|.. FakeClock : in tests
-```
+![Class diagram of Dependency Injection for the pools slice. The client fixture passes fakes and a FakeClock to create_app. create_app builds PostgresPoolRepository with the getter from use_request_transaction, then PoolService with a repository and the clock, and PickService with its repository, PoolService and the clock. Clock is implemented by system_clock in production and FakeClock in tests.](../diagrams/3/dependency-injection.svg)
 
-*Figure: Dependency Injection for the pools slice. `create_app` chooses each
-implementation; `PoolService` and `PickService` only use what they receive.*
+*Dependency Injection for the pools slice. `create_app` chooses each
+implementation, and `PoolService` and `PickService` only use what they receive.*
 [PlantUML source](../diagrams/3/dependency-injection.puml)
 
 ### Consequences and alternatives
 
 **Advantages.**
 
-- *Configuration in one place.* A replacement repository that supports the
-  same operations can be wired in `create_app` without changing the services
-  or routes [1].
-- *Explicit dependencies.* The constructor tells us that `PickService` needs
-  both a way to store Picks and a way to ask about Pools. We can see why
-  `PoolService` must be built first without tracing a request.
-- *The tests build the same app with other parts.* The [client fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/conftest.py#L32-L42)
-  calls `create_app` with in-memory repositories, a verifier that trusts
-  a test key and a clock the test controls. A request still goes through
-  the production routes, services and domain rules. For example, the
-  [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/acceptance/test_us15_reveal_picks.py#L11-L39)
-  makes the same request just before and exactly at the deadline to check
-  when Ana can see Bruno's Pick, without waiting or patching the Pool.
+- *Configuration in one place.* The three commits that moved the
+  repositories to Psycopg (ADR 0012) changed the repositories, `shared/db.py`
+  and `create_app`. In the services they changed one comment [1].
+- *Explicit dependencies.* `ScoreService(pools, picks, users, clock)` says
+  what scoring needs, and the order in `create_app` shows what must exist first.
+- *The tests run the production code with other parts.* A request goes
+  through the real routes, services and domain rules. The
+  [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/acceptance/test_us15_reveal_picks.py#L13-L40) sets the
+  clock a microsecond before and at the deadline, without waiting or patching.
 - *No container.* The graph is plain Python in one function [3].
 
 **Disadvantages.**
 
-- *A trade-off of using Python's duck typing.* A fake can stand in for a
-  repository without inheriting from a common base class. Since we declare
-  no repository interface, `create_app` can accept a fake that lacks
-  `create_or_replace`. The missing method only surfaces when [the service tries to save a valid Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L96-L109).
-- *The assembly is manual.* When a service gains a collaborator, its call in
-  `create_app` has to change and, if needed, the order of construction:
-  `PickService` needs `PoolService` first
-  ([lines 47–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L53)).
+- *Nothing checks the implicit interface.* `create_app` accepts a fake that
+  lacks `create_or_replace`, and the error only appears when
+  [a Pick is saved](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L124-L136).
+- *The assembly is manual.* A new collaborator changes the constructor call
+  and sometimes the order. `PickService` needs `PoolService` first.
+- *The clock also reaches two Blueprints.* The pools and resolutions routes
+  read it to serialize the status, so it is wired in four services and two
+  route factories.
 
 **Alternatives.**
 
-- *Each class builds its own collaborators.* A service would create its
-  repository from the environment, as the Pool read the system time before
-  `0a00d85`. Shorter, but every class knows the configuration, and tests
-  replace implementations by patching modules.
-- *A Service Locator*, such as services kept in Flask's `current_app.config`
-  and fetched by each class. Fowler finds it roughly equivalent to injection
-  for application classes, with a slight edge, and prefers injection for
-  classes used in several applications [1]. Seemann calls it an anti-pattern,
-  because it hides a class's dependencies until run time [4]. We chose
-  injection so that each class's collaborators show in its signature.
-- *A DI container library.* It builds the graph from registrations. Five
-  services, three repositories, a verifier and a clock fit in one readable
-  function [3].
-
-### Iteration 4 — the clock reaches scoring
-
-US34 added Pool wins to a User's Record. A User can lead a Pool while a
-Bet still awaits its Resolution. To count that lead as a win, the Pool
-must be past its deadline, contain at least one Bet and have a Resolution
-for every Bet ([`Pool.is_resolved`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L168-L173)).
-Scoring now needs the time as well as the results.
-
-At [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L51), `ScoreService` received three services.
-The only change to [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L47-L51) was to pass it the
-same clock as the other three time-dependent services. [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L16-L40)
-reads that clock and passes the instant to [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L125).
-The model can use one instant for every Pool in the Record.
-
-Adding a fourth service that needs the clock required one more constructor
-argument. The caller of `create_app` still supplies a single clock, regardless
-of how many services use it.
+- *Each class builds its own collaborators*, as the Pool read the time before
+  `0a00d85`. Shorter, but every class knows the configuration and tests patch
+  modules.
+- *A Service Locator*, such as services kept in `current_app.config`. Fowler
+  finds it roughly equivalent for application classes [1], and Seemann calls it
+  an anti-pattern because it hides dependencies until run time [4]. We chose
+  injection so each class's collaborators show in its signature.
+- *A DI container library.* Five services, three repositories, a verifier and
+  a clock fit in one readable function [3].
 
 ## 5.4. Layered Architecture — separating business rules from HTTP and storage
 
