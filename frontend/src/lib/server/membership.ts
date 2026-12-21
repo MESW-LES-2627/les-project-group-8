@@ -1,7 +1,5 @@
-import { fail, redirect, type Cookies } from '@sveltejs/kit';
-import { loginPath } from '#lib/redirect.ts';
-import { ApiError } from '#lib/server/api.ts';
-import { endSession } from '#lib/server/session.ts';
+import type { Cookies } from '@sveltejs/kit';
+import { submitFormAction } from './form-action.ts';
 
 export type MembershipAction =
 	| 'join'
@@ -20,26 +18,12 @@ type ActionEvent = { locals: App.Locals; cookies: Cookies; url: URL };
  */
 export async function membershipAction(
 	action: MembershipAction,
-	{ locals, cookies, url }: ActionEvent,
+	event: ActionEvent,
 	returnTo: string,
 	call: (accessToken: string) => Promise<unknown>
 ) {
-	const back = new URL(returnTo, url);
-	if (!locals.session) {
-		redirect(303, loginPath(back));
-	}
-	try {
-		await call(locals.session.access_token);
-	} catch (err) {
-		if (err instanceof ApiError && err.status === 401) {
-			await endSession(locals, cookies);
-			redirect(303, loginPath(back));
-		}
-		if (err instanceof ApiError && err.noUser) {
-			redirect(303, '/no-user');
-		}
-		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
-		return fail(status, { action, error: err instanceof Error ? err.message : 'Something went wrong.' });
-	}
-	return { action, done: true };
+	const failure = await submitFormAction(event, call, { action }, 'Something went wrong.', {
+		returnTo: new URL(returnTo, event.url)
+	});
+	return failure ?? { action, done: true };
 }
