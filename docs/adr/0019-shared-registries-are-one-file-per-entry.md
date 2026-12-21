@@ -9,7 +9,11 @@ requests written in parallel by several agents add files rather than edit the
 same one, and so merge cleanly in any order. Since October,
 `backend/tests/fakes.py`, `frontend/e2e/stories.story.ts` and
 `frontend/e2e/screens.showcase.ts` were among the files changed most often
-(55, 49 and 39 commits). The [AI log](../ai-log.md) already works this way:
+(55, 49 and 39 commits). In the run this was decided for, three ready tickets
+(#297, #298 and #524) each add or change a capture in `screens.showcase.ts`,
+and the backend test tickets would each edit `fakes.py`. No ticket in that run
+touches `stories.story.ts`; it is split for the same reason, but blocks
+nothing. The [AI log](../ai-log.md) already works this way:
 one raw entry file per session.
 
 ## Considered options
@@ -32,6 +36,10 @@ one raw entry file per session.
   not removed by this. A multi-agent run finds them with `git merge-tree`
   on the finished pull requests
   ([grilling record](../assets/iterations/5/grilling-multi-agent-run.md)).
-- The rules that name `stories.story.ts` and `screens.showcase.ts`
-  (`AGENTS.md`, `docs/testing.md`, the pull request template) change when the
-  files are split.
+- Splitting must not change what reviewers see: every snapshot keeps its name,
+  because the screenshot workflow pairs base and pull request images by name.
+  Only captures of the Home list may change, since they now show fewer Pools.
+- The rules that tell authors where to add a capture or recording (`AGENTS.md`,
+  `docs/testing.md`, the pull request template) name the pattern, a
+  `*.showcase.ts` or `*.story.ts` spec, not a file. They hold before and after
+  the split, so no split has to edit them.

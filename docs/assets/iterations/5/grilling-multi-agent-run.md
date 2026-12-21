@@ -1,11 +1,11 @@
 # Grilling: which technical tasks can a multi-agent run do?
 
-- **Date:** 2026-12-20 UTC.
+- **Date:** 2026-12-20 UTC, revised 2026-12-21 after the review of #737 (§6).
 - **Who:** Alef Keuffer, with Claude Code (Claude Opus 5.5) running the
   `grill-with-docs` skill (`grilling` + `domain-modeling`) from Matt Pocock's
   [Skills For Real Engineers](https://github.com/mattpocock/skills).
-- **Result:** a multi-agent run in waves: a prefactor that splits shared
-  registries into one file per entry
+- **Result:** a multi-agent run in waves: shared registries split into one file
+  per entry
   ([ADR 0019](../../../adr/0019-shared-registries-are-one-file-per-entry.md)),
   five ready technical tickets, a triage agent that refines the test and
   coverage tickets into new ones, and a final duplicate-helper sweep. To be
@@ -67,12 +67,12 @@ readiness and conflicts. Facts found:
 
 | # | Question | Answer |
 | :- | :- | :- |
-| Q1 | Which tickets | Only ready technical tickets that need no decision, and none that is part of a user story (no parent story, no `story-task` label). Out: US47, US43/US44, and every `needs-triage` or decision ticket (#93, #126, #133, #137, #299, #393). |
+| Q1 | Which tickets | Only ready technical tickets that need no decision, and none that is part of a user story (no parent story, no `story-task` label). Out: US47, US43/US44, and every `needs-triage` or decision ticket (#93, #126, #133, #137, #299, #393). #548 was triaged to `ready-for-agent` in the revision (R3). |
 | Q2 | Render | #523 (Gunicorn in `render.yaml`) waits until #624, which moves deploys off Render, merges or is dropped. |
 | Q3–Q5 | Code tickets | #297 (mobile header and Leaderboard), #298 (`aria-describedby`), #522 (the `parent()` waterfall), #548 (screenshot CI runs each revision's own specs) and #524 (navigation progress). #298 goes ahead even though it touches the inputs US47 PR #660 changes; that stack rebases over it. |
 | Q6, Q9 | #260, #261 | One new ticket: a triage agent reads the latest Traceability run and rewrites both bodies to list only the US1, US6, US7 and US9 ACs that still have no tagged test, dropping the "map document" part. It changes nothing in the repo. |
 | Q7, Q10 | #185, #186 | The same triage agent splits them into one sub-issue per module with gaps in the latest CI coverage report. The refined tickets join later waves of the same run. |
-| Q8 | Housekeeping | One agent checks and closes #296, #675, #677 and #693. |
+| Q8 | Housekeeping | One agent verifies #296, #675, #677 and #693, and closes each one whose acceptance criteria hold. |
 | Q17 | Ticket defaults | Every ticket triage creates is `ready-for-agent`, has a board Estimate, has no assignee and no parent story, and is size M at most. Coverage tickets are sub-issues of #185 or #186; the rewritten #260 and #261 get sub-issues the same way. |
 
 ### Merging in any order
@@ -80,8 +80,8 @@ readiness and conflicts. Facts found:
 | # | Question | Answer |
 | :- | :- | :- |
 | Q11 | Mechanics | One ticket per agent, each in its own worktree from `staging`, with `scripts/start-issue.sh` and `scripts/finish-issue.sh`. The run ends with pull requests in review; humans merge. Alef added that every pull request should be able to merge in any order. |
-| Q13, Q18, Q21 | Shared registries | Instead of scheduling around shared files, a wave 0 prefactor removes them: one file per entry, found by glob, for showcase captures, story recordings and test fakes ([ADR 0019](../../../adr/0019-shared-registries-are-one-file-per-entry.md)). Playwright already globs `*.showcase.ts` and `*.story.ts`. |
-| Q19 | Speed | Each showcase file seeds its own Users and Pools. `seedUser` and `seedPool` write straight to the database, and CI runs 4 workers where today one serial file runs, so it should be no slower. Not measured. |
+| Q13, Q18, Q21 | Shared registries | Instead of scheduling around shared files, they are removed: one file per entry, found by glob, for showcase captures, story recordings and test fakes ([ADR 0019](../../../adr/0019-shared-registries-are-one-file-per-entry.md)). Playwright already globs `*.showcase.ts` and `*.story.ts`. When each split runs: R2. |
+| Q19 | Speed | Each showcase file seeds its own Users and Pools. `seedUser` and `seedPool` write straight to the database, and CI runs 4 workers where today one serial file runs, so it should be no slower. Not measured; the split's gate measures it (R5). |
 | Q23 | Lists in parallel captures | A showcase file shows only rows it seeded: it narrows the list (its own Pool, a search by its unique name) or masks other rows. |
 | Q15, Q22 | Test files | Each test ticket writes new test files only and edits no shared fixture; a helper it needs stays in its own file. A final agent, after the test pull requests merge, moves duplicated helpers into the per-feature fakes and fixtures. |
 | Q16, Q20, Q24 | Coverage exclusions | Coverage tickets only add tests. A branch that can't be unit-tested stays uncovered, and the pull request says which layer covers it. No pragmas and no generated table. |
@@ -100,37 +100,25 @@ No glossary change: the session named process, not domain terms.
 `/to-tickets` from this record, in a new session, once this record is on
 `staging`. Every ticket follows Q17's defaults.
 
-### Wave 0: one file per entry
+| Step | Tickets |
+| :- | :- |
+| 1. First | **Rule wording** (new, docs only): limit the summary rule in `docs/writing.md` and `AGENTS.md` to the documents the iteration claim links to (R4), and name `*.showcase.ts` and `*.story.ts` specs instead of files wherever a rule or workflow message names one: `AGENTS.md`, `docs/testing.md`, `docs/agents/issue-tracker.md`, the pull request template, `screenshots.yml` and `stories.yml` (R6). |
+| 2. At once after 1 | #548; #522; the **stories split** (new); the **triage ticket** (new); **verify finished iteration 4 tickets** (new, or done in the run without a ticket): #296, #675, #677 and #693 (Q8). |
+| 3. After #548 | The **showcase split** (new). |
+| 4. After the showcase split | #297, #298 and #524. |
+| 5. After triage | The **fakes split** (new), then the test tickets triage creates, then **merge duplicated test helpers** (new, Q22). |
 
-Three tickets, which touch different files and can run together:
+The new tickets:
 
-1. **Showcase captures, one file per screen.** Split
-   `frontend/e2e/screens.showcase.ts` into
-   `frontend/e2e/showcase/<screen>.showcase.ts`, each seeding its own data,
-   with its own snapshot names, showing only its own rows (Q19, Q23). Update
-   the rule in `AGENTS.md`, `docs/testing.md` and the pull request template.
-   #548 lands with or after it, since it changes which specs each revision
-   runs.
-2. **Story recordings, one file per story.** Split
-   `frontend/e2e/stories.story.ts` into `frontend/e2e/stories/<USn>.story.ts`,
-   on the same terms, and update the same rules.
-3. **Test fakes, one module per feature.** Split `backend/tests/fakes.py` by
-   feature.
-
-### Wave 1
-
-- #297, #298, #522, #524 and #548 (after wave 0's showcase ticket).
-- **Triage the test and coverage tickets** (new): rewrite #260 and #261, split
-  #185 and #186 into sub-issues, and create the refined tickets (Q6, Q7, Q9,
-  Q10, Q15, Q24).
-- **Close finished iteration 4 tickets** (new, or done in the run without a
-  ticket): #296, #675, #677 and #693 (Q8).
-
-### Later waves
-
-- The tickets triage creates.
-- **Merge duplicated test helpers** (new), after the test pull requests merge
-  (Q22).
+- **Showcase split.** Split `frontend/e2e/screens.showcase.ts` into
+  `frontend/e2e/showcase/<screen>.showcase.ts`, each seeding its own data and
+  showing only its own rows (Q19, Q23). Its acceptance criteria are R5's gate.
+- **Stories split.** Split `frontend/e2e/stories.story.ts` into
+  `frontend/e2e/stories/<USn>.story.ts`, on the same terms. Blocks nothing.
+- **Fakes split.** Split `backend/tests/fakes.py` into one module per feature.
+- **Triage the test and coverage tickets.** Rewrite #260 and #261, split #185
+  and #186 into sub-issues, and create the refined tickets (Q6, Q7, Q9, Q10,
+  Q15, Q24).
 
 ### Orchestration
 
@@ -142,3 +130,30 @@ dry run with the test suites, before any merge (Q25', Q26).
 US47 and #413 (merge or defer the stack), #678 (fix the `iter-4` Release),
 #523 (after #624), #93, #126, #133, #137, #299, #393, and whether US43 and
 US44 join the iteration 5 board.
+
+## 6. Revision after the review of #737
+
+[Denis's review of #737](https://github.com/MESW-LES-2627/les-project-group-8/pull/737)
+made four points: the pull request would have closed #296 on merge; the three
+splits were not justified as prerequisites of the planned tickets, and Q19 was
+unmeasured; #548 broke Q1's rule, and both frontend splits edited the same
+rules; and the documents had no linked summary. A second `grill-with-docs`
+session settled the answers. Alef's messages:
+
+> Q1 yes. Q2 Why drop stories split? Architecturally, I think the split is
+> sound. Q3 Can we make #548 ready for agent? Q4 that rule should be for
+> READMEs related to the grading, not this
+
+> Q2' sure. Q2b ok, if that's the best we can do. Q3' sure. Q5 sure, if that's
+> the best we can do. Q4' yes
+
+> Q6 yes. Q7 sure. Q8 yes
+
+| # | Question | Answer |
+| :- | :- | :- |
+| R1 | Closing #296 | The pull request body says "verify", so merging it closes nothing. #296 goes back to `To do`. |
+| R2 | Which splits block tickets | Only the showcase split blocks code tickets (#297, #298 and #524 all change captures). The fakes split runs before the test tickets, the only ones that edit `fakes.py`. The stories split stays, because the design is sound, but blocks nothing. |
+| R3 | #548 | Its acceptance criteria leave no open decision, so it is `ready-for-agent`, Estimate 3. It lands **before** the showcase split: today `screenshots.yml` captures the base with the pull request's own specs, so a split would be compared with itself and always pass. |
+| R4 | Summaries | The summary rule is for the graded documents the claim links to, not for ADRs or grilling records. The rule is narrowed in its own pull request; no summary is added here. |
+| R5 | Gate for the showcase split | The set of snapshot names is identical in both viewports. Every image is identical except captures of the Home list, each explained in the pull request. The `Capture` step is no slower, by the median of three runs on each side. If it is slower, the pull request stops for a human decision. One sample before the split: [79 s (base) and 88 s (pull request)](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/50685480156), Supabase startup included. |
+| R6 | Shared rule edits | The rules name the spec pattern, not the file, so neither split edits them. |
