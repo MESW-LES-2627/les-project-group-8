@@ -4,6 +4,7 @@ title: See a pool's status on its page
 epic: E3
 outcome: O3
 status: Done
+route: /pools/{id}
 ---
 
 # US9: See a pool's status on its page

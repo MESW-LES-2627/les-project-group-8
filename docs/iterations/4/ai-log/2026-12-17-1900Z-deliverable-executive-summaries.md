@@ -1,0 +1,9 @@
+# Every deliverable opens with an executive summary
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.5), `tdd` skill, run as a subagent implementing one ticket of spec #636.
+- **Outcome:** [#643](https://github.com/MESW-LES-2627/les-project-group-8/issues/643): the [`## Summary` form](../../../writing.md#deliverables-the-executive-summary), its agent rule and AI-critique disclosure, summaries on the iteration 4 deliverables, and `site/src/lib/summaries.test.ts`.
+- **Delegated:** The AI chose the summary form (first `##` section is `## Summary`), wrote every summary, wrote the failing check first and then the summaries that pass it, and widened the Site CI path filter so Markdown changes under `docs/` run the check.
+- **What we decided ourselves, and why:** That the AI writes summaries at writing time and a human reviews them in the PR, never at build time (decision 15 of the Pages site redesign grilling, ADR 0017). These summaries are AI-written and wait for that review.
+- **How we checked:** `pnpm test`, `pnpm lint` and `pnpm check` in `site/`; `lychee --offline --include-fragments` on the changed docs.
+- **Notes:** After the rebase onto `staging`, the iteration 4 vision (#633) is on the branch: the AI added its summary and the check lists it. The iteration 4 claim and AI critique do not exist on this branch yet. The check lists the living deliverables and adds every Markdown file the claim links once `docs/iterations/4/CLAIM.md` exists. `docs/openapi.yaml` is YAML: its summary is the first paragraph of `info.description`, which the check does not cover.

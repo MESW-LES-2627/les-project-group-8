@@ -4,7 +4,7 @@ PoolWithFriends is a web application where groups of friends compete, without
 money, on who predicts best the events they follow together, such as football
 matches, film awards or reality TV. It replaces the forms, spreadsheets and
 hand-made scores an organiser uses today. The
-[vision](../iterations/3/i03.d001-vision.md) describes the product, and the
+[vision](../vision.md) describes the product, and the
 [MVP](../mvp.md) the scope we deliver.
 
 **Users.** A Pool's **Creator** sets it up, approves who joins and, as its

@@ -1,9 +1,22 @@
 # MVP
 
-A web application where friends create prediction Pools containing related Bets (Questions).Each person has their own Account and chooses one Outcome per Bet before the Pool's shared deadline. Once the events occur, the creator records the winning Outcomes. Participants can compare their predictions and track their wins and losses on a personal scoreboard. The pool creator is able to see all answers and broader statistics.
+## Summary
+
+- [MVP outcomes](#mvp-outcomes-what-the-user-can-do): the six things a user can do, O1–O6.
+- [Core user journey](#core-user-journey-mvp-path): those outcomes walked in order.
+- [Definition of Done](#definition-of-done): when a story counts as delivered.
+- [Vision](vision.md): the broader product beyond the MVP.
+
+## Overview
+
+The MVP is six outcomes a user can do, [O1–O6](#mvp-outcomes-what-the-user-can-do): have an Account, make a Pool, join a Pool, make and change Picks, resolve Bets, and track your score. The [core user journey](#core-user-journey-mvp-path) walks them in order, and the [Definition of Done](#definition-of-done) says when a story counts as delivered.
+
+## The product
+
+A web application where friends create prediction Pools containing related Bets (Questions). Each person has their own Account and chooses one Outcome per Bet before the Pool's shared deadline. Once the events occur, the creator records the winning Outcomes. Participants can compare their predictions and track their wins and losses on a personal scoreboard. The pool creator is able to see all answers and broader statistics.
 
 This is the scope we propose to deliver by the end of the course. The
-[vision](iterations/3/i03.d001-vision.md) describes the broader product, while the
+[vision](vision.md) describes the broader product, while the
 [user stories](iterations/3/i03.d003-user-stories.md) detail the MVP requirements.
 
 ## Who is it for?

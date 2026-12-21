@@ -1,7 +1,16 @@
 openapi: 3.0.3
 info:
   title: Friendly Pool App API
-  description: >
+  description: |
+    - [Glossary](../GLOSSARY.md): what Users, Pools, Bets, Picks and Join requests mean.
+    - [Data model](data-model.md): the tables behind these resources.
+    - [ADR 0011](adr/0011-every-join-needs-the-creators-approval.md): why every join needs the Creator's approval.
+
+    The HTTP API the SvelteKit frontend calls on the Flask backend: Users,
+    Pools, their Bets and Picks, Join requests, Resolutions, the Leaderboard
+    and each User's Record. Requests that need a logged-in User carry the
+    Account's Supabase access token.
+
     API contract. Creating a pool requires a logged-in User, who
     becomes its creator, decider and first Member. A Pool is listed or unlisted
     (unlisted by default): anyone can read a listed Pool, but only Members can

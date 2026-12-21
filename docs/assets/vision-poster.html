@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoolWithFriends Vision Poster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A3 landscape; margin: 0; }
+  :root { --ink:#1d1b4b; --soft:#8a87b0; --paper:#fff8ef; --coral:#ff5a5f; --sun:#ffc145; --mint:#2ec4b6; --sky:#6c8cff; --line:#eadfce; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ddd; }
+  body { font-family: "Bricolage Grotesque", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @media print { html, body { background: none; } }
+  .poster { width: 420mm; height: 297mm; margin: 0 auto; background: var(--paper); padding: 12mm 14mm 8mm;
+            display: grid; grid-template-rows: auto 1fr auto auto; gap: 6mm; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 8mm; }
+  header .logo { width: 26mm; height: 26mm; flex: none; }
+  header .name { font-size: 7mm; font-weight: 800; color: var(--coral); letter-spacing: .3mm; }
+  header h1 { font-size: 15mm; font-weight: 800; line-height: 1; letter-spacing: -.5mm; }
+  header h1 em { font-style: normal; background: linear-gradient(transparent 60%, var(--sun) 60%); }
+
+  .grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 6mm; min-height: 0; }
+  .card { background: #fff; border-radius: 6mm; padding: 6mm; border: .5mm solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .tag { font-size: 5mm; font-weight: 800; letter-spacing: .8mm; text-transform: uppercase; color: var(--c); margin-bottom: 3mm; }
+  .card svg.art { width: 100%; flex: 1; min-height: 0; margin: 4mm 0; }
+  .card { justify-content: space-between; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; text-align: center; font-size: 5mm; font-weight: 600; }
+  .icons.three { grid-template-columns: repeat(3, 1fr); }
+  .icons svg { width: 22mm; height: 22mm; display: block; margin: 0 auto 1.5mm; }
+
+  .strip { display: grid; grid-template-columns: 3fr 1fr; gap: 6mm; }
+  .goals { background: var(--ink); color: #fff; border-radius: 6mm; padding: 5mm 7mm; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6mm; }
+  .goals .tag { --c: var(--sun); margin: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .goals svg { width: 100%; height: 46mm; }
+  .nomoney { background: var(--coral); color: #fff; border-radius: 6mm; display: flex; align-items: center; justify-content: center; gap: 4mm; font-size: 7mm; font-weight: 800; line-height: 1.05; }
+  .nomoney svg { width: 24mm; height: 24mm; }
+  footer { display: flex; justify-content: space-between; font-size: 2.8mm; color: var(--soft); font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<!-- Shared shapes -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="p" viewBox="0 0 20 30"><circle cx="10" cy="7" r="6"/><path d="M0 30v-6a10 10 0 0 1 20 0v6z"/></symbol>
+    <symbol id="trio" viewBox="0 0 40 22"><use href="#p" x="0" y="4" width="12" height="18"/><use href="#p" x="14" y="0" width="12" height="18"/><use href="#p" x="28" y="4" width="12" height="18"/></symbol>
+    <symbol id="lock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#6c8cff"/><rect x="14" y="21" width="20" height="15" rx="3" fill="#fff"/><path d="M18 21v-4a6 6 0 0 1 12 0v4" stroke="#fff" stroke-width="3.5" fill="none"/><circle cx="24" cy="28" r="2.5" fill="#1d1b4b"/></symbol>
+  </defs>
+</svg>
+
+<div class="poster">
+  <header>
+    <svg class="logo" viewBox="0 0 100 100" aria-label="PoolWithFriends logo">
+      <rect width="100" height="100" rx="24" fill="#ff5a5f"/>
+      <rect x="18" y="30" width="64" height="44" rx="6" fill="#fff"/>
+      <path d="M18 36 L50 58 L82 36" fill="none" stroke="#1d1b4b" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="50" cy="60" r="13" fill="#ffc145" stroke="#1d1b4b" stroke-width="3"/>
+      <path d="M50 52 l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#1d1b4b"/>
+      <circle cx="34" cy="20" r="5" fill="#ffc145"/><circle cx="50" cy="17" r="5" fill="#2ec4b6"/><circle cx="66" cy="20" r="5" fill="#fff"/>
+    </svg>
+    <div>
+      <div class="name">POOLWITHFRIENDS</div>
+      <h1>Bring friends closer through <em>playful competition</em> around the events they love.</h1>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- TARGET GROUP -->
+    <section class="card" style="--c:var(--sun)">
+      <div class="tag">Who</div>
+      <svg class="art" viewBox="0 0 400 360">
+        <!-- organiser hub with spokes to friends -->
+        <g stroke="#eadfce" stroke-width="3">
+          <line x1="200" y1="80" x2="80" y2="40"/><line x1="200" y1="80" x2="110" y2="135"/><line x1="200" y1="80" x2="320" y2="40"/>
+          <line x1="200" y1="80" x2="290" y2="135"/><line x1="200" y1="80" x2="50" y2="95"/><line x1="200" y1="80" x2="350" y2="95"/>
+        </g>
+        <circle cx="200" cy="70" r="46" fill="#ffc145"/>
+        <use href="#p" x="178" y="38" width="44" height="66" fill="#1d1b4b"/>
+        <path d="M188 22l6 8 6-12 6 12 6-8-3 14h-18z" fill="#ff5a5f"/>
+        <g fill="#2ec4b6"><use href="#p" x="68" y="22" width="24" height="36"/><use href="#p" x="308" y="22" width="24" height="36"/></g>
+        <g fill="#6c8cff"><use href="#p" x="98" y="117" width="24" height="36"/><use href="#p" x="278" y="117" width="24" height="36"/></g>
+        <g fill="#ff5a5f"><use href="#p" x="38" y="77" width="24" height="36"/><use href="#p" x="338" y="77" width="24" height="36"/></g>
+        <text x="200" y="140" text-anchor="middle" font-size="15" font-weight="800" fill="#1d1b4b">the organiser</text>
+        <text x="200" y="158" text-anchor="middle" font-size="13" font-weight="600" fill="#8a87b0">+ their friends</text>
+
+        <!-- age scale -->
+        <g transform="translate(20,190)">
+          <rect x="0" y="22" width="360" height="12" rx="6" fill="#f1e8db"/>
+          <rect x="81" y="22" width="77" height="12" rx="6" fill="#ff5a5f"/>
+          <g fill="#ff5a5f"><use href="#p" x="88" y="-8" width="16" height="24"/><use href="#p" x="111" y="-8" width="16" height="24"/><use href="#p" x="134" y="-8" width="16" height="24"/></g>
+          <g font-size="12" fill="#8a87b0" text-anchor="middle" font-weight="600">
+            <text x="0" y="52">0</text><text x="90" y="52" fill="#1d1b4b" font-weight="800" font-size="16">18</text>
+            <text x="158" y="52" fill="#1d1b4b" font-weight="800" font-size="16">35</text><text x="270" y="52">60</text><text x="360" y="52">80</text>
+          </g>
+        </g>
+
+        <!-- events they predict -->
+        <g transform="translate(20,262)">
+          <!-- ball -->
+          <circle cx="40" cy="30" r="26" fill="#fff" stroke="#1d1b4b" stroke-width="3"/><path d="M40 20l9 7-3 10h-12l-3-10z" fill="#1d1b4b"/>
+          <!-- controller -->
+          <g transform="translate(100,8)"><rect x="0" y="6" width="64" height="34" rx="17" fill="#6c8cff"/><path d="M14 23h12M20 17v12" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="19" r="3.5" fill="#fff"/><circle cx="52" cy="27" r="3.5" fill="#fff"/></g>
+          <!-- award statuette -->
+          <g transform="translate(214,0)"><circle cx="18" cy="10" r="7" fill="#ffc145"/><path d="M11 18h14l-3 24h-8z" fill="#ffc145"/><rect x="5" y="42" width="26" height="10" rx="2" fill="#1d1b4b"/></g>
+          <!-- tv -->
+          <g transform="translate(298,4)"><rect x="0" y="8" width="62" height="40" rx="6" fill="#2ec4b6"/><rect x="7" y="14" width="48" height="28" rx="3" fill="#fff"/><path d="M20 0l11 8 11-8" stroke="#1d1b4b" stroke-width="3" fill="none"/></g>
+          <g font-size="15" font-weight="700" fill="#1d1b4b" text-anchor="middle">
+            <text x="40" y="82">sports</text><text x="132" y="82">gaming</text><text x="232" y="82">film awards</text><text x="329" y="82">reality TV</text>
+          </g>
+        </g>
+      </svg>
+    </section>
+
+    <!-- NEEDS -->
+    <section class="card" style="--c:var(--coral)">
+      <div class="tag">Why</div>
+      <svg class="art" viewBox="0 0 360 230">
+        <!-- 5 scattered tools collapse into 1 -->
+        <g font-size="15" font-weight="800" text-anchor="middle" fill="#fff">
+          <g transform="rotate(-8 40 30)"><rect x="12" y="8" width="56" height="44" rx="8" fill="#7e57c2"/><text x="40" y="36">Form</text></g>
+          <g transform="rotate(6 40 110)"><rect x="12" y="88" width="56" height="44" rx="8" fill="#1e8e3e"/><text x="40" y="116">XLS</text></g>
+          <g transform="rotate(-4 40 190)"><rect x="12" y="168" width="56" height="44" rx="8" fill="#9e9e9e"/><text x="40" y="196">Notes</text></g>
+          <g transform="rotate(9 110 65)"><rect x="82" y="43" width="56" height="44" rx="8" fill="#d35230"/><text x="110" y="71">PPT</text></g>
+          <g transform="rotate(-7 110 155)"><rect x="82" y="133" width="56" height="44" rx="8" fill="#4285f4"/><text x="110" y="161">Drive</text></g>
+        </g>
+        <path d="M160 110h55M200 92l20 18-20 18" stroke="#1d1b4b" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(240,50)">
+          <rect width="110" height="110" rx="26" fill="#ff5a5f"/>
+          <rect x="20" y="33" width="70" height="48" rx="6" fill="#fff"/>
+          <path d="M20 40 L55 64 L90 40" fill="none" stroke="#1d1b4b" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="55" cy="66" r="14" fill="#ffc145" stroke="#1d1b4b" stroke-width="3"/>
+        </g>
+        <text x="75" y="228" text-anchor="middle" font-size="20" font-weight="800" fill="#8a87b0">5 tools</text>
+        <text x="295" y="190" text-anchor="middle" font-size="20" font-weight="800" fill="#1d1b4b">1 place</text>
+      </svg>
+      <div class="icons">
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ffc145"/><circle cx="24" cy="25" r="13" fill="#fff" stroke="#1d1b4b" stroke-width="3"/><path d="M24 17v8l5 4" stroke="#1d1b4b" stroke-width="3" fill="none" stroke-linecap="round"/></svg>less admin</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#2ec4b6"/><path d="M13 32l6-8 6 5 9-13" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>my scores</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ff5a5f"/><path d="M14 34l6-18 12 12z" fill="#ffc145" stroke="#1d1b4b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="14" r="2.5" fill="#fff"/><circle cx="37" cy="22" r="2" fill="#fff"/><circle cx="27" cy="10" r="2" fill="#fff"/></svg>more fun</div>
+        <div><svg><use href="#lock"/></svg>fair play</div>
+      </div>
+    </section>
+
+    <!-- WHAT: the vision, out of reach: friend circles in cities around the world, one shared trophy -->
+    <section class="card" style="--c:var(--sky)">
+      <div class="tag">What</div>
+      <svg class="art" viewBox="0 0 360 300">
+        <defs><clipPath id="globe"><circle cx="180" cy="148" r="76"/></clipPath></defs>
+        <!-- globe -->
+        <g transform="translate(180 204) scale(1.2) translate(-180 -148)">
+          <circle cx="180" cy="148" r="76" fill="#dff4f1"/>
+          <g clip-path="url(#globe)">
+            <g fill="#2ec4b6" opacity=".6">
+              <path d="M118 96q22-14 42-4t14 26q-10 16-30 12t-30-14q-6-12 4-20z"/>
+              <path d="M196 84q26-6 40 10t6 28q-16 6-30-4t-16-34z"/>
+              <path d="M150 156q20-6 30 10t-4 38q-14 10-24-6t-2-42z"/>
+              <path d="M214 150q24-4 34 14t-8 30q-18 4-26-14t0-30z"/>
+            </g>
+            <g fill="none" stroke="#2ec4b6" stroke-width="2"><ellipse cx="180" cy="148" rx="34" ry="76"/><path d="M104 148h152M112 112h136M112 184h136"/></g>
+          </g>
+          <circle cx="180" cy="148" r="76" fill="none" stroke="#1d1b4b" stroke-width="3"/>
+        </g>
+        <!-- arcs from every city to the one trophy -->
+        <g fill="none" stroke="#ff5a5f" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round">
+          <path d="M40 128Q50 72 162 72"/><path d="M320 128Q310 72 198 72"/>
+          <path d="M42 238Q-6 120 168 76"/><path d="M318 238Q366 120 192 76"/>
+          <path d="M180 180V80"/>
+        </g>
+        <!-- the shared trophy -->
+        <g stroke="#ffc145" stroke-width="4" stroke-linecap="round"><path d="M130 14l-12-7M230 14l12-7M126 36h-14M234 36h14"/></g>
+        <g transform="translate(145 2) scale(1.6)">
+          <path d="M8 2h28v14a14 14 0 0 1-28 0z" fill="#ffc145" stroke="#1d1b4b" stroke-width="2.5"/>
+          <path d="M8 6H2a7 7 0 0 0 7 9M36 6h6a7 7 0 0 1-7 9" fill="none" stroke="#1d1b4b" stroke-width="2.5"/>
+          <path d="M22 30v8M14 42h16" stroke="#1d1b4b" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+        <!-- friend circles, each in its own city -->
+        <g stroke-width="3">
+          <circle cx="40" cy="154" r="28" fill="#fff" stroke="#ffc145"/>
+          <circle cx="320" cy="154" r="28" fill="#fff" stroke="#6c8cff"/>
+          <circle cx="58" cy="264" r="28" fill="#fff" stroke="#ff5a5f"/>
+          <circle cx="302" cy="264" r="28" fill="#fff" stroke="#1d1b4b"/>
+          <circle cx="180" cy="206" r="28" fill="#fff" stroke="#2ec4b6"/>
+        </g>
+        <use href="#trio" x="20" y="143" width="40" height="22" fill="#ffc145"/>
+        <use href="#trio" x="300" y="143" width="40" height="22" fill="#6c8cff"/>
+        <use href="#trio" x="38" y="253" width="40" height="22" fill="#ff5a5f"/>
+        <use href="#trio" x="282" y="253" width="40" height="22" fill="#1d1b4b"/>
+        <use href="#trio" x="160" y="195" width="40" height="22" fill="#2ec4b6"/>
+      </svg>
+      <div class="icons three">
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ffc145"/><path d="M24 11l3.8 7.8 8.6 1.2-6.2 6 1.5 8.5-7.7-4-7.7 4 1.5-8.5-6.2-6 8.6-1.2z" fill="#1d1b4b"/></svg>every event</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#2ec4b6"/><path d="M24 11a9 9 0 0 1 9 9c0 7-9 17-9 17s-9-10-9-17a9 9 0 0 1 9-9z" fill="#fff"/><circle cx="24" cy="20" r="3.5" fill="#1d1b4b"/></svg>any distance</div>
+        <div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ff5a5f"/><path d="M24 24c-3-4-6-6-9-6a6 6 0 0 0 0 12c3 0 6-2 9-6s6-6 9-6a6 6 0 0 1 0 12c-3 0-6-2-9-6z" fill="none" stroke="#fff" stroke-width="3.5"/></svg>for life</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="strip">
+    <section class="goals">
+      <div class="tag">Goals</div>
+      <svg viewBox="0 0 960 130">
+        <!-- 1: three groups come back -->
+        <g font-weight="800">
+          <g transform="translate(0,10)">
+            <g fill="#2ec4b6">
+              <use href="#p" x="0" y="20" width="22" height="33"/><use href="#p" x="24" y="20" width="22" height="33"/><use href="#p" x="12" y="55" width="22" height="33"/>
+              <use href="#p" x="80" y="20" width="22" height="33"/><use href="#p" x="104" y="20" width="22" height="33"/><use href="#p" x="92" y="55" width="22" height="33"/>
+              <use href="#p" x="160" y="20" width="22" height="33"/><use href="#p" x="184" y="20" width="22" height="33"/><use href="#p" x="172" y="55" width="22" height="33"/>
+            </g>
+            <g transform="translate(222,20)"><path d="M48 18a24 24 0 1 0 4 20" stroke="#ffc145" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M40 14l12 3-2-12" stroke="#ffc145" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="28" y="40" font-size="20" fill="#fff" text-anchor="middle">2×</text></g>
+            <text x="150" y="112" text-anchor="middle" font-size="18" fill="#ffc145">3 groups play again</text>
+          </g>
+          <path d="M325 60h50M362 48l14 12-14 12" stroke="#8a87b0" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- 2: learn from data -->
+          <g transform="translate(410,15)">
+            <rect x="0" y="50" width="26" height="40" rx="3" fill="#6c8cff"/><rect x="34" y="25" width="26" height="65" rx="3" fill="#6c8cff"/><rect x="68" y="0" width="26" height="90" rx="3" fill="#ffc145"/><rect x="102" y="35" width="26" height="55" rx="3" fill="#6c8cff"/>
+            <text x="64" y="117" text-anchor="middle" font-size="18" fill="#fff">learn from usage</text>
+          </g>
+          <path d="M575 60h50M612 48l14 12-14 12" stroke="#8a87b0" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- 3: test revenue -->
+          <g transform="translate(660,10)">
+            <circle cx="50" cy="45" r="42" fill="none" stroke="#ffc145" stroke-width="6" stroke-dasharray="12 8"/>
+            <text x="50" y="62" text-anchor="middle" font-size="48" fill="#ffc145">€?</text>
+            <text x="150" y="40" font-size="18" fill="#fff">organiser extras</text>
+            <text x="150" y="68" font-size="18" fill="#fff">sponsored pools</text>
+            <text x="50" y="117" text-anchor="middle" font-size="18" fill="#ffc145">then test revenue</text>
+          </g>
+        </g>
+      </svg>
+    </section>
+    <div class="nomoney">
+      <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#fff"/><text x="30" y="42" text-anchor="middle" font-size="34" font-weight="800" fill="#1d1b4b" font-family="Bricolage Grotesque, sans-serif">€</text><path d="M10 50L50 10" stroke="#ff5a5f" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="30" r="26" fill="none" stroke="#1d1b4b" stroke-width="4"/></svg>
+      <div>no real<br>money. ever.</div>
+    </div>
+  </div>
+
+  <footer>
+    <span>LES 2026/27 · Group 8 · Full board: docs/vision.md</span>
+    <span>After Roman Pichler’s Product Vision Board, CC BY-SA 4.0</span>
+  </footer>
+</div>
+</body>
+</html>

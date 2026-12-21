@@ -102,7 +102,8 @@ def increment(report, board, gallery, ref, repo):
         for story in report["stories"]:
             fields = story["frontmatter"]
             issue = str(fields.get("issue", ""))
-            if issue not in board["issues"]:
+            # An Obsolete story was dropped, though its issue may still be on the board.
+            if issue not in board["issues"] or story["status"] == "Obsolete":
                 continue
             has_gif = gallery is not None and story["id"] in gallery["ids"]
             delivered.append({
@@ -114,7 +115,6 @@ def increment(report, board, gallery, ref, repo):
     return {"ref": ref, "repo": repo, "progress": report["progress"],
             "board": board and {"title": board["board"], "url": board["url"]},
             "gallery": gallery and f"https://github.com/{repo}/blob/{gallery['sha']}/stories/README.md",
-            "gifs": gallery,  # the site's story gallery reads this instead of GitHub
             "delivered": delivered}
 
 

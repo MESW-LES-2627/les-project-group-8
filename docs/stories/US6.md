@@ -4,6 +4,7 @@ title: Set a deadline in my local time
 epic: E2
 outcome: O2
 status: Done
+route: /pools/new
 ---
 
 # US6: Set a deadline in my local time

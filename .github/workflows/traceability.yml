@@ -5,6 +5,8 @@ name: Traceability
 # derived status and the MVP progress (Q2, Q25, Q26). It fails on a
 # test naming an unknown or superseded AC, or a story file missing a required field. It never waits on the test
 # workflows: a suite whose results are not uploaded yet shows "no result yet".
+# scripts/summaries.py fails on a current-iteration document without `## Summary`,
+# or whose summary breaks the bullet form (docs/writing.md).
 on:
   pull_request:
   push:
@@ -42,8 +44,10 @@ jobs:
               - "scripts/*traceability.py"
               - "scripts/junit-artifacts*.sh"
               - "scripts/*publish_views.py"
-              - "scripts/*iteration_panel.py"
               - "scripts/*board.py"
+              - "scripts/*summaries.py"
+              # summaries.py checks that each deliverable opens with a `## Summary` in the bullet form (docs/writing.md).
+              - "docs/**/*.md"
               - ".github/workflows/backend-ci.yml"
               - ".github/workflows/e2e.yml"
               - ".github/workflows/traceability.yml"
@@ -63,9 +67,13 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p 'test_traceability.py'
           python3 -m unittest discover -s scripts -p 'test_publish_views.py'
-          python3 -m unittest discover -s scripts -p 'test_iteration_panel.py'
           python3 -m unittest discover -s scripts -p 'test_board.py'
+          python3 -m unittest discover -s scripts -p 'test_summaries.py'
           scripts/junit-artifacts.test.sh
+
+      # Every document of the current iteration opens with `## Summary` (docs/writing.md).
+      - name: Check the summaries
+        run: python3 scripts/summaries.py
 
       # Backend CI and E2E upload `junit-<key>-<suite>` for this same tree (grilling Q21); the newest unexpired one wins.
       - name: Download this key's JUnit results

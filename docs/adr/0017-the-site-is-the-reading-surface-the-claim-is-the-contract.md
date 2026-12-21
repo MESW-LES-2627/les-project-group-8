@@ -1,3 +1,10 @@
+---
+status: superseded by ADR 0018
+---
+
+> Superseded by [ADR 0018](0018-the-claim-is-the-reading-surface-there-is-no-site.md):
+> there is no site; the claim on the tag is the reading surface.
+
 # The site is the reading surface, the claim is the contract
 
 The GitHub Pages site built from each tag is where a grader reads our work.
