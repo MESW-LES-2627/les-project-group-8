@@ -605,10 +605,6 @@ implementation, and `PoolService` and `PickService` only use what they receive.*
   maintaining each interface.
 - *The assembly is manual.* A new collaborator changes the constructor call
   and sometimes the order. `PickService` needs `PoolService` first.
-- *The clock also reaches the HTTP layer.* The pools routes read it to show a
-  Pool's status and which Bets are revealed, and the resolutions route to decide
-  whether a resolved Bet's Picks and Resolution show to the viewer. Behaviour
-  that depends on time is wired through four services and two route factories.
 
 **Alternatives.**
 
