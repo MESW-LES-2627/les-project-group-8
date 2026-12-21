@@ -1,11 +1,12 @@
 @startuml
+!pragma layout smetana
 skinparam shadowing false
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName "Segoe UI"
 skinparam classAttributeIconSize 0
 hide empty members
 
-title Strategy pattern — the rules of each answer type
+title Strategy pattern for the rules of each answer type
 
 package "pools" {
   class PostgresPoolRepository <<Client>> {

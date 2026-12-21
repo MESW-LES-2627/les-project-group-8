@@ -73,46 +73,7 @@ strategy calls, after the fields are valid
 
 **Illustration:**
 
-```mermaid
-classDiagram
-    direction LR
-    class PostgresPoolRepository {
-        <<Client>>
-        +get_pool(pool_id) Pool
-    }
-    class Pool {
-        +add_bet(fields, by, now) NewBet
-        +bet_changes_from(bet_id, fields, by, now, has_picks) BetChanges
-        +answer(bet_id, fields, by, now) Answer
-        +resolve(bet_id, fields, by, pick_ids, now) Bet
-    }
-    class Bet {
-        <<Context>>
-        +answer_strategy: AnswerStrategy
-        +/answer_type: AnswerType
-        +parse_answer(fields) Answer
-        +resolve(fields, pick_ids) Bet
-    }
-    class AnswerStrategy {
-        <<Strategy>>
-        +parse_shape(options, presentation)
-        +parse_shape_changes(options, presentation)
-        +parse_answer(fields, bet) Answer
-        +parse_resolution(fields, bet, pick_ids) Resolution
-    }
-    class ChoiceAnswerStrategy {
-        <<ConcreteStrategy>>
-    }
-    class TextAnswerStrategy {
-        <<ConcreteStrategy>>
-    }
-    PostgresPoolRepository ..> Bet : chooses, with answer_strategy_for
-    Pool ..> AnswerStrategy : chooses for a new type, with answer_strategy_for
-    Pool ..> Bet : parse_answer, resolve
-    Bet o--> "1" AnswerStrategy : answer_strategy
-    AnswerStrategy <|-- ChoiceAnswerStrategy
-    AnswerStrategy <|-- TextAnswerStrategy
-```
+![Class diagram of the Strategy in the pools module. The repository chooses the strategy of a stored Bet and the Pool the strategy of a new answer type, both through answer_strategy_for. The Pool asks the Bet, and the Bet delegates to its AnswerStrategy, which ChoiceAnswerStrategy and TextAnswerStrategy extend.](../diagrams/3/answer-strategy.svg)
 
 *Strategy in the `pools` module. The repository chooses the strategy
 of a stored Bet and the Pool the strategy of a new type. The Pool's checks only
