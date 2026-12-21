@@ -1,6 +1,8 @@
 """Behavior that depends on a Pool's deadline or a Bet's Resolution."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
+from datetime import datetime
 from enum import Enum
 
 from shared.errors import ConflictError, ValidationError
@@ -215,3 +217,14 @@ CLOSED_POOL = ClosedPoolState()
 RESOLVED_POOL = ResolvedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()
+
+
+def pool_state_at(
+    now: datetime, deadline: datetime, lock_at: datetime | None, all_bets_resolved: Callable[[], bool]
+) -> PoolState:
+    """The one rule for a Pool's phase. `all_bets_resolved` is called only after the deadline."""
+    if now >= deadline:
+        return RESOLVED_POOL if all_bets_resolved() else CLOSED_POOL
+    if lock_at is not None and now >= lock_at:
+        return LOCKED_POOL
+    return OPEN_POOL

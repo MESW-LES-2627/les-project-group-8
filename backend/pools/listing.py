@@ -9,7 +9,7 @@ from shared.errors import ValidationError
 from shared.validation import normalize_uuid
 
 from .models import Pool
-from .states import PoolStatus
+from .states import PoolState, PoolStatus, pool_state_at
 
 MAX_POOL_NAME_SEARCH = 100
 
@@ -39,12 +39,17 @@ class PoolListItem:
     bet_count: int
     unresolved_bet_count: int = 0
 
+    def state(self, now: datetime) -> PoolState:
+        """The Pool's phase, from the counts instead of the Bets the list leaves out."""
+        return pool_state_at(
+            now,
+            self.pool.deadline,
+            self.pool.lock_at,
+            lambda: self.bet_count > 0 and self.unresolved_bet_count == 0,
+        )
+
     def status(self, now: datetime) -> PoolStatus:
-        if not self.pool.is_past_deadline(now):
-            return self.pool.status(now)
-        if self.bet_count > 0 and self.unresolved_bet_count == 0:
-            return PoolStatus.RESOLVED
-        return PoolStatus.CLOSED
+        return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
         """How many Bets are closed and unresolved (US54); 0 while open."""

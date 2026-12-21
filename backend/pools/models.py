@@ -25,15 +25,12 @@ from .answers import (
     TextResolution,
 )
 from .states import (
-    CLOSED_POOL,
-    LOCKED_POOL,
-    OPEN_POOL,
     RESOLVED_BET,
-    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
     PoolStatus,
+    pool_state_at,
 )
 
 MAX_NAME_LENGTH = 120
@@ -307,7 +304,7 @@ class Pool:
 
     def is_resolved(self, now: datetime) -> bool:
         """Closed, with at least one Bet, and every Bet with a Resolution (US54)."""
-        return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+        return self.status(now) is PoolStatus.RESOLVED
 
     def all_bets_revealed(self, now: datetime) -> bool:
         return bool(self.bets) and all(self.bet_revealed(bet, now) for bet in self.bets)
@@ -317,11 +314,10 @@ class Pool:
         return self.is_resolved(now) and self.all_bets_revealed(now)
 
     def state(self, now: datetime) -> PoolState:
-        if self.is_past_deadline(now):
-            return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
-        if self.lock_at is not None and now >= self.lock_at:
-            return LOCKED_POOL
-        return OPEN_POOL
+        return pool_state_at(now, self.deadline, self.lock_at, self._all_bets_resolved)
+
+    def _all_bets_resolved(self) -> bool:
+        return bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
