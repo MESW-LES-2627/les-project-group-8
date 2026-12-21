@@ -21,7 +21,7 @@ package "pools" {
 
   class Bet <<Context>> {
     + answer_strategy : AnswerStrategy
-    + answer_type() : AnswerType
+    + /answer_type : AnswerType
     + parse_answer(fields) : Answer
     + resolve(fields, pick_ids) : Bet
   }

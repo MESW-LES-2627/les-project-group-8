@@ -33,14 +33,18 @@ Around these sit the rules every Bet shares, about who may act and in which phas
 Written as branches on the type, the six type rules would sit inside the
 Pool's methods, mixed with the shared ones, in a class that is already large
 ([§6.7](6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)).
+Adding another answer type would then require changing the same methods that
+enforce the shared rules.
 
 ### The pattern: selection and implementation
 
 **Pattern and rationale.** We use [Strategy](https://refactoring.guru/design-patterns/strategy).
 Each answer type is one interchangeable family of rules behind the same
 interface. The Pool runs the shared rules and then asks the Bet, which
-delegates to its strategy. No caller names a concrete strategy or tests the
-type. `AnswerStrategy` is an abstract base class, Python's way to state the
+delegates to its strategy. Neither
+[`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L566-L568)
+nor [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L591-L606)
+needs to know which answer type the Bet has. `AnswerStrategy` is an abstract base class, Python's way to state the
 contract.
 
 The strategy is chosen in two places. A Bet read from the database gets it
@@ -85,7 +89,7 @@ classDiagram
     class Bet {
         <<Context>>
         +answer_strategy: AnswerStrategy
-        +answer_type() AnswerType
+        +/answer_type: AnswerType
         +parse_answer(fields) Answer
         +resolve(fields, pick_ids) Bet
     }
@@ -122,6 +126,11 @@ use the Bet.*
 - *Every domain rule of a type is in one class*, for its Outcomes, its answers
   and its Resolutions. A new type adds an `AnswerType` value and one subclass,
   and the Pool's methods do not change.
+- *Shared rules change independently.* When US45 introduced early closing
+  ([`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0),
+  [`Pool.close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L432-L442)),
+  the Pool changed when it accepted Picks. Neither answer strategy changed,
+  since closing early did not affect what made an answer valid.
 - *The rules always match the Bet.* A stored Bet gets its strategy from the
   repository, and `Bet` has no default strategy to fall back on.
 
