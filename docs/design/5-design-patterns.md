@@ -472,16 +472,24 @@ Sources:
 
 ### Problem in context
 
-**History.** `create_app` has received the repositories since 21 October 2026
-([`68c2482`](https://github.com/MESW-LES-2627/les-project-group-8/commit/68c248200d85848417ac09b405432f12531bffed)). The clock joined them on 7 December
-([`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08)). Before it,
-[`Pool.is_past_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L149-L150) read the system time
-itself, so the [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us15_reveal_picks.py#L30-L35)
-replaced `pools.models.datetime` to check Pick visibility a microsecond before
-and exactly at the deadline, an instant no real request can be timed to hit.
-The move to Postgres ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md))
-replaced the repositories and their wiring in `create_app` without changing the
-services' behaviour.
+**History.** The pattern came with
+[`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (#11, 21 October 2026).
+The clock joined in [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08)
+(7 December), and the move to Postgres
+([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)) replaced the
+repositories and their wiring in `create_app` without changing the services'
+behaviour.
+
+Before `b704aaf`, each endpoint chose its own storage
+([`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6208c93a0ba26a3653ac81ee282666d9c58055c/backend/app.py#L162-L176), [`create_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6208c93a0ba26a3653ac81ee282666d9c58055c/backend/app.py#L186-L220)). It used a
+store the tests had set on the app, else Supabase when its variables were set,
+else a module-level [in-memory store](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6208c93a0ba26a3653ac81ee282666d9c58055c/backend/app.py#L151). A deployment that missed a
+variable kept running and lost every Pool on restart, each new endpoint would
+repeat the three branches, and the test double lived in production code. The
+Pool later had the same flaw with time.
+[`Pool.is_past_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L149-L150) read the system clock,
+so the [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us15_reveal_picks.py#L30-L35)
+patched `pools.models.datetime` to check Pick visibility exactly at the deadline.
 
 The services need collaborators whose implementation depends on where the code
 runs.
@@ -492,9 +500,9 @@ runs.
 | Access-token check | Supabase's published keys | one test key |
 | The current time | the system clock | a time the test sets |
 
-A class that builds or finds its own collaborators must know every option and
-how to configure it. The problem is choosing each implementation without the
-code that uses it knowing which one it got.
+The problem is to choose each implementation once, where the app is
+assembled, so that a missing configuration fails at start-up and the code that
+uses a collaborator never knows which one it got.
 
 ### The pattern: selection and implementation
 
