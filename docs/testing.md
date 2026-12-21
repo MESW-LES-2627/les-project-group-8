@@ -128,9 +128,9 @@ Behaviour of a library we configure, such as PyJWT's key refetch and cooldown, i
 
 ## Fake repositories
 
-`create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from `tests/fakes.py`, with Pool/Bet creation and reads, and `create_or_replace`/`list_user_picks` for Picks. The fake user repository also has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them; the app itself never creates Users.
+`create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from `tests/fakes/`, one module per feature (`users.py`, `pools.py`, `picks.py`), with Pool/Bet creation and reads, and `create_or_replace`/`list_user_picks` for Picks. The fake user repository also has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them; the app itself never creates Users.
 
-`create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module.
+`create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` (`tests/fakes/clock.py`) that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module.
 
 As a result, everything above the database is real in every test: routes, services, validation, and JSON. The only thing replaced is the storage. Tests are fast, independent, and don't touch the shared Supabase database. The fakes live only in `tests/` and are never used by the running app.
 

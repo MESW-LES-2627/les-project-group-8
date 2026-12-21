@@ -1,4 +1,4 @@
-"""In-memory test doubles for the repositories. Used only by tests, never by the app.
+"""In-memory test double for the pool repository. Used only by tests, never by the app.
 
 Pools and Bets can be changed in place, so the pool repository never hands out the
 objects it stores: like the real one, which builds new objects from the rows, it
@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from picks.models import Pick
-from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer, answer_strategy_for
+from pools.answers import answer_strategy_for
 from pools.listing import PoolListItem, PoolSearch
 from pools.models import (
     UNSET,
@@ -31,54 +31,7 @@ from pools.models import (
     UserSummary,
     oldest_first,
 )
-from shared.clock import Clock
-from users.models import User
-
-
-class FakeClock:
-    """The app's clock in tests: the real time until a test sets `now`."""
-
-    def __init__(self):
-        self.now: datetime | None = None
-
-    def __call__(self) -> datetime:
-        return self.now if self.now is not None else datetime.now(timezone.utc)
-
-
-class FakeUserRepository:
-    def __init__(self):
-        self.users: dict[str, User] = {}
-
-    def add(self, user: User) -> None:
-        """Seeds a User, standing in for the sign-up trigger (the real repository has no `add`)."""
-        self.users[user.id] = user
-
-    def get(self, user_id: str) -> User | None:
-        return self.users.get(user_id)
-
-    def update(
-        self,
-        user_id: str,
-        *,
-        name: str | None = None,
-        confirm_before_resolution: bool | None = None,
-    ) -> User | None:
-        user = self.users.get(user_id)
-        if user is None:
-            return None
-        changes: dict[str, object] = {}
-        if name is not None:
-            changes["name"] = name
-        if confirm_before_resolution is not None:
-            changes["confirm_before_resolution"] = confirm_before_resolution
-        updated = replace(user, **changes)
-        self.users[user_id] = updated
-        return updated
-
-    def search_by_name(self, text: str, limit: int = 10) -> list[User]:
-        matches = [user for user in self.users.values() if text.lower() in user.name.lower()]
-        matches.sort(key=lambda user: (user.name.lower(), user.name, user.id))
-        return matches[:limit]
+from tests.fakes.users import FakeUserRepository
 
 
 def _name_matcher(search: PoolSearch | None):
@@ -360,99 +313,3 @@ class FakePoolRepository:
                 bet.resolution = resolution
                 return copy(bet)
         return None
-
-
-class FakePickRepository:
-    def __init__(self, users: FakeUserRepository, pools: FakePoolRepository):
-        self._users = users
-        self._pools = pools
-        self.picks = pools.picks
-
-    def pool_ids_with_picks(self, user_id: str) -> set[str]:
-        """Like the real read, which joins each Pick to its Bet for the Pool id."""
-        pool_of_bet = {bet.id: pool.id for pool in self._pools.pools for bet in pool.bets}
-        return {pool_of_bet[pick.bet_id] for pick in self.picks.values() if pick.user_id == user_id}
-
-    def get(
-        self,
-        bet_id: str,
-        user_id: str,
-    ) -> Pick | None:
-        return self.picks.get((bet_id, user_id))
-
-    def list_user_picks(
-        self,
-        bet_ids: tuple[str, ...],
-        user_id: str,
-    ) -> list[Pick]:
-        return [pick for pick in self.list_all_picks(bet_ids) if pick.user_id == user_id]
-
-    def list_all_picks(
-        self,
-        bet_ids: tuple[str, ...],
-    ) -> list[Pick]:
-        return [
-            replace(pick, user=self._users.get(pick.user_id))
-            for pick in self.picks.values()
-            if pick.bet_id in bet_ids
-        ]
-
-    def delete_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> int:
-        doomed = [key for key, pick in self.picks.items() if pick.bet_id in bet_ids and pick.user_id == user_id]
-        for key in doomed:
-            del self.picks[key]
-        return len(doomed)
-
-    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
-        picks = self.list_all_picks((bet_id,))
-        return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)
-
-    def withdraw_pick(self, pool_id: str, bet_id: str, user_id: str, clock: Clock) -> bool | None:
-        pool = next((pool for pool in self._pools.pools if pool.id == pool_id), None)
-        if pool is None or clock() >= (pool.lock_at or pool.deadline):
-            return None
-        bet = pool.find_bet(bet_id)
-        if bet is None or bet.resolution is not None or pool.membership_of(user_id) != MembershipStatus.MEMBER:
-            return None
-        return bool(self.delete_user_picks((bet_id,), user_id))
-
-    def create_or_replace(
-        self,
-        bet_id: str,
-        user_id: str,
-        answer: Answer,
-        now: datetime,
-    ) -> Pick | None:
-        for pool in self._pools.pools:
-            bet = pool.find_bet(bet_id)
-            if bet is not None:
-                break
-        else:
-            return None
-        if now >= (pool.lock_at or pool.deadline) or bet.resolution is not None or not _fits(bet, answer):
-            return None
-        key = (bet_id, user_id)
-        existing = self.picks.get(key)
-        pick = (
-            replace(existing, answer=answer)
-            if existing
-            else Pick(
-                id=str(uuid.uuid4()),
-                bet_id=bet_id,
-                user_id=user_id,
-                answer=answer,
-                created_at=datetime.now(timezone.utc),
-                user=self._users.get(user_id),
-            )
-        )
-        self.picks[key] = pick
-        return pick
-
-
-def _fits(bet: Bet, answer: Answer) -> bool:
-    match answer:
-        case ChoiceAnswer(outcome_id):
-            return bet.answer_type == AnswerType.CHOICE and any(option.id == outcome_id for option in bet.options)
-        case TextAnswer():
-            return bet.answer_type == AnswerType.TEXT
-    return False
