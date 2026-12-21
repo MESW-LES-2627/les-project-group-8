@@ -145,7 +145,7 @@ was not truncated stays in `PickService`. For the Bet to build answers,
 `ChoiceAnswer` and `TextAnswer` move from `picks` to `pools`, which avoids a
 `pools` ↔ `picks` cycle. The acceptance
 tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
-`tests/fakes.py` builds Bets differently.
+`tests/fakes/pools.py` builds Bets differently.
 
 ### Implementation status
 
