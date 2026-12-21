@@ -20,8 +20,8 @@ import {
 } from '#lib/server/api.ts';
 import { membershipAction } from '#lib/server/membership.ts';
 import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
-import { clearSessionCookies, endSession } from '#lib/server/session.ts';
-import { asViewer } from '#lib/server/viewer.ts';
+import { endSession } from '#lib/server/session.ts';
+import { asViewer, clearLocalSession } from '#lib/server/viewer.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
@@ -138,11 +138,6 @@ function readAnswer(form: FormData): { answer?: PickAnswer; outcomeId: string; a
 		return { outcomeId, answerText: '', error: 'Choose an option before saving.' };
 	}
 	return { answer: { outcome_id: outcomeId }, outcomeId, answerText: '' };
-}
-
-function clearLocalSession(locals: App.Locals, cookies: Cookies): void {
-	clearSessionCookies(cookies);
-	locals.session = null;
 }
 
 async function loadPicks(poolId: string, locals: App.Locals, cookies: Cookies) {

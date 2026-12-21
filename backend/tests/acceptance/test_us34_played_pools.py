@@ -82,17 +82,18 @@ def test_a_user_without_a_pick_in_a_closed_pool_is_named_with_none(client, pool_
     )
 
 
-@pytest.mark.ac("34.6", "34.7")
+@pytest.mark.no_ac("API contract behind AC 34.6 and 34.7: the page shows its filters by viewer_id")
 def test_viewer_id_names_the_user_reading(client, people):
-    # The Record page offers its filters only to a User reading another User's Record
+    # Given Carla is a User, and an Account has no User
     _, (bruno, _), (carla, carla_headers) = people
     no_user_headers = bearer(token_for(str(uuid.uuid4())))
 
     def viewer_id(headers=None):
         return client.get(f"/api/users/{bruno.id}/record/pools", headers=headers or {}).get_json()["viewer_id"]
 
+    # When each lists Bruno's played Pools, then Carla is named as the viewer
     assert viewer_id(carla_headers) == carla.id
-    # A visitor and an Account with no User both read as nobody
+    # And a logged-out visitor and the Account with no User are nobody
     assert viewer_id() is None
     assert viewer_id(no_user_headers) is None
 
