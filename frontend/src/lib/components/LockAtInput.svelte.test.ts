@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { mount, unmount } from 'svelte';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toLocalInput } from '#lib/format.ts';
 import LockAtInput from './LockAtInput.svelte';
@@ -17,6 +18,24 @@ describe('LockAtInput', () => {
 		await screen.getByRole('button', { name: 'Clear lock' }).click();
 
 		await expect.element(lock).toHaveValue('');
+	});
+
+	it('ignores a click on Clear lock before the input is bound', () => {
+		const value = '2030-06-15T12:30:00.000Z';
+		const onError = vi.fn((event: ErrorEvent) => event.preventDefault());
+		window.addEventListener('error', onError);
+		const target = document.body.appendChild(document.createElement('div'));
+		// Same task as the mount: Svelte binds the input in a later microtask.
+		const component = mount(LockAtInput, { target, props: { value } });
+		onTestFinished(async () => {
+			await unmount(component);
+			target.remove();
+		});
+		target.querySelector('button')!.click();
+		window.removeEventListener('error', onError);
+
+		expect(onError).not.toHaveBeenCalled();
+		expect(target.querySelector('input')!.value).toBe(toLocalInput(value));
 	});
 
 	it('posts an empty lock time when the form data has none', async () => {

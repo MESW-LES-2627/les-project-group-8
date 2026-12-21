@@ -35,7 +35,7 @@ describe('ManagePool confirm steps', () => {
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	it('stays open on a key other than Escape', async () => {
+	it('keeps the confirm step open on a key other than Escape', async () => {
 		const screen = await render(ManagePool, openPool);
 		await screen.getByRole('button', { name: 'Lock picks now' }).click();
 		await userEvent.keyboard('a');
@@ -49,7 +49,7 @@ describe('ManagePool confirm steps', () => {
 		expect(escape.defaultPrevented).toBe(false);
 	});
 
-	it('stays open on Escape while the change is being submitted', async () => {
+	it('keeps the confirm step open on Escape while the change is being submitted', async () => {
 		const screen = await render(ManagePool, openPool);
 		const confirmStep = screen.getByRole('form', { name: 'Lock picks now?' });
 		await screen.getByRole('button', { name: 'Lock picks now' }).click();

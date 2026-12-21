@@ -31,7 +31,7 @@ describe('validatePool with a Pick lock', () => {
 		});
 	});
 
-	it('refuses a lock time later than the deadline', () => {
+	it('refuses a lock time later than the deadline (46.2)', () => {
 		expect(validatePool({ ...valid, lock_at: '2026-12-01T18:01:00Z' })).toEqual({
 			errors: { lock_at: 'Pick lock must be no later than the deadline.' }
 		});
