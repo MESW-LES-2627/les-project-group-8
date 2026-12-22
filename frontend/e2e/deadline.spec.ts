@@ -38,7 +38,7 @@ async function moveDeadline(page: Page, local: string): Promise<void> {
 	await manage(page).getByRole('button', { name: 'Save changes' }).click();
 }
 
-test('45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open', { tag: '@ac:45.1' }, async ({ page }) => {
+test('9.1, 45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open', { tag: ['@ac:9.1', '@ac:45.1'] }, async ({ page }) => {
 	const path = await creatorsPool(page);
 
 	await moveDeadline(page, '2031-01-20T18:00');
