@@ -48,7 +48,10 @@ def test_a_pick_made_while_the_bet_was_being_edited_keeps_its_outcomes(
     join(client, pool, ana, bruno, bruno_headers)
     picked = ChoiceAnswer(bet["options"][0]["id"])
     happens_before(
-        monkeypatch, pool_repo, "update_bet", lambda: pick_repo.create_or_replace(bet["id"], bruno.id, picked, now)
+        monkeypatch,
+        pool_repo,
+        "update_bet",
+        lambda: pick_repo.create_or_replace(bet["id"], bruno.id, picked, lambda: now),
     )
 
     # When I change its Outcomes
