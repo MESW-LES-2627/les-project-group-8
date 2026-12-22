@@ -2,8 +2,8 @@
 
 [5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates) · [5.7. Value Objects](#57-value-objects--describing-answers-results-and-references-without-identity) · [5.8. Entities](#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing) · [5.9. Gateway](#59-gateway--one-door-from-the-page-server-to-flask) · [5.10. Side-Effect-Free Functions](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)
 
-Each section describes the pattern at the commit cited there, then compares
-it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
+Each section describes the pattern at the commit cited there. A short History
+note says how the pattern began.
 
 ## 5.1. Strategy — validating a Pick's answer by the Bet's answer type
 
@@ -1481,192 +1481,106 @@ The User search runs in the browser, so it goes through a route of our own.*
 
 ## 5.10. Side-Effect-Free Functions — the Pool decides, the repository writes
 
-The rules of the Pool aggregate and of scoring are operations that return a
-result and change nothing, since [`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975) removed the
-last exception. The writes are kept apart, in the repositories. We show when this shape appeared and how it
-looks at
-[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
-snapshot.
+The code below is [`5ffcf4a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3) (22 December 2026).
 
 ### Problem in context
 
-The rules of a request combine. Saving a Pick needs the User to be a
-Member, the Bet to belong to the Pool, the Pool to be open, the Bet to be
-unresolved, and the answer to fit the Bet's answer type
-([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)).
-Resolving a Bet checks the Bet, the Decider, both states and the payload,
-in an order that decides the status code. Scoring chains
-calculations: whether each Pick is correct, each User's wins and losses,
-the ranks of a Leaderboard with ties and, since US34, who won each Pool.
+**History.** In Iteration 3 one service method
+[checked the rules of a Pick and saved it](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/picks/service.py#L63-L88),
+and scoring
+[counted wins by changing the entries it was building](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/scores/service.py#L65-L83).
+On 3 December 2026 the Pool's methods
+[began to return what to save](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd), and
+[scoring followed](https://github.com/MESW-LES-2627/les-project-group-8/commit/81cea7d828b989ebabc506389b2c8e29dce9e271) two days later.
 
-At the end of Iteration 3, three things made the result of these
-operations hard to predict without reading them:
+The rules of one request combine. When the Creator edits a Pool, the result depends on
+who is asking, on the phase of the Pool, on the new deadline against the Pick lock, and
+on which Bets are already revealed. Three needs make this harder.
 
-- *Calculations changed the objects they built.* `ScoreService` counted a
-  User's wins by adding to the `LeaderboardEntry` it had just created
-  ([`iter-3`, lines 65–83](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/scores/service.py#L65-L83)),
-  then ranked by setting each entry's `rank`
-  ([lines 24–33](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/scores/service.py#L24-L33)).
-  `get_record` added each Pool's wins to a `UserRecord`
-  ([lines 39–49](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/scores/service.py#L39-L49)). An entry's
-  rank depended on which loops had already run on it.
-- *An operation read an input nobody passed.* `Pool.state()` with no
-  argument read the system clock
-  ([lines 115–116](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/pools/models.py#L115-L116)),
-  so two calls could give two answers.
-  [§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)
-  describes how tests had to patch the module.
-- *Deciding and writing were one method.* `PickService.save_pick` read the
-  Pool's state and the Bet's, validated the answer and saved it
-  ([lines 63–88](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f5ddc275f6cddc347e08b5c278a4203b8b9eae8/backend/picks/service.py#L63-L88)).
-  What a request was allowed to do had no result of its own. It existed
-  only as the path through a service method that ended in a write.
+- *We ask the same question twice.* Another request may change the Pool between the
+  check and the write. When the database refuses the write, the service has to find
+  out which rule fails now.
+- *We ask about a Pool that does not exist yet.* To know whether an edit would hide a
+  revealed Bet, we have to compare the Pool with the edited one.
+- *Results are built from other results.* A Record counts Pool wins. Those come from a
+  Leaderboard, which comes from Scores, which come from Picks.
 
-The problem is to keep rules that combine predictable: a caller should know
-what an operation returns and what it changes without reading how it works.
+If asking a question changed the Pool, the second answer could depend on the first. The
+caller would have to read the code of every rule to use them safely.
 
 ### The pattern: selection and implementation
 
-**Pattern and rationale.** We applied **Side-Effect-Free Functions** (Eric
-Evans, *Domain-Driven Design Reference*, 2015, Part III, “Side-Effect-Free
-Functions”, p. 21). Evans asks us to place as much of the program's logic
-as possible into functions, operations that return results with no
-observable side effects. Commands, the operations that change observable
-state, are kept apart, in very simple operations that return no domain
-information. Complex logic can move into value objects, all of whose
-operations should be functions.
+**Pattern and rationale.** We use Side-Effect-Free Functions (Eric Evans,
+*Domain-Driven Design Reference*, 2015, Part III, p. 21). Evans says that when rules or
+calculations combine, a developer has to understand an operation and everything it
+calls to predict its result. He asks us to put as much of the logic as possible into
+functions, operations that return a result with no observable side effects. Commands,
+the operations that change state, are kept apart and very simple.
 
-Here the functions are the Pool's methods and the scores module. The
-commands are the repositories' writes. An application service joins them:
-it loads the Pool, reads the clock once, calls one function and passes its
-result to one command.
-[§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
-shows this sequence for saving a Pick. Each function that depends on the time
-receives it as `now`, so the same arguments give the same answer.
+Here the Pool decides and the repository writes. A method of the Pool returns what
+should change as a new object, and the service gives that object to a command. None of
+the 36 public methods of the Pool changes it.
 
-**When it was introduced.** In Iteration 4, as three refactorings:
+**Mapping to the implementation.**
 
-- [`c19396f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd) (3 Dec), the first step of the refactoring in
-  [§6.2](6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry). `Pool.add_bet`,
-  `Pool.answer` and `Pool.resolve` run the checks the services ran. The
-  first two return a value “for the repository to save”. In the commit's
-  words, “The services load the Pool, call one method and save what it
-  returns.”
-- [`81cea7d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/81cea7d828b989ebabc506389b2c8e29dce9e271) (5 Dec). `Score.counting` returns a new
-  Score, `leaderboard` builds the entries already ranked, and
-  `UserRecord.of` adds up a User's Scores, so no rank or total is set from
-  outside. `ScoreService` lost its counting loops.
-- [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08) (7 Dec). The Pool's time-dependent methods
-  take `now` instead of reading the clock.
-
-**Mapping to the implementation at `b1216dd`.**
-
-| Element of the pattern | Concrete implementation | What it does here |
+| In Evans | Here | How it works |
 | --- | --- | --- |
-| Functions: operations that return results with no observable side effects | At `b1216dd`, 24 of the 25 public methods of [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L155-L366), and all 25 since `409466d`. Among them are 11 queries, such as [`state(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L175-L179) and [`membership_of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L243-L248), and six decisions: [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L191-L196), [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L206-L228), [`close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L230-L237), [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L295-L306), [`approve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L317-L322) and [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L350) | A decision checks the rules and returns what changes, a `NewBet`, `PoolChanges`, `Membership` or `Answer`, or raises. No method assigns to the Pool's fields, so the Pool a service holds is the Pool it read. |
-| Functions that only check | Seven of those methods return `None`, such as [`require_bet_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L198-L204), [`approve_all`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L324-L327) and [`leave`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L334-L339) | They raise when a rule forbids the change. The command after them needs only ids the service already has, so they have nothing to return. |
-| Compositions of calculations | [`count_scores`, `_is_correct` and `leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L30-L66), [`UserRecord.of` and `_is_first`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L125) | `UserRecord.of` adds up a User's Scores across Pools and asks `_is_first`, which reuses `leaderboard`, whether they won each one. None of them changes its arguments. |
-| Commands, in very simple operations | The repositories' writes, such as [`update_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L133-L152) and [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L56-L67) | They turn a value into rows, with no rule of their own except the conditions in the costs below. A service calls its command after its functions, as [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L68-L70) does with `add_bet`. [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L16-L91) has no command. |
-| … that return no domain information | Not followed, by choice | The commands return the saved `Pool`, `Membership`, `Bet` or `Pick`, `None` when the database refused a conditional write, or `True` or a count for a delete. The response shows what only the database knows, such as a Pick's `id`, its `created_at` and its User's name ([`_PICK_COLUMNS`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L10)), and one request that selects the saved row gets them. We identified this trade-off and kept the decision: a strict command would need a second request to read the row after each write (see the alternatives). |
-| Move complex logic into value objects | `Score.counting` | [§5.7](#57-value-objects--describing-answers-results-and-references-without-identity) maps it, with the rule that every operation of a value object is a function. |
-| The one exception at `b1216dd`, removed afterwards | [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152) assigned the Bet's Resolution, and `Pool.resolve` returned the changed Bet for [`publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L162-L170) to save. [`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975) makes [`Bet.resolve` return a resolved copy](https://github.com/MESW-LES-2627/les-project-group-8/blob/409466d8a3169cd5a6f7b57be460ef7094e9d975/backend/pools/models.py#L144-L152), as it did before [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/232377afd8229e2fc095c6ec842c3baa9a766341), so [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/409466d8a3169cd5a6f7b57be460ef7094e9d975/backend/pools/models.py#L352-L365) is a decision like `answer`. No service changed, and the backend's tests pass without changes. |
+| Functions that decide | [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L427-L462), [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L547-L558), [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L593-L595), [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L618-L633) | They check the rules and return what to save, such as a `PoolChanges` or a `Membership`, or they raise. |
+| Functions that only check | [`require_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L422-L425), [`leave`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L586-L591) | They raise when a rule forbids the change. The command needs only ids, so there is nothing to return. |
+| Compositions of calculations | [`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/scores/models.py#L28-L37), [`leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/scores/models.py#L47-L54), [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/scores/models.py#L98-L109) | Each one builds new objects from its arguments. |
+| No observable side effects | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L267-L276) and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L305-L318) are frozen | Python refuses to assign to their fields. The time comes in as `now` ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)), so a function does not read the clock. |
+| Commands | [`update_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/repository.py#L212-L258), [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/picks/repository.py#L100-L143) | The repositories hold the only writes. |
+| Logic in value objects | [`Score.counting`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/scores/models.py#L20-L25) | It returns a new Score ([§5.7](#57-value-objects--describing-answers-results-and-references-without-identity)). |
 
-![Class diagram of side-effect-free functions at b1216dd, with resolve as 409466d left it. PoolService, PickService and ResolutionService call a Pool function first and a repository command second. The Pool's queries, decisions and checks change nothing. The scores module's functions count and rank for ScoreService, which has no command. The repositories' writes are the commands. Pool.resolve is a decision too: Bet.resolve returns a resolved copy.](../diagrams/3/side-effect-free-functions.svg)
+`resolve` needs one thing the Pool does not have, the text Picks to judge. It receives
+a function that reads them, so its result also depends on the database, but it still
+changes nothing.
 
-*Figure: Functions and commands at `b1216dd`, with `resolve` as `409466d`
-left it. Services are in blue, the functions in green, the commands in
-orange, and the Bet in grey.*
+**Illustration:**
+
+![Editing a Pool. PoolService calls the function changes_from on the Pool, which returns a PoolChanges. It gives the PoolChanges to the command update_pool of the repository. If the command returns None, PoolService reads the Pool again and calls changes_from on it, which raises the rule that fails now.](../diagrams/3/side-effect-free-functions.svg)
+
+*Editing a Pool. The function and the value it returns are in green, the command in
+orange and the service in blue. Step 4 happens only when the database refuses the
+write.*
 [PlantUML source](../diagrams/3/side-effect-free-functions.puml)
 
 ### Consequences and alternatives
 
-**What became easier?**
+**Advantages.**
 
-- *Calculations can be reused.* `leaderboard` changes nothing, so US34
-  reused it to find Pool wins: [`_is_first`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L123-L125)
-  ranks a Pool's Scores and looks for the User at rank 1
-  ([`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f)). Before `81cea7d`, a rank existed only as a
-  field that `get_leaderboard` set on the entries it had counted.
-- *The instant of a decision is in its call.* The service reads the clock
-  once and passes `now`, so
-  [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L120) judges every Pool
-  against the same instant, and a test sets the time instead of patching
-  the model
-  ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)).
-- *A refused request writes nothing.* The function runs before the
-  command, so a broken rule raises before any write. The
-  [US28 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/acceptance/test_us28_open_ended.py#L149-L164)
-  sends five invalid answers over a saved one and checks that the saved
-  answer is unchanged. [US17](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/acceptance/test_us17_resolve_bet.py#L77-L84)
-  does the same for an invalid winner. This held before `c19396f` too,
-  where each service placed its checks before its write. Now every change
-  to a Pool asks the Pool first and writes last.
+- *A refused write can be explained.*
+  [`_save`](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/service.py#L172-L182) reads the Pool again and calls
+  the same function, which raises the rule that fails now. The first call left nothing
+  behind, so we do not need a second version of the rules for errors.
+- *An edit can be tried before it is made.* `changes_from`
+  [builds the edited Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/pools/models.py#L451-L453) and asks both
+  which Bets are revealed. The Pool that was read stays as it was.
+- *Calculations are reused.* [A Pool win](https://github.com/MESW-LES-2627/les-project-group-8/blob/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3/backend/scores/models.py#L112-L114) is
+  a first place in the same `leaderboard` that the Pool page shows.
+- *Tests can compare before and after.* The fake repository used to change the stored
+  Pools in place, so some tests compared a Pool with itself. When we
+  [froze `Pool` and `Bet`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3), we made a refused Resolution write
+  anyway to see what would notice. Five more test cases failed than before.
 
-**What the pattern costs here.**
+**Disadvantages.**
 
-- *Every input is a parameter.* Thirteen of the Pool's methods take `now`,
-  most take the acting User as `by`, and `Pool.resolve` takes five
-  arguments, one of them a function that reads the text Picks to judge. A
-  service passes the same values to every call.
-- *A decision is made on the Pool as it was read.* The command runs
-  afterwards, and another request may change the Pool in between. A
-  command that must not act on an old decision repeats its rule as a
-  condition in the query, such as
-  [`update_pool`'s deadline](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L148-L152), and
-  returns `None` when the condition fails. The service then turns `None`
-  into an error ([`_save`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L97-L102)) or tries
-  again ([`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L104-L119)). Such a
-  rule is written twice, in the function and in the query, and part of the
-  decision moves into the service.
-  [§5.5](#55-aggregates--deciding-which-objects-must-change-together) lists
-  the condition that each write carries.
+- *The decision is about the Pool as it was read.* It can be out of date when the
+  command runs, so the command repeats some rules in SQL.
+  [§5.5](#55-aggregates--deciding-which-objects-must-change-together) lists them.
+- *Our commands are not as simple as Evans asks.* `update_pool` locks the row and
+  repeats those rules. He also wants commands to return no domain information, and ours
+  return the saved object, or `None` when they refuse. We keep it because the response
+  shows what was saved, such as the id and the time that Postgres gave to a Pick. With
+  strict commands, every service would have to read it again.
+- *Every input is a parameter.* Of the Pool's 36 public methods, 23 receive `now`, and
+  `resolve` takes five arguments. A service passes the same values in every call.
 
 **Alternatives.**
 
-- *Let the Pool change itself and save it whole.* `approve` would set the
-  status of a Membership inside the Pool, and the repository would write
-  the changed Pool. `supabase-py` does not track changes, so the repository
-  would have to compare the Pool with the stored rows to know what to
-  write. Every later call in the request would see the changed Pool.
-- *Commands that return nothing.* The service would read the saved row in
-  a second request after each write, and that read could already show a
-  later change.
-- *Give the model the clock instead of `now`.* Each method would read the
-  time when it needs it, and two calls in one request could judge the same
-  Pool at different instants.
-
-### Iteration 4 — new stories as a function and a command
-
-`c19396f` came early in Iteration 4. The stories that followed put their
-rules in the Pool or the scores module, and their writes in the repository:
-
-| Story | Function on the Pool or in the scores module | Command on the repository |
-| --- | --- | --- |
-| US35, Join requests and leaving a Pool ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)) | `request_join`, `approve`; the checks `cancel_request`, `reject`, `leave` | `add_join_request`, `approve_join_request`, `delete_membership` |
-| US38, removing Members ([`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87)) | the checks `remove`, `require_member_manager` | `delete_membership`, `delete_user_picks` |
-| US45, moving the deadline ([`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0)) | `changes_from`, `close_picking` | `update_pool` |
-| US34, Pool wins in the Record ([`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f)) | `is_resolved(now)`, `_is_first`, `UserRecord.of(…, now)` | none |
-| US49, editing a Pool and approving all requests ([`aef8e3e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/aef8e3ee7f49f319e86abaa7e66d2a947dddec13)) | `changes_from` for the name, description and Listed; the check `approve_all` | `update_pool`, `approve_all_join_requests` |
-| US51, deleting a Bet ([`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b)) | the check `require_bet_deletion` | `delete_unresolved_bet` |
-
-`approve_all` began as a decision. At `aef8e3e` it returned every pending
-request as a membership
-([lines 312–316](https://github.com/MESW-LES-2627/les-project-group-8/blob/aef8e3ee7f49f319e86abaa7e66d2a947dddec13/backend/pools/models.py#L312-L316)), but
-[the service](https://github.com/MESW-LES-2627/les-project-group-8/blob/aef8e3ee7f49f319e86abaa7e66d2a947dddec13/backend/pools/service.py#L116-L119)
-ignored that value:
-[the command](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L183-L194)
-approves the requests pending when it runs, including any made after the
-Pool was read.
-[`5dcedde`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5dceddeed77061e9424320e5aca731afa6696a09) made it a check that returns `None`, so the
-function no longer claims a result the command does not use.
-
-One service method still has two commands:
-[`PickService.remove_member`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/service.py#L34-L41) ends the
-Membership and then deletes the Picks, across two aggregates
-([§5.5](#55-aggregates--deciding-which-objects-must-change-together)).
-
-**What comes next.**
-[ADR 0012](../adr/0012-flask-reaches-postgres-directly.md) runs each request
-in one transaction, rolled back when the response is 400 or above. The
-functions do not change, since they never wrote. A request whose second
-command fails would also undo its first.
+- *The Pool changes itself and is saved whole.* `close_picking` would set the deadline,
+  and there would be no `PoolChanges`. But the repository would have to find out what
+  changed, or write every field and overwrite what another request saved.
+- *Each service checks and writes*, as in Iteration 3. There are fewer classes, but
+  what a request may do has no result of its own. To know why a write was refused, the
+  service would need the rules a second time.
