@@ -1,0 +1,9 @@
+# §5.5 Aggregates rewritten as a snapshot, after closing five unguarded writes
+
+- **Who:** João Cerqueira.
+- **Tools:** Claude Code (Claude Opus 5.6) and the `design-md-doo` skill.
+- **Outcome:** [`74fa036`](https://github.com/MESW-LES-2627/les-project-group-8/commit/74fa03676691c59602c86519e198be6a162de304) makes adding a Bet, asking to join, approving one or all requests, and saving a Pick check again, while they save, what the Pool had allowed. [§5.5](../../../design/5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together) now describes the aggregates at that commit, with a short History note, a table of invariants and one figure. Two figures that nothing uses any more were removed.
+- **Delegated:** The AI compared the old section with the code, listed which writes repeat the condition that the Pool checked, and proposed the fix and the outline. It then wrote the fix, its tests, the section and the figure, and corrected the sentences of §5.6, §5.10 and §6.7 that relied on the old text.
+- **What we decided ourselves, and why:** João chose to fix the five writes before writing the text, because ADR 0012 already asks repositories to close these races. The remaining race, a text Pick being saved while its Bet is resolved, stays as `docs/architecture.md` records it.
+- **Where it was wrong:** The proposal promised about 1,250 words and the section has about 1,450.
+- **How we checked:** `pytest` (498 passed, and the 109 integration tests were skipped because no local Supabase ran, so the new SQL first runs in CI) and `lint-imports` (7 contracts kept). The nine new acceptance tests failed on a copy without the new checks. A script checked every pinned line range, commit, relative link and anchor, and the figure was rendered and looked at. Evans's page 16 was read for the claims about the pattern.
