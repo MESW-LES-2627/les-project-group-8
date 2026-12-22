@@ -29,14 +29,15 @@ describe('PasswordInput', () => {
 		await expect.element(screen.getByRole('button', { name: 'Show password' })).toHaveAttribute('aria-pressed', 'false');
 	});
 
-	it('forwards id, name, autocomplete, required, minlength, and ariaInvalid props', async () => {
+	it('forwards id, name, autocomplete, required, minlength, ariaInvalid, and ariaDescribedby props', async () => {
 		const screen = await render(PasswordInput, {
 			id: 'signup-password',
 			name: 'user_password',
 			autocomplete: 'new-password',
 			required: false,
 			minlength: 12,
-			ariaInvalid: 'true'
+			ariaInvalid: 'true',
+			ariaDescribedby: 'signup-password-error'
 		});
 		const input = screen.container.querySelector('input');
 		expect(input?.getAttribute('id')).toBe('signup-password');
@@ -45,5 +46,6 @@ describe('PasswordInput', () => {
 		expect(input?.hasAttribute('required')).toBe(false);
 		expect(input?.getAttribute('minlength')).toBe('12');
 		expect(input?.getAttribute('aria-invalid')).toBe('true');
+		expect(input?.getAttribute('aria-describedby')).toBe('signup-password-error');
 	});
 });

@@ -55,6 +55,7 @@
 	bind:value={localDeadline}
 	class={inputClass}
 	aria-invalid={error ? 'true' : undefined}
+	aria-describedby={error ? 'deadline-error' : undefined}
 />
 <div class="mt-2.5 flex flex-wrap gap-2">
 	{#each presets as [name, offset] (name)}
@@ -62,5 +63,5 @@
 	{/each}
 </div>
 {#if error}
-	<p class={errorClass}>{error}</p>
+	<p id="deadline-error" class={errorClass}>{error}</p>
 {/if}

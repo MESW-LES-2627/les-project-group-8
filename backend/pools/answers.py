@@ -6,6 +6,9 @@ to it by whoever builds the Bet (the repositories, through `answer_strategy_for`
 Callers ask the Bet for a Pick's answer with `Bet.parse_answer`, or for its
 Resolution with `Bet.resolve`, and never see the strategy. A new answer type adds a
 strategy here and an entry in `_STRATEGIES`; storage and JSON still map each type.
+
+Whether a Pick is correct is not a rule of the strategy. The Resolution judges it
+from its own data, and callers ask with `Bet.pick_correctness`.
 """
 
 from __future__ import annotations

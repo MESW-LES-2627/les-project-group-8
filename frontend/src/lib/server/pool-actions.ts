@@ -1,47 +1,11 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
 import { poolFormError, readPoolForm, validatePoolUpdate, type PoolFormValues } from '#lib/pool.ts';
-import { loginPath } from '#lib/redirect.ts';
-import { ApiError, closePicking, deletePool, lockPicks, revealNow, updatePool } from './api.ts';
-import { endSession } from './session.ts';
+import { closePicking, deletePool, lockPicks, revealNow, updatePool } from './api.ts';
+import { requireActionSession, submitFormAction } from './form-action.ts';
 
 export const poolPath = ({ params }: { params: { id: string } }) => `/pools/${params.id}`;
 
 type PoolEvent = { params: { id: string }; locals: App.Locals; cookies: Cookies; url: URL; request: Request };
-
-export function requirePoolSession(event: PoolEvent) {
-	if (!event.locals.session) {
-		redirect(303, loginPath(new URL(event.url.pathname, event.url)));
-	}
-	return event.locals.session;
-}
-
-/** Submits a Creator action and returns an action failure when the API refuses it. */
-export async function submitPoolChange<Fields extends { action: string }>(
-	event: PoolEvent,
-	call: (accessToken: string) => Promise<unknown>,
-	fields: Fields,
-	fallbackError: string
-) {
-	const session = requirePoolSession(event);
-	const { locals, cookies, url } = event;
-	const back = new URL(url.pathname, url);
-	try {
-		await call(session.access_token);
-	} catch (err) {
-		if (err instanceof ApiError && err.status === 401) {
-			await endSession(locals, cookies);
-			redirect(303, loginPath(back));
-		}
-		if (err instanceof ApiError && err.noUser) {
-			redirect(303, '/no-user');
-		}
-		const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status) ? err.status : 502;
-		return fail(status, {
-			...fields,
-			error: err instanceof Error ? err.message : fallbackError
-		});
-	}
-}
 
 async function changePool(
 	action: 'updatePool' | 'closePicking' | 'lockPicks' | 'revealNow',
@@ -49,7 +13,7 @@ async function changePool(
 	call: (accessToken: string) => Promise<unknown>,
 	values?: PoolFormValues
 ) {
-	const failure = await submitPoolChange(
+	const failure = await submitFormAction(
 		event,
 		call,
 		{ action, ...(values ? { values } : {}) },
@@ -60,7 +24,7 @@ async function changePool(
 
 export const managePoolActions = {
 	updatePool: async (event: PoolEvent) => {
-		requirePoolSession(event);
+		requireActionSession(event);
 		const values = readPoolForm(await event.request.formData());
 		const { errors, input } = validatePoolUpdate(values);
 		if (!input) {
@@ -76,7 +40,7 @@ export const managePoolActions = {
 	revealNow: (event: PoolEvent) => changePool('revealNow', event, (token) => revealNow(event.params.id, token)),
 
 	deletePool: async (event: PoolEvent) => {
-		const failure = await submitPoolChange(
+		const failure = await submitFormAction(
 			event,
 			(token) => deletePool(event.params.id, token),
 			{ action: 'deletePool' as const },

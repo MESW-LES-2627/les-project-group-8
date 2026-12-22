@@ -26,7 +26,7 @@ class ScoreService:
             return []  # AC 31.6: empty while the Pool is open
         scores = self._scores_in(pool, now)
         return [
-            replace(entry, former_member=pool.is_former_member(entry.score.user.id))
+            replace(entry, former_member=pool.memberships.is_former_member(entry.score.user.id))
             for entry in leaderboard(scores.values())
         ]
 

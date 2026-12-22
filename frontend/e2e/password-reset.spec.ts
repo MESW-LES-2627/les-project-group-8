@@ -122,6 +122,7 @@ test('57.5 a password under 6 characters is refused and nothing changes', { tag:
 	await choosePassword(page, '12345');
 
 	await expect(page.getByText('Password must be at least 6 characters.')).toBeVisible();
+	await expect(page.getByLabel('New password')).toHaveAccessibleDescription('Password must be at least 6 characters.');
 	expect(await canLogIn(browser, email, PASSWORD)).toBe(true);
 });
 

@@ -101,9 +101,18 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('radio')).not.toBeInTheDocument();
 		});
 
+		it('describes the dropdown by its error only while the error shows', async () => {
+			const screen = await render(BetCard, { ...base, bet: { ...bet, presentation: 'dropdown' } });
+			const select = screen.getByLabelText('Your pick');
+			await expect.element(select).not.toHaveAttribute('aria-describedby');
+			await screen.rerender({ form: { error: 'Picks are closed.', outcomeId: 'o1' } });
+			await expect.element(select).toHaveAccessibleDescription('Picks are closed.');
+		});
+
 		it('keeps the submitted option and shows the error after a failed save', async () => {
 			const screen = await render(BetCard, { ...base, pick, form: { error: 'Picks are closed.', outcomeId: 'o1' } });
 			await expect.element(screen.getByRole('alert')).toHaveTextContent('Picks are closed.');
+			await expect.element(screen.getByRole('group', { name: 'Your pick' })).toHaveAccessibleDescription('Picks are closed.');
 			await expect.element(screen.getByRole('radio', { name: 'Porto' })).toBeChecked();
 		});
 
@@ -197,6 +206,9 @@ describe('BetCard', () => {
 				form: { error: 'Answers must be at most 500 characters.', answerText: 'Messi' }
 			});
 			await expect.element(screen.getByRole('alert')).toHaveTextContent('Answers must be at most 500 characters.');
+			await expect
+				.element(screen.getByLabelText('Your answer'))
+				.toHaveAccessibleDescription('Answers must be at most 500 characters. Up to 500 characters.');
 			await expect.element(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('Messi');
 		});
 

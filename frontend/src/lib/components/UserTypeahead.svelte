@@ -40,6 +40,7 @@
 	let filterInput: HTMLInputElement | undefined = $state();
 
 	const panelId = $derived(`${id}-panel`);
+	const errorId = $derived(`${id}-error`);
 	const resultsId = $derived(`${id}-results`);
 	const options = $derived(labelUsers(results));
 	const showSelectedOnly = $derived(filter.trim().length < MIN_USER_SEARCH);
@@ -232,12 +233,13 @@
 				oninput={handleFilterInput}
 				placeholder="Type 2+ characters…"
 				aria-label={filterLabel}
+				aria-describedby={error ? errorId : undefined}
 				autocomplete="off"
 				spellcheck="false"
 				class="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] outline-none transition focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
 			/>
 			{#if error}
-				<p role="alert" class="mt-2 px-1 text-xs text-[var(--danger)]">{error}</p>
+				<p id={errorId} role="alert" class="mt-2 px-1 text-xs text-[var(--danger)]">{error}</p>
 			{:else if showSelectedOnly}
 				{#if selected}
 					<ul id={resultsId} class="mt-2 flex flex-col gap-0.5">

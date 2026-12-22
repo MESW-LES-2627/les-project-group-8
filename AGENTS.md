@@ -30,13 +30,13 @@ Before changing backend code, read the [dependency rules](docs/architecture.md#d
 
 ### Visual captures
 
-A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in `frontend/e2e/screens.showcase.ts` so the PR's screenshot diff shows the change (guarding newly introduced triggers with `if (await locator.count())` so the base capture still passes).
+A PR that ships a UI user story adds its recording to a `*.story.ts` spec. A PR that adds or changes any user-facing route, panel, modal, or collapsed/interactive UI state adds or updates its capture in a `*.showcase.ts` spec so the PR's screenshot diff shows the change. Keep existing screenshot names: the diff [pairs images by name](frontend/README.md#showcase-screenshots).
 
 ### Writing docs
 
-Every document opens with a succinct summary, with detail one click away: see [the writing guide](docs/writing.md).
+Only a deliverable (a document the iteration claim links) opens with a summary; ADRs, grilling records and every other document are exempt. See [the writing guide](docs/writing.md).
 
-Writing or updating a deliverable (a document the iteration claim links): write or update its `## Summary` section in the same change, as the first `##` section, and leave it for a human to review before `iter-N` is tagged. Never generate summaries at build time. See [the executive summary](docs/writing.md#deliverables-the-executive-summary).
+Writing or updating a deliverable: write or update its `## Summary` section in the same change, as the first `##` section, and leave it for a human to review before `iter-N` is tagged. Never generate summaries at build time. See [the executive summary](docs/writing.md#deliverables-the-executive-summary).
 
 ## Course evaluation
 

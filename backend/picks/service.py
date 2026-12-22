@@ -2,7 +2,8 @@
 
 from dataclasses import replace
 
-from pools.models import Pool, TextResolution
+from pools.answers import AnswerType
+from pools.models import Pool
 from pools.requests import parse_answer
 from pools.service import PoolService
 from shared.clock import Clock
@@ -41,7 +42,7 @@ class PickService:
             return []
         counts: dict[str, FormerMember] = {}
         for pick in self._repository.list_all_picks(_bet_ids(pool)):
-            if pool.is_former_member(pick.user_id):
+            if pool.memberships.is_former_member(pick.user_id):
                 known = counts.get(pick.user_id)
                 counts[pick.user_id] = FormerMember(pick.user, known.picks + 1 if known else 1)
         return sorted(counts.values(), key=lambda item: (item.user.name.casefold(), item.user.id))
@@ -52,7 +53,7 @@ class PickService:
         pool.require_member_manager(creator)
         normalized_user_id = normalize_uuid(user_id)
         deleted = 0
-        if pool.bets and normalized_user_id is not None and pool.is_former_member(normalized_user_id):
+        if pool.bets and normalized_user_id is not None and pool.memberships.is_former_member(normalized_user_id):
             deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
         if not deleted:
             raise NotFoundError("Former member not found.")
@@ -62,43 +63,31 @@ class PickService:
         return self._repository.pool_ids_with_picks(user_id)
 
     def all_picks(self, pool: Pool) -> list[Pick]:
-        """Every User's Picks in `pool` with their judgements, for Scores to filter by revealed Bet."""
-        return self._all_picks(pool)
-
-    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
+        """Every saved Pick in the Pool. Callers apply visibility and Resolution rules."""
         if not pool.bets:
             return []
+        return self._repository.list_all_picks(_bet_ids(pool))
+
+    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
+        bets = {bet.id: bet for bet in pool.bets}
         visible: list[Pick] = []
-        for pick in self._all_picks(pool):
-            bet = pool.find_bet(pick.bet_id)
+        for pick in self.all_picks(pool):
+            bet = bets[pick.bet_id]
             own = pick.user_id == viewer_id
             result_visible = pool.reveals_bet_to(bet, viewer_id, now)
             if not own and not result_visible:
                 continue
             visible.append(replace(
                 pick,
-                is_correct=pick.is_correct if result_visible else None,
-                former_member=pool.is_former_member(pick.user_id),
+                is_correct=(
+                    bet.pick_correctness(pick.id, pick.answer)
+                    if result_visible and bet.answer_type is AnswerType.TEXT else None
+                ),
+                former_member=pool.memberships.is_former_member(pick.user_id),
                 # US48: a resolved Pick whose result is still hidden until the reveal.
                 results_at_reveal=bet.resolution is not None and not result_visible,
             ))
         return visible
-
-    def _all_picks(self, pool: Pool) -> list[Pick]:
-        if not pool.bets:
-            return []
-        picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
-        # Only text Picks carry `is_correct`: a choice Pick's result follows from the winning Outcome.
-        text_resolutions = {
-            bet.id: bet.resolution
-            for bet in pool.bets
-            if isinstance(bet.resolution, TextResolution)
-        }
-        return [
-            replace(pick, is_correct=text_resolutions[pick.bet_id].judge(pick.id, pick.answer))
-            if pick.bet_id in text_resolutions else pick
-            for pick in picks
-        ]
 
     def pick_ids_to_judge(self, bet_id: str) -> set[str]:
         """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
