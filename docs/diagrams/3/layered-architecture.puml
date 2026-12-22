@@ -15,9 +15,9 @@ skinparam rectangle {
 }
 skinparam ranksep 60
 skinparam nodesep 90
-rectangle "**Presentation**\nBlueprints, serializers\nand error handlers" as H #E7F0F9
+rectangle "**Presentation**\ncreate_pools_blueprint, create_picks_blueprint and others\npools.serializers · shared.error_handlers" as H #E7F0F9
 rectangle "**Application**\nPoolService · PickService · UserService\nResolutionService · ScoreService\npools.requests" as A #E7F0F9
-rectangle "**Infrastructure**\nPostgresPoolRepository\nPostgresPickRepository\nPostgresUserRepository" as I #F8EBD6
+rectangle "**Infrastructure**\nPostgresPoolRepository\nPostgresPickRepository\nPostgresUserRepository\nshared.db" as I #F8EBD6
 rectangle "**Domain**\nPool · Bet · Membership · Pick · User\nPoolState · BetState · AnswerStrategy\nScore · LeaderboardEntry · UserRecord" as D #DAF2E9
 H -down-> A : imports
 H -down-> D : imports
