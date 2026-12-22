@@ -66,7 +66,7 @@ class PoolChanges <<value>> {
   name · deadline · lock_at · …
 }
 class Score <<value>> {
-  wins · losses
+  user · wins · losses
   --
   counting(correct) : Score
 }
@@ -87,5 +87,5 @@ Bet *-- "0..1" Resolution
 Pick *-- "1" Answer
 LeaderboardEntry *-- "1" Score
 Score ..> Pick : counted from
-Score ..> Resolution : counted from
+Score ..> Bet : result from
 @enduml

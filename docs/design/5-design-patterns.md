@@ -1140,15 +1140,14 @@ or who may enter a Pool, and that raised three problems.
 
 - *An answer comes in two kinds.* It is one of the Bet's Outcomes or a free
   text, and a Resolution is a winning Outcome or a judgement of each text. Kept
-  as two optional fields, every rule would have to check which one is set, and
-  nothing would prevent both or none.
+  as two optional fields, every rule would have to check which one is set.
 - *Answers are compared.* A choice is correct when it names the winning Outcome.
   That must not depend on which object holds the answer, or on where it was read
   from.
 - *A Pool shows people it does not own.* It has a Creator, a Decider and Members,
   but a User is another aggregate
   ([§5.5](#55-aggregates--deciding-which-objects-must-change-together)). The
-  Pool needs their names, and must not be able to change them.
+  Pool needs only an id and a name for each, not the whole User.
 
 ### The pattern: selection and implementation
 
@@ -1173,7 +1172,7 @@ reassigned, and two of them are equal when their fields are.
 | Related functionality | [`Memberships`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L98-L138), [`Score`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/scores/models.py#L12-L25) | `Memberships` answers who is a Member, who left and who is waiting. A `Score` counts a win or a loss. |
 | Immutable | `frozen=True`, and `replace` for a changed copy | Approving a Join request [returns a copy](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L569-L574) with the new status. Python does not freeze what is inside a field, so the dictionary in `TextResolution` is protected only by convention. |
 | Operations without side effects | [`Score.counting`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/scores/models.py#L20-L25), [`leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/scores/models.py#L47-L54) | One returns a new Score and the other new entries, already ranked ([§5.10](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)). |
-| No identity | [`Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L84-L90) | It has no id. The Pool finds it by its User. [`Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L141-L144) is the exception, explained below. |
+| No identity | `ChoiceAnswer`, `Score` | Neither has an id of its own, and two with the same fields are equal. [`Outcome`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L141-L144) and [`Membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L84-L90) are closer to entities, as explained below. |
 
 Being frozen is not what makes a value. `User` and `Pick` are frozen too, and
 they are entities
@@ -1182,7 +1181,7 @@ leave out classes that only carry the fields of a request, such as `PoolInput`.
 
 **Illustration:**
 
-![Class diagram. The entities Pool, Bet and Pick hold value objects. A Pool holds its Decider as a UserSummary and its Memberships, a Bet holds its Outcomes and at most one Resolution, and a Pick holds one answer. The Pool returns NewBet and PoolChanges for the repository to save. Score and LeaderboardEntry are calculated from Picks and Resolutions.](../diagrams/3/value-objects.svg)
+![Class diagram. The entities Pool, Bet and Pick hold value objects. A Pool holds its Decider as a UserSummary and its Memberships, a Bet holds its Outcomes and at most one Resolution, and a Pick holds one answer. The Pool returns NewBet and PoolChanges for the repository to save. A Score is counted from Picks, with the result that their Bet gives, and a LeaderboardEntry holds one Score.](../diagrams/3/value-objects.svg)
 
 *The main value objects, in green, and the entities that hold or return them, in
 grey. A filled diamond means that the entity holds the value.*
@@ -1192,26 +1191,28 @@ grey. A filled diamond means that the entity holds the value.*
 
 **Advantages.**
 
-- *Correctness is one comparison.* A choice Pick is correct when
-  [its answer equals](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/answers.py#L133-L136) a
-  `ChoiceAnswer` with the winning Outcome, whoever built the two.
+- *An answer is always of one kind.* A Pick holds a `ChoiceAnswer` or a
+  `TextAnswer`, each with only the field that its kind needs. A choice is correct
+  when it [equals](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/answers.py#L133-L136) a `ChoiceAnswer`
+  with the winning Outcome, whichever object holds it.
 - *Rules have a place outside the root.* Many rules of the Pool ask who is a
   Member, and the Leaderboard asks who left. `Memberships` answers both, so the
   Pool does not search the list itself.
-- *Scores are calculated, not maintained.* `LeaderboardEntry` once had a rank
-  that other code set
+- *A Score cannot be changed from outside.* `LeaderboardEntry` once had wins,
+  losses and a rank that the service filled in
   ([§6.2](6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry)). Now
-  each read builds the Scores again from the Picks, so removing a Pick leaves no
-  total to correct.
+  counting a result returns a new `Score`, and an entry has its rank from the
+  start.
 
 **Disadvantages.**
 
-- *An Outcome has an id.* Evans gives values no identity, but a Pick and a
-  Resolution must say which Outcome they mean, and the database checks that it
-  belongs to their Bet. We still treat it as a value because we never follow one
-  through a change. Editing the Outcomes of a Bet
+- *Two values are close to entities.* An `Outcome` has an id, because a Pick and
+  a Resolution must say which one they mean. We still treat it as a value because
+  we never follow one through a change. Editing the Outcomes of a Bet
   [replaces them all](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L410-L418), and only
-  while the Bet has no Picks.
+  while the Bet has no Picks. A `Membership` does move from requested to Member.
+  We treat it as a value too, because its Pool and its User already say which one
+  it is, and approving it returns a new value instead of changing the old one.
 - *A value does not check itself.* Code can build a `TextAnswer` with an empty
   text. It is the [strategy](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/answers.py#L148-L150) that trims
   and checks the text before it builds one, so any new code that takes an answer
@@ -1225,16 +1226,16 @@ grey. A filled diamond means that the entity holds the value.*
 **Alternatives.**
 
 - *Plain fields*, as they come from the database. There would be fewer classes,
-  but each rule would check which kind of answer it has, and a misspelt status
-  would be just another string.
+  but a Pick in memory could hold both kinds of answer, or none, until the
+  database refused it.
 - *Objects with an id.* A Membership could have its own id and change in place.
-  The database already allows only one for each User in a Pool, so the id would
-  add nothing, and a rule that approved a request would change the loaded Pool
-  before anything was saved.
+  The id would add nothing, because the database allows only one for each User in
+  a Pool, and a rule that approved a request would change the loaded Pool before
+  anything was saved.
 - *Values that check themselves when created.* This would suit `TextAnswer`,
   whose rule needs nothing else. Other rules need the Bet or the clock, such as
-  an Outcome of this Bet or a deadline in the future. We keep them all in the
-  Pool and the strategies, so that there is one place to look for a rule.
+  an Outcome of this Bet or a deadline in the future. We keep both kinds of check
+  together, with the Pool and the strategies, instead of splitting them.
 
 ## 5.8. Entities — what makes a User, Pool, Bet or Pick the same thing
 
@@ -1641,7 +1642,7 @@ receives it as `now`, so the same arguments give the same answer.
 | Compositions of calculations | [`count_scores`, `_is_correct` and `leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L30-L66), [`UserRecord.of` and `_is_first`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L125) | `UserRecord.of` adds up a User's Scores across Pools and asks `_is_first`, which reuses `leaderboard`, whether they won each one. None of them changes its arguments. |
 | Commands, in very simple operations | The repositories' writes, such as [`update_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L133-L152) and [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L56-L67) | They turn a value into rows, with no rule of their own except the conditions in the costs below. A service calls its command after its functions, as [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L68-L70) does with `add_bet`. [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L16-L91) has no command. |
 | … that return no domain information | Not followed, by choice | The commands return the saved `Pool`, `Membership`, `Bet` or `Pick`, `None` when the database refused a conditional write, or `True` or a count for a delete. The response shows what only the database knows, such as a Pick's `id`, its `created_at` and its User's name ([`_PICK_COLUMNS`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/picks/repository.py#L10)), and one request that selects the saved row gets them. We identified this trade-off and kept the decision: a strict command would need a second request to read the row after each write (see the alternatives). |
-| Move complex logic into value objects | `Score.counting`, `PoolQuery.matches` | [§5.7](#57-value-objects--describing-answers-results-and-references-without-identity) maps these, with the rule that every operation of a value object is a function. |
+| Move complex logic into value objects | `Score.counting` | [§5.7](#57-value-objects--describing-answers-results-and-references-without-identity) maps it, with the rule that every operation of a value object is a function. |
 | The one exception at `b1216dd`, removed afterwards | [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L352-L366) | [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L144-L152) assigned the Bet's Resolution, and `Pool.resolve` returned the changed Bet for [`publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/service.py#L162-L170) to save. [`409466d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975) makes [`Bet.resolve` return a resolved copy](https://github.com/MESW-LES-2627/les-project-group-8/blob/409466d8a3169cd5a6f7b57be460ef7094e9d975/backend/pools/models.py#L144-L152), as it did before [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/commit/232377afd8229e2fc095c6ec842c3baa9a766341), so [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/409466d8a3169cd5a6f7b57be460ef7094e9d975/backend/pools/models.py#L352-L365) is a decision like `answer`. No service changed, and the backend's tests pass without changes. |
 
 ![Class diagram of side-effect-free functions at b1216dd, with resolve as 409466d left it. PoolService, PickService and ResolutionService call a Pool function first and a repository command second. The Pool's queries, decisions and checks change nothing. The scores module's functions count and rank for ScoreService, which has no command. The repositories' writes are the commands. Pool.resolve is a decision too: Bet.resolve returns a resolved copy.](../diagrams/3/side-effect-free-functions.svg)
