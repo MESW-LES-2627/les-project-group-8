@@ -25,7 +25,7 @@ class PoolService <<application service>> #E7F0F9 {
   + update_pool(pool_id, payload, editor) Pool
   - _save(pool, changes, now, recheck) Pool
 }
-class Pool <<function>> #BFE6D3 {
+class Pool <<entity>> #BFE6D3 {
   + changes_from(fields, by, now) PoolChanges
 }
 class PoolChanges <<value>> #DAF2E9 {
@@ -36,7 +36,7 @@ class PostgresPoolRepository <<command>> #F8EBD6 {
 }
 
 PoolService --> Pool : 1. asks
-Pool ..> PoolChanges : 2. returns, and does not change
+Pool ..> PoolChanges : 2. returns
 PoolService --> PostgresPoolRepository : 3. gives it the PoolChanges
 PoolService --> Pool : 4. if refused, asks\nthe Pool read again
 PostgresPoolRepository ..> PoolChanges : writes
