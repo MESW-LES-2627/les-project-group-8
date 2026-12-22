@@ -540,14 +540,34 @@
           "id": "5.2",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "e2e",
+              "name": "session.spec.ts \u203a 5.2 an existing Account logs in and stays logged in after a reload",
+              "result": "passed",
+              "file": "frontend/e2e/session.spec.ts"
+            }
+          ],
           "live": true
         },
         {
           "id": "5.3",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "e2e",
+              "name": "session.spec.ts \u203a 5.3 an expired session that cannot be renewed is sent to login",
+              "result": "passed",
+              "file": "frontend/e2e/session.spec.ts"
+            },
+            {
+              "suite": "e2e",
+              "name": "session.spec.ts \u203a 5.3 a session with a forged access token is sent to login",
+              "result": "passed",
+              "file": "frontend/e2e/session.spec.ts"
+            }
+          ],
           "live": true
         }
       ],
@@ -570,21 +590,54 @@
           "id": "6.1",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "backend",
+              "name": "tests.acceptance.test_us2_create_pool::test_deadline_is_returned_in_utc",
+              "result": "passed",
+              "file": "backend/tests/acceptance/test_us2_create_pool.py"
+            }
+          ],
           "live": true
         },
         {
           "id": "6.2",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "e2e",
+              "name": "pools.spec.ts \u203a 6.2 a new Pool is created empty and its page shows its name, description and deadline",
+              "result": "passed",
+              "file": "frontend/e2e/pools.spec.ts"
+            }
+          ],
           "live": true
         },
         {
           "id": "6.3",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "backend",
+              "name": "tests.acceptance.test_us2_create_pool::test_deadline_not_in_the_future_is_rejected[0]",
+              "result": "passed",
+              "file": "backend/tests/acceptance/test_us2_create_pool.py"
+            },
+            {
+              "suite": "backend",
+              "name": "tests.acceptance.test_us2_create_pool::test_deadline_not_in_the_future_is_rejected[-1]",
+              "result": "passed",
+              "file": "backend/tests/acceptance/test_us2_create_pool.py"
+            },
+            {
+              "suite": "backend",
+              "name": "tests.acceptance.test_us2_create_pool::test_deadline_not_in_the_future_is_rejected[-365]",
+              "result": "passed",
+              "file": "backend/tests/acceptance/test_us2_create_pool.py"
+            }
+          ],
           "live": true
         }
       ],
@@ -628,7 +681,14 @@
           "id": "7.3",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "e2e",
+              "name": "error.spec.ts \u203a 7.3 unknown pool id shows load error status and message inside header and footer",
+              "result": "passed",
+              "file": "frontend/e2e/error.spec.ts"
+            }
+          ],
           "live": true
         }
       ],
@@ -715,7 +775,14 @@
           "id": "9.1",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "e2e",
+              "name": "deadline.spec.ts \u203a 9.1, 45.1 the Creator moves an open Pool\u2019s deadline later or earlier, and it stays open",
+              "result": "passed",
+              "file": "frontend/e2e/deadline.spec.ts"
+            }
+          ],
           "live": true
         },
         {
@@ -729,7 +796,14 @@
           "id": "9.3",
           "superseded": false,
           "manual": null,
-          "tests": [],
+          "tests": [
+            {
+              "suite": "e2e",
+              "name": "confirm-resolution.spec.ts \u203a 9.3, 53.3 clicking Yes on the confirm step saves the Resolution",
+              "result": "passed",
+              "file": "frontend/e2e/confirm-resolution.spec.ts"
+            }
+          ],
           "live": true
         }
       ],
@@ -2817,7 +2891,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[e1de5c67-bfb1-4674-a028-c2ac3b338f4f]",
+              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[b8b6a9b5-371b-4789-ab66-16b156502c38]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us31_leaderboard.py"
             },
@@ -2968,7 +3042,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[fb64edca-01bd-45d9-97b2-14db4c36ad39]",
+              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[e5c8d383-f956-4c81-bec8-19bc8ef2c5c4]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us32_record_across_pools.py"
             },
@@ -4781,7 +4855,7 @@
             },
             {
               "suite": "e2e",
-              "name": "deadline.spec.ts \u203a 45.1 the Creator moves an open Pool\u2019s deadline later or earlier, and it stays open",
+              "name": "deadline.spec.ts \u203a 9.1, 45.1 the Creator moves an open Pool\u2019s deadline later or earlier, and it stays open",
               "result": "passed",
               "file": "frontend/e2e/deadline.spec.ts"
             }
@@ -6297,7 +6371,7 @@
           "tests": [
             {
               "suite": "e2e",
-              "name": "confirm-resolution.spec.ts \u203a 53.3 clicking Yes on the confirm step saves the Resolution",
+              "name": "confirm-resolution.spec.ts \u203a 9.3, 53.3 clicking Yes on the confirm step saves the Resolution",
               "result": "passed",
               "file": "frontend/e2e/confirm-resolution.spec.ts"
             }
@@ -6936,46 +7010,6 @@
   },
   "gaps": [
     {
-      "story": "US5",
-      "ac": "5.2",
-      "manual": null
-    },
-    {
-      "story": "US5",
-      "ac": "5.3",
-      "manual": null
-    },
-    {
-      "story": "US6",
-      "ac": "6.1",
-      "manual": null
-    },
-    {
-      "story": "US6",
-      "ac": "6.2",
-      "manual": null
-    },
-    {
-      "story": "US6",
-      "ac": "6.3",
-      "manual": null
-    },
-    {
-      "story": "US7",
-      "ac": "7.3",
-      "manual": null
-    },
-    {
-      "story": "US9",
-      "ac": "9.1",
-      "manual": null
-    },
-    {
-      "story": "US9",
-      "ac": "9.3",
-      "manual": null
-    },
-    {
       "story": "US23",
       "ac": "23.1",
       "manual": null
@@ -7139,15 +7173,15 @@
   "errors": [],
   "junit": {
     "backend": {
-      "key": "5b050d63de7ed7db557fefa317844a6ed4c60e5d",
-      "run_id": "51146290418",
-      "head_sha": "603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9",
+      "key": "dab5d4a5f0be22000a250936677663f73a4c5fa1",
+      "run_id": "51146344787",
+      "head_sha": "09f7140a14c92a3092b1a26193fa9d1e61bd0217",
       "event": "push"
     },
     "e2e": {
-      "key": "5b050d63de7ed7db557fefa317844a6ed4c60e5d",
-      "run_id": "51146290438",
-      "head_sha": "603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9",
+      "key": "dab5d4a5f0be22000a250936677663f73a4c5fa1",
+      "run_id": "51146344689",
+      "head_sha": "09f7140a14c92a3092b1a26193fa9d1e61bd0217",
       "event": "push"
     }
   }

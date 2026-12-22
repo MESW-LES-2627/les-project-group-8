@@ -1,4 +1,4 @@
-Generated from `staging` at commit 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146290438. Do not edit: CI writes it.
+Generated from `staging` at commit 09f7140a14c92a3092b1a26193fa9d1e61bd0217 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146344689. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -89,22 +89,14 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 ## AC-to-test matrix
 
-246 of 286 acceptance criteria have an automated test; 40 are gaps, 0 of them checked by hand.
+254 of 286 acceptance criteria have an automated test; 32 are gaps, 0 of them checked by hand.
 
-backend results: run 51146290418 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b050d63de7ed7db557fefa317844a6ed4c60e5d).
+backend results: run 51146344787 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key dab5d4a5f0be22000a250936677663f73a4c5fa1).
 
-e2e results: run 51146290438 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b050d63de7ed7db557fefa317844a6ed4c60e5d).
+e2e results: run 51146344689 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key dab5d4a5f0be22000a250936677663f73a4c5fa1).
 
 ### Gaps
 
-- US5 5.2: no test
-- US5 5.3: no test
-- US6 6.1: no test
-- US6 6.2: no test
-- US6 6.3: no test
-- US7 7.3: no test
-- US9 9.1: no test
-- US9 9.3: no test
 - US23 23.1: no test
 - US23 23.2: no test
 - US23 23.3: no test
@@ -188,19 +180,22 @@ e2e results: run 51146290438 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b
 | US3 | 3.1 | `tests.acceptance.test_us3_list_pools::test_list_is_empty_when_there_are_no_pools` | passed |
 | US3 | 3.2 | `tests.acceptance.test_us3_list_pools::test_newest_pool_comes_first` | passed |
 | US5 | 5.1 | `confirm-email.spec.ts › 5.1, 58.3 the emailed link confirms my Account and logs me in, on any device` | passed |
-| US5 | 5.2 | none | no test |
-| US5 | 5.3 | none | no test |
-| US6 | 6.1 | none | no test |
-| US6 | 6.2 | none | no test |
-| US6 | 6.3 | none | no test |
+| US5 | 5.2 | `session.spec.ts › 5.2 an existing Account logs in and stays logged in after a reload` | passed |
+| US5 | 5.3 | `session.spec.ts › 5.3 an expired session that cannot be renewed is sent to login` | passed |
+| US5 | 5.3 | `session.spec.ts › 5.3 a session with a forged access token is sent to login` | passed |
+| US6 | 6.1 | `tests.acceptance.test_us2_create_pool::test_deadline_is_returned_in_utc` | passed |
+| US6 | 6.2 | `pools.spec.ts › 6.2 a new Pool is created empty and its page shows its name, description and deadline` | passed |
+| US6 | 6.3 | `tests.acceptance.test_us2_create_pool::test_deadline_not_in_the_future_is_rejected[0]` | passed |
+| US6 | 6.3 | `tests.acceptance.test_us2_create_pool::test_deadline_not_in_the_future_is_rejected[-1]` | passed |
+| US6 | 6.3 | `tests.acceptance.test_us2_create_pool::test_deadline_not_in_the_future_is_rejected[-365]` | passed |
 | US7 | 7.1 | `visibility.spec.ts › 7.1 offers a clean invitation link after creating an unlisted Pool` | passed |
-| US7 | 7.3 | none | no test |
+| US7 | 7.3 | `error.spec.ts › 7.3 unknown pool id shows load error status and message inside header and footer` | passed |
 | US8 | 8.1 | `tests.acceptance.test_us29_pool_bets::test_creator_adds_multiple_bets_without_changing_the_pool` | passed |
 | US8 | 8.2 | `tests.acceptance.test_us26_multiple_choice::test_options_keep_the_authored_order[2]` | passed |
 | US8 | 8.2 | `tests.acceptance.test_us26_multiple_choice::test_options_keep_the_authored_order[10]` | passed |
 | US8 | 8.3 | `tests.acceptance.test_api_conventions::test_unknown_pool_returns_json_404` | passed |
-| US9 | 9.1 | none | no test |
-| US9 | 9.3 | none | no test |
+| US9 | 9.1 | `deadline.spec.ts › 9.1, 45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open` | passed |
+| US9 | 9.3 | `confirm-resolution.spec.ts › 9.3, 53.3 clicking Yes on the confirm step saves the Resolution` | passed |
 | US10 | 10.1 | `tests.acceptance.test_us10_pick::test_pick_is_saved_with_bet_user_outcome_and_time` | passed |
 | US10 | 10.2 | `tests.acceptance.test_us12_see_pick::test_my_saved_pick_is_highlighted_when_i_open_the_pool` | passed |
 | US10 | 10.2 | `pools.spec.ts › 10.2, 11.2 the creator saves Picks on a radio and a dropdown Bet, then changes one after a reload` | passed |
@@ -390,7 +385,7 @@ e2e results: run 51146290438 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[e1de5c67-bfb1-4674-a028-c2ac3b338f4f]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[b8b6a9b5-371b-4789-ab66-16b156502c38]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -402,7 +397,7 @@ e2e results: run 51146290438 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[fb64edca-01bd-45d9-97b2-14db4c36ad39]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[e5c8d383-f956-4c81-bec8-19bc8ef2c5c4]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |
@@ -574,7 +569,7 @@ e2e results: run 51146290438 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b
 | US44 | 44.5 | none | no test |
 | US45 | 45.1 | `tests.acceptance.test_us45_change_deadline::test_the_creator_moves_an_open_pools_deadline[later]` | passed |
 | US45 | 45.1 | `tests.acceptance.test_us45_change_deadline::test_the_creator_moves_an_open_pools_deadline[earlier]` | passed |
-| US45 | 45.1 | `deadline.spec.ts › 45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open` | passed |
+| US45 | 45.1 | `deadline.spec.ts › 9.1, 45.1 the Creator moves an open Pool’s deadline later or earlier, and it stays open` | passed |
 | US45 | 45.2 | `tests.acceptance.test_us45_change_deadline::test_a_deadline_that_is_not_in_the_future_is_refused[past]` | passed |
 | US45 | 45.2 | `tests.acceptance.test_us45_change_deadline::test_a_deadline_that_is_not_in_the_future_is_refused[now]` | passed |
 | US45 | 45.2 | `deadline.spec.ts › 45.2 a deadline already past is refused with an error, and the deadline stays` | passed |
@@ -740,7 +735,7 @@ e2e results: run 51146290438 at 603f8d0af7291a1f41f3e5d5d0cc1cd0c36066f9 (key 5b
 | US52 | 52.5 | `delete-pool.spec.ts › 52.5 a non-Creator cannot delete the Pool and the deletion action returns 403` | passed |
 | US53 | 53.1 | `confirm-resolution.spec.ts › 53.1 a closed choice Bet asks "Brazil wins. Resolve?" with Yes and Cancel, and saves nothing yet` | passed |
 | US53 | 53.2 | `confirm-resolution.spec.ts › 53.2 a closed free-text Bet with 3 correct and 2 incorrect answers asks "3 correct, 2 incorrect. Resolve?"` | passed |
-| US53 | 53.3 | `confirm-resolution.spec.ts › 53.3 clicking Yes on the confirm step saves the Resolution` | passed |
+| US53 | 53.3 | `confirm-resolution.spec.ts › 9.3, 53.3 clicking Yes on the confirm step saves the Resolution` | passed |
 | US53 | 53.4 | `confirm-resolution.spec.ts › 53.4 clicking Cancel on the confirm step returns to the unchanged control` | passed |
 | US53 | 53.5 | `confirm-resolution.spec.ts › 53.5 clicking "Don't ask again" turns the setting off and the next Resolution saves at once` | passed |
 | US53 | 53.6 | `tests.acceptance.test_us53_confirm_before_resolution::test_me_returns_confirm_before_resolution_on_by_default` | passed |
