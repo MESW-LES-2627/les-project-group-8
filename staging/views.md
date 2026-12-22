@@ -1,4 +1,4 @@
-Generated from `staging` at commit dc80fabed8751155a4933eebaed3151f2adaf046 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146377606. Do not edit: CI writes it.
+Generated from `staging` at commit d1c0fbad7d025361e34b99b804e5958002a3ce7e by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146404327. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -15,7 +15,7 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/f9243a601c3cf15ca588d609b44f49e5a4be914a/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/746f36ffdbadc550f67a142f06fc04cc7bd54b3f/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |
@@ -91,9 +91,9 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 254 of 286 acceptance criteria have an automated test; 32 are gaps, 0 of them checked by hand.
 
-backend results: run 51146377162 at dc80fabed8751155a4933eebaed3151f2adaf046 (key 796a4ec6224964d2336816f47ff3b285db3db2ac).
+backend results: run 51146404327 at d1c0fbad7d025361e34b99b804e5958002a3ce7e (key f01d0543f5f4c183422e0e37bf3bce483a58c11b).
 
-e2e results: run 51146377606 at dc80fabed8751155a4933eebaed3151f2adaf046 (key 796a4ec6224964d2336816f47ff3b285db3db2ac).
+e2e results: run 51146404327 at d1c0fbad7d025361e34b99b804e5958002a3ce7e (key f01d0543f5f4c183422e0e37bf3bce483a58c11b).
 
 ### Gaps
 
@@ -385,7 +385,7 @@ e2e results: run 51146377606 at dc80fabed8751155a4933eebaed3151f2adaf046 (key 79
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[ccf435d1-068d-414a-bda1-05bd24c8a7f9]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[c4ecf134-320e-4d74-9cd4-cb0f981fa3ea]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -397,7 +397,7 @@ e2e results: run 51146377606 at dc80fabed8751155a4933eebaed3151f2adaf046 (key 79
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[7b262d0b-ea1b-4339-bdb5-eb701b4caa60]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[65ce7043-8f2e-4195-a20c-c4269585fd81]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |
