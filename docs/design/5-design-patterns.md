@@ -1357,13 +1357,13 @@ The code below is [`b5374ef`](https://github.com/MESW-LES-2627/les-project-group
 Sources:
 
 1. Martin Fowler, [Gateway](https://martinfowler.com/eaaCatalog/gateway.html), catalog of *Patterns of Enterprise Application Architecture*, 5 March 2003.
-2. Martin Fowler, [Gateway](https://martinfowler.com/articles/gateway-pattern.html), 10 August 2021: sections "How it Works", "When to Use It", "Further Reading" and "Example: Using a replaceable connection (TypeScript)".
+2. Martin Fowler, [Gateway](https://martinfowler.com/articles/gateway-pattern.html), 10 August 2021: sections "How it Works", "When to Use It", "Further Reading", "Example: Simple Function (TypeScript)" and "Example: Using a replaceable connection (TypeScript)".
 3. Refactoring.Guru, [Facade](https://refactoring.guru/design-patterns/facade).
 
 ### Problem in context
 
-**History.** The module is as old as the frontend.
-[It began on 21 October 2026](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L24-L71)
+**History.** The module
+[began on 21 October 2026](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L24-L71)
 with two operations, and
 [the access token](https://github.com/MESW-LES-2627/les-project-group-8/commit/e916c58ec5c97ff742b06cf8f43329bf5ae35349) came with
 sign-up on 3 November. The Iteration 4 version of this report called it a Facade.
@@ -1389,12 +1389,14 @@ how Flask is called could touch all nine.
 external system [1]. Fowler describes it as a single point that the rest of the code
 talks to. Its interface is in our own terms, and it translates them to the terms of
 the external system [2]. When that system is remote, he adds a connection, a
-separate part that takes care of the remote call [2]. For the frontend, Flask is
-such a system, a separate application that it reaches only over HTTP.
+separate part that takes care of the remote call [2].
 
-Our gateway is one TypeScript module,
-[`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts). Its exported
-functions are its interface, so it does not need a class.
+Flask is our own code, but for the frontend it is an external system, a separate
+application that it reaches only over HTTP. Fowler counts libraries, databases and
+files as external systems too [2]. He defines a Gateway as an object [1], and also
+shows one that is a function [2]. Ours is a TypeScript module,
+[`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts), and its exported
+functions are the interface.
 
 **Mapping to the implementation.**
 
@@ -1402,17 +1404,13 @@ functions are its interface, so it does not need a class.
 | --- | --- | --- |
 | Gateway [1], [2] | The [31 operations](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L93-L328), from `listPools` to `withdrawPick` | Each one is named for what a page needs and makes one request. [`requestToJoin`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L117-L120) becomes a `POST` to the Pool's requests. |
 | Translating the result [2] | [`listPicks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L299-L309), [`ApiError`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L9-L25) | `listPicks` returns the list without the object that Flask wraps it in. A refusal becomes an `ApiError`. Its `noUser` says that the Account has no User, which Flask tells only in the text of the message. |
-| Connection [2] | [`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L43-L91) and [`apiBase`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L27-L33), private to the module | They set the URL, the headers, the token and the 15-second limit, call `fetch`, and read the answer or the error. |
-| External system [1] | Flask's REST API | It does not know the gateway exists. |
-| Clients [2] | Nine route files, and helpers such as [`submitFormAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/form-action.ts#L15-L44) | They import operations and `ApiError`, and none of them calls Flask directly. |
+| Connection [2] | [`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L43-L91) and [`apiBase`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L27-L33), private to the module | They set the URL, the headers, the token and the 15-second limit, call `fetch`, and read the answer. Unlike Fowler's connection, ours also turns a refusal into an `ApiError`, and a test cannot replace it. |
+| External system [2] | Flask's REST API | It does not know the gateway exists. |
+| Clients [2] | Nine route files, and helpers such as [`submitFormAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/form-action.ts#L15-L44) | They import operations and `ApiError`, and none of them calls Flask directly. That is a convention, and nothing in the code enforces it. |
 
 **What stays out of the gateway.** Fowler asks for only translation in a gateway, and
 for any logic built on it to stay in its clients [2]. We split the work that way. The
 gateway says that Flask refused a call, and the page decides what to show.
-
-**What we do not translate.** Frontend and backend share one
-[glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/GLOSSARY.md), so the gateway keeps the API's names and types and
-translates only the HTTP around them. Fowler leaves that choice to each team [2].
 
 **Illustration:**
 
@@ -1442,9 +1440,16 @@ The User search runs in the browser, so it goes through a route of our own.*
 - *One file knows the whole API.* Every story that adds an endpoint edits it. The
   types it uses, in [`lib/types.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/types.ts), are written
   by hand to match the [OpenAPI file](../openapi.yaml), and no tool compares the two.
-- *The gateway itself is tested only end to end.* Route tests replace it, so they
-  never run its paths or its error handling. Fowler advises some tests that replace
-  only the connection [2]. We
+- *A renamed field reaches the pages.* Fowler leaves it to each team to translate the
+  external vocabulary or to use it as it is [2]. We use it as it is, because frontend
+  and backend share one [glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/GLOSSARY.md), and a story that changes the
+  API [agrees on its types first](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/docs/agents/issue-tracker.md#L76). Turning
+  `lock_at` into `lockAt` would add a second set of types and no new meaning. The cost
+  is that renaming a field in the API also changes the pages and components that read
+  it.
+- *The gateway itself is tested only end to end.* Route tests replace its operations,
+  so they never run its paths or its connection. Fowler advises some tests that
+  replace only the connection [2]. We
   [cover `lib/server` with the end-to-end tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/docs/testing.md#L51)
   instead, which run against a real Flask but find a wrong path later than a unit
   test would.
@@ -1464,8 +1469,11 @@ The User search runs in the browser, so it goes through a route of our own.*
   single request. Fowler adds that a Facade is usually written by the author of the
   service for general use, and a Gateway by the client for its own use [2]. Ours is
   the second case.
+- *An Adapter.* Fowler calls it the closest of the Gang of Four patterns [2]. But an
+  Adapter matches two interfaces that already exist, and we defined the interface of
+  the gateway while wrapping Flask.
 - *One gateway per backend module.* The files would be smaller. But the Pool page
-  uses 14 operations from all five modules, so it would import five gateways, and
+  imports 14 operations from all five modules, so it would import five gateways, and
   they would still share one connection.
 - *Generate the client from the OpenAPI file.* Paths and types would always match that
   file. It needs a build step, and the file is written by hand too, so a mistake in
