@@ -273,23 +273,37 @@ class PostgresPoolRepository:
             (pool_id, creator_id),
         ).rowcount)
 
-    def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
-        """Saves a pending request; None if the User already has a row for this Pool."""
+    def _hold_open(self, pool_id: str, now: datetime) -> bool:
+        """Share the Pool's row lock if it is open, so it cannot lock or close before the request commits."""
+        return execute(
+            self._get_connection(),
+            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline) FOR SHARE",
+            (pool_id, now),
+        ).fetchone() is not None
+
+    def add_join_request(self, pool_id: str, request: Membership, now: datetime) -> Membership | None:
+        """Saves a pending request; None if the Pool is no longer open or the User already has a row for it."""
+        if not self._hold_open(pool_id, now):
+            return None
         return _only(self._membership_write(
             "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')"
             " ON CONFLICT (pool_id, user_id) DO NOTHING",
             (pool_id, request.user.id),
         ))
 
-    def approve_join_request(self, pool_id: str, user_id: str) -> Membership | None:
-        """Turns a pending request into a membership; None if it was no longer pending."""
+    def approve_join_request(self, pool_id: str, user_id: str, now: datetime) -> Membership | None:
+        """Turns a pending request into a membership; None if it is no longer pending or the Pool no longer open."""
+        if not self._hold_open(pool_id, now):
+            return None
         return _only(self._membership_write(
             "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND user_id = %s AND status = 'requested'",
             (pool_id, user_id),
         ))
 
-    def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
-        """Turns every pending request into a membership, oldest first."""
+    def approve_all_join_requests(self, pool_id: str, now: datetime) -> list[Membership] | None:
+        """Turns every pending request into a membership, oldest first; None if the Pool is no longer open."""
+        if not self._hold_open(pool_id, now):
+            return None
         return oldest_first(self._membership_write(
             "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'", (pool_id,)
         ))
@@ -333,8 +347,13 @@ class PostgresPoolRepository:
         ).fetchone()
         return _to_bet(row) if row else None
 
-    def create_bet(self, pool_id: str, new_bet: NewBet) -> Bet:
-        """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither."""
+    def create_bet(self, pool_id: str, new_bet: NewBet, now: datetime) -> Bet | None:
+        """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither.
+
+        None if the Pool is no longer open.
+        """
+        if not self._hold_open(pool_id, now):
+            return None
         bet_id = execute(
             self._get_connection(),
             "INSERT INTO bets (pool_id, statement, presentation, answer_type) VALUES (%s, %s, %s, %s) RETURNING id",

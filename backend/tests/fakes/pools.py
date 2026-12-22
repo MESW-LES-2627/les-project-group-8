@@ -200,7 +200,13 @@ class FakePoolRepository:
         self.pools.remove(pool)
         return True
 
-    def add_join_request(self, pool_id: str, request: Membership) -> Membership | None:
+    def _is_open(self, pool_id: str, now: datetime) -> bool:
+        """Like the real writes, which first lock the Pool's row only while it is open."""
+        return any(pool.id == pool_id and now < (pool.lock_at or pool.deadline) for pool in self.pools)
+
+    def add_join_request(self, pool_id: str, request: Membership, now: datetime) -> Membership | None:
+        if not self._is_open(pool_id, now):
+            return None
         # Like ON CONFLICT DO NOTHING on the (pool_id, user_id) key.
         if any(self._find(pool_id, request.user.id, status) for status in MembershipStatus):
             return None
@@ -208,18 +214,18 @@ class FakePoolRepository:
         self._update(pool_id, lambda items: items + (saved,))
         return saved
 
-    def approve_join_request(self, pool_id: str, user_id: str) -> Membership | None:
+    def approve_join_request(self, pool_id: str, user_id: str, now: datetime) -> Membership | None:
         found = self._find(pool_id, user_id, MembershipStatus.REQUESTED)
-        if found is None:
+        if found is None or not self._is_open(pool_id, now):
             return None
         approved = replace(found, status=MembershipStatus.MEMBER)
         self._update(pool_id, lambda items: tuple(approved if item is found else item for item in items))
         return approved
 
-    def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
+    def approve_all_join_requests(self, pool_id: str, now: datetime) -> list[Membership] | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
-        if pool is None:
-            return []
+        if pool is None or not self._is_open(pool_id, now):
+            return None
         approved: list[Membership] = []
         updated: list[Membership] = []
         for item in pool.memberships.entries:
@@ -252,7 +258,10 @@ class FakePoolRepository:
         self,
         pool_id: str,
         new_bet: NewBet,
-    ) -> Bet:
+        now: datetime,
+    ) -> Bet | None:
+        if not self._is_open(pool_id, now):
+            return None
         bet = Bet(
             id=str(uuid.uuid4()),
             pool_id=pool_id,

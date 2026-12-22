@@ -101,7 +101,7 @@ class PostgresPickRepository:
         return pick is not None and bool(self.delete_user_picks((bet_id,), user_id))
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
-        """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
+        """Save the Pick only while its Pool accepts Picks, its User is a Member and the answer fits its Bet."""
         connection = self._get_connection()
         answer_type, outcome_id, answer_text = _answer_columns(answer)
         # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
@@ -117,6 +117,14 @@ class PostgresPickRepository:
             connection,
             "SELECT 1 FROM bets WHERE id = %s AND answer_type = %s AND NOT resolved FOR SHARE",
             (bet_id, answer_type),
+        ).fetchone() is None:
+            return None
+        # Leaving and removal wait for this lock, so a removal that deletes the User's Picks sees this one.
+        if execute(
+            connection,
+            "SELECT 1 FROM memberships WHERE pool_id = (SELECT pool_id FROM bets WHERE id = %s)"
+            " AND user_id = %s AND status = 'member' FOR SHARE",
+            (bet_id, user_id),
         ).fetchone() is None:
             return None
         # A statement of its own sees Outcomes an edit replaced while the Bet lock was awaited.

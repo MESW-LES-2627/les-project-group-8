@@ -80,8 +80,12 @@ class PoolService:
 
     def create_bet(self, pool_id, payload, creator: User) -> tuple[Pool, Bet]:
         fields = parse_new_bet(payload)
-        pool = self.get_pool(pool_id)
-        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+        pool, now = self.get_pool(pool_id), self._clock()
+        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=now), now)
+        if bet is None:
+            # The Pool locked, closed or was deleted after it was read: say which.
+            self.get_pool(pool.id).add_bet(fields, by=creator, now=self._clock())
+            raise ConflictError("This pool changed while the bet was being added. Try again.")
         return pool, bet
 
     def update_bet(self, bet_id, payload, editor: User) -> Bet:
@@ -180,14 +184,14 @@ class PoolService:
 
         Simultaneous submissions can all pass the Pool's check; the database keeps the first, and
         the others read the Pool again and return that row. A request cancelled in between is made
-        again, once.
+        again, once. A Pool that locked or closed in between refuses when it is read again.
         """
         for _ in range(2):
-            pool = self.get_pool(pool_id)
-            request = pool.request_join(by=user, now=self._clock())
+            pool, now = self.get_pool(pool_id), self._clock()
+            request = pool.request_join(by=user, now=now)
             if request is None:
                 return pool.memberships.require_pending_request(user.id), False
-            saved = self._repository.add_join_request(pool.id, request)
+            saved = self._repository.add_join_request(pool.id, request, now)
             if saved is not None:
                 return saved, True
         raise ConflictError("Your join request changed while it was being sent. Try again.")
@@ -201,17 +205,24 @@ class PoolService:
         return self.get_pool(pool_id).pending_requests(by=user)
 
     def approve_request(self, pool_id, user_id, creator: User) -> Membership:
-        pool = self.get_pool(pool_id)
-        approved = pool.approve(str(user_id), by=creator, now=self._clock())
-        saved = self._repository.approve_join_request(pool.id, approved.user.id)
+        pool, now = self.get_pool(pool_id), self._clock()
+        approved = pool.approve(str(user_id), by=creator, now=now)
+        saved = self._repository.approve_join_request(pool.id, approved.user.id, now)
         if saved is None:
-            raise NotFoundError("Join request not found.")
+            # The request was cancelled, or the Pool locked or closed, after it was read: say which.
+            self.get_pool(pool.id).approve(str(user_id), by=creator, now=self._clock())
+            raise ConflictError("This pool changed while the request was being approved. Try again.")
         return saved
 
     def approve_all_requests(self, pool_id, creator: User) -> list[Membership]:
-        pool = self.get_pool(pool_id)
-        pool.approve_all(by=creator, now=self._clock())
-        return self._repository.approve_all_join_requests(pool.id)
+        pool, now = self.get_pool(pool_id), self._clock()
+        pool.approve_all(by=creator, now=now)
+        approved = self._repository.approve_all_join_requests(pool.id, now)
+        if approved is None:
+            # The Pool locked or closed after it was read: say which.
+            self.get_pool(pool.id).approve_all(by=creator, now=self._clock())
+            raise ConflictError("This pool changed while the requests were being approved. Try again.")
+        return approved
 
     def reject_request(self, pool_id, user_id, creator: User) -> None:
         pool = self.get_pool(pool_id)

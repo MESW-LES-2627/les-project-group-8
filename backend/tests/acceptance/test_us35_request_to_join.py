@@ -292,10 +292,10 @@ def test_simultaneous_requests_return_the_one_the_database_kept(client, pool_of_
     save = pool_repo.add_join_request
     kept = []
 
-    def other_submission_first(pool_id, request):
+    def other_submission_first(pool_id, request, at):
         if not kept:
-            kept.append(save(pool_id, request))
-        return save(pool_id, request)
+            kept.append(save(pool_id, request, at))
+        return save(pool_id, request, at)
 
     monkeypatch.setattr(pool_repo, "add_join_request", other_submission_first)
 
@@ -315,9 +315,9 @@ def test_a_request_cancelled_while_sending_is_made_again(client, pool_of_ana, po
     save = pool_repo.add_join_request
     calls = []
 
-    def taken_then_free(pool_id, request):
+    def taken_then_free(pool_id, request, at):
         calls.append(request)
-        return None if len(calls) == 1 else save(pool_id, request)
+        return None if len(calls) == 1 else save(pool_id, request, at)
 
     monkeypatch.setattr(pool_repo, "add_join_request", taken_then_free)
 
@@ -331,7 +331,7 @@ def test_a_request_cancelled_while_sending_is_made_again(client, pool_of_ana, po
 @pytest.mark.no_ac("concurrency: request keeps changing")
 def test_a_request_that_keeps_changing_is_a_conflict(client, pool_of_ana, pool_repo, monkeypatch):
     pool, _, (_, bruno_headers) = pool_of_ana
-    monkeypatch.setattr(pool_repo, "add_join_request", lambda pool_id, request: None)
+    monkeypatch.setattr(pool_repo, "add_join_request", lambda pool_id, request, at: None)
 
     response = ask(client, pool, bruno_headers)
 

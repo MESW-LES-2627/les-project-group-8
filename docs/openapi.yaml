@@ -716,6 +716,16 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Pool not found."
+        '409':
+          description: >
+            The Pool locked during the write and was unlocked before it was read again.
+            Nothing is saved; trying again may succeed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This pool changed while the bet was being added. Try again."
 
   /bets/{bet_id}:
     patch:

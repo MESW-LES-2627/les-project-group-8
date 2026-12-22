@@ -469,6 +469,60 @@ def test_pick_saved_while_another_request_locks_picks_is_refused(
     assert pick_repo.picks == {}
 
 
+JOINS_LOCKED = (409, {"error": "Join requests are closed while picks are locked."})
+LOCK_RACES = pytest.mark.parametrize(
+    "write, path, body, by, refused, retry",
+    [
+        ("create_bet", "bets", bet_payload(), "creator",
+         (400, {"error": "Bets cannot be added while picks are locked."}),
+         "This pool changed while the bet was being added. Try again."),
+        ("add_join_request", "requests", None, "carla", JOINS_LOCKED,
+         "Your join request changed while it was being sent. Try again."),
+        ("approve_join_request", "requests/{bruno}/approve", None, "creator", JOINS_LOCKED,
+         "This pool changed while the request was being approved. Try again."),
+        ("approve_all_join_requests", "requests/approve", None, "creator", JOINS_LOCKED,
+         "This pool changed while the requests were being approved. Try again."),
+    ],
+    ids=["add bet", "ask to join", "approve", "approve all"],
+)
+
+
+@pytest.mark.no_ac("race guard: the Pool locks between the check and the write")
+@pytest.mark.parametrize("unlocked_again", [False, True], ids=["stays locked", "unlocked again"])
+@LOCK_RACES
+def test_open_only_writes_are_refused_when_the_pool_locks_while_they_are_saved(
+    client, pool_of_ana, pool_repo, user_repo, monkeypatch, write, path, body, by, refused, retry, unlocked_again
+):
+    # Given an open Pool with Bruno's pending Join request, that locks after each request checks it
+    pool, ana, (bruno, bruno_headers) = pool_of_ana
+    _, carla_headers = sign_in(user_repo, name="Carla")
+    assert client.post(f"/api/pools/{pool['id']}/requests", headers=bruno_headers).status_code == 201
+    before = pool_repo.get_pool(pool["id"])
+    save = getattr(pool_repo, write)
+
+    def locked_first(*args):
+        at = args[-1]
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=at, require_unlocked=True), at)
+        saved = save(*args)
+        if unlocked_again:
+            pool_repo.update_pool(pool["id"], PoolChanges(lock_at=None), at)
+        return saved
+
+    monkeypatch.setattr(pool_repo, write, locked_first)
+
+    # When the write arrives
+    response = client.post(
+        f"/api/pools/{pool['id']}/{path.format(bruno=bruno.id)}",
+        json=body,
+        headers=ana if by == "creator" else carla_headers,
+    )
+
+    # Then nothing is saved, and the answer is the Pool's reason, or to try again if it no longer has one
+    assert (response.status_code, response.get_json()) == ((409, {"error": retry}) if unlocked_again else refused)
+    after = pool_repo.get_pool(pool["id"])
+    assert (after.bets, after.memberships) == (before.bets, before.memberships)
+
+
 @pytest.mark.ac("46.4")
 def test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again(
     client, pool_of_ana, pool_repo, pick_repo, now, monkeypatch
