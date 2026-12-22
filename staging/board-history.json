@@ -9,7 +9,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/738",
       "joined": "2026-12-21T02:20:11Z",
       "first_in_progress": "2026-12-21T12:34:06Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:35:21Z",
       "first_assigned": {
         "at": "2026-12-21T12:34:01Z",
         "login": "Alef-Keuffer"
@@ -22,7 +22,7 @@
       ],
       "estimate": 1,
       "opened": "2026-12-21T02:19:31Z",
-      "closed": null,
+      "closed": "2026-12-22T13:35:18Z",
       "status_at_t": null
     },
     {
@@ -31,7 +31,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/739",
       "joined": "2026-12-21T02:20:11Z",
       "first_in_progress": "2026-12-21T12:34:15Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:17Z",
       "first_assigned": {
         "at": "2026-12-21T12:34:09Z",
         "login": "Alef-Keuffer"
@@ -44,7 +44,7 @@
       ],
       "estimate": 2,
       "opened": "2026-12-21T02:19:33Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:15Z",
       "status_at_t": null
     },
     {
@@ -66,9 +66,12 @@
       "title": "Split the story recordings into one file per story",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/741",
       "joined": "2026-12-21T02:20:11Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T13:37:58Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T13:37:52Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 5,
       "opened": "2026-12-21T02:19:39Z",
@@ -128,9 +131,12 @@
       "title": "CI: Run screenshot captures with each revision\u2019s own showcase tests",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/548",
       "joined": "2026-12-21T02:20:12Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T13:37:56Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T13:37:51Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 3,
       "opened": "2026-12-15T14:20:39Z",
@@ -182,7 +188,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/298",
       "joined": "2026-12-21T02:20:12Z",
       "first_in_progress": "2026-12-21T12:36:17Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:54Z",
       "first_assigned": {
         "at": "2026-12-04T15:02:05Z",
         "login": "Alef-Keuffer"
@@ -195,7 +201,7 @@
       ],
       "estimate": 2,
       "opened": "2026-12-04T14:53:32Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:52Z",
       "status_at_t": null
     },
     {
@@ -218,7 +224,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/260",
       "joined": "2026-12-21T02:20:12Z",
       "first_in_progress": "2026-12-21T12:40:49Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:37:14Z",
       "first_assigned": {
         "at": "2026-12-01T16:43:53Z",
         "login": "Alef-Keuffer"
@@ -231,7 +237,7 @@
       ],
       "estimate": 2,
       "opened": "2026-12-01T16:43:52Z",
-      "closed": null,
+      "closed": "2026-12-22T13:37:12Z",
       "status_at_t": null
     },
     {
@@ -239,7 +245,7 @@
       "title": "Tag the tests that check the US5, US6, US7 and US9 acceptance criteria",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/261",
       "joined": "2026-12-21T02:20:12Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T13:38:06Z",
       "first_done": null,
       "first_assigned": {
         "at": "2026-12-01T16:43:57Z",
@@ -274,7 +280,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/186",
       "joined": "2026-12-21T02:20:13Z",
       "first_in_progress": null,
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:49Z",
       "first_assigned": {
         "at": "2026-11-25T10:32:46Z",
         "login": "Alef-Keuffer"
@@ -282,7 +288,7 @@
       "prs": [],
       "estimate": null,
       "opened": "2026-11-23T17:49:06Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:47Z",
       "status_at_t": null
     },
     {
@@ -378,9 +384,12 @@
       "title": "Cover the backend Pools modules' test gaps",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/746",
       "joined": "2026-12-21T12:37:24Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T13:38:04Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T13:37:59Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 3,
       "opened": "2026-12-21T12:37:19Z",
@@ -392,9 +401,12 @@
       "title": "Cover the backend Picks modules' test gaps",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/747",
       "joined": "2026-12-21T12:37:27Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T13:38:03Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T13:37:59Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 2,
       "opened": "2026-12-21T12:37:22Z",
@@ -406,9 +418,12 @@
       "title": "Cover the backend Users and shared modules' test gaps",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/748",
       "joined": "2026-12-21T12:37:30Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T13:38:12Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T13:38:07Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 1,
       "opened": "2026-12-21T12:37:26Z",
@@ -421,7 +436,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/749",
       "joined": "2026-12-21T12:37:34Z",
       "first_in_progress": "2026-12-21T12:40:53Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:39Z",
       "first_assigned": {
         "at": "2026-12-21T12:40:48Z",
         "login": "Alef-Keuffer"
@@ -434,7 +449,7 @@
       ],
       "estimate": 3,
       "opened": "2026-12-21T12:37:29Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:36Z",
       "status_at_t": null
     },
     {
@@ -443,7 +458,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/751",
       "joined": "2026-12-21T12:37:37Z",
       "first_in_progress": "2026-12-21T12:40:58Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:44Z",
       "first_assigned": {
         "at": "2026-12-21T12:40:51Z",
         "login": "Alef-Keuffer"
@@ -456,7 +471,7 @@
       ],
       "estimate": 3,
       "opened": "2026-12-21T12:37:33Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:42Z",
       "status_at_t": null
     },
     {
@@ -465,7 +480,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/752",
       "joined": "2026-12-21T12:37:41Z",
       "first_in_progress": "2026-12-21T12:41:02Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:22Z",
       "first_assigned": {
         "at": "2026-12-21T12:40:57Z",
         "login": "Alef-Keuffer"
@@ -478,7 +493,7 @@
       ],
       "estimate": 3,
       "opened": "2026-12-21T12:37:36Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:19Z",
       "status_at_t": null
     },
     {
@@ -487,7 +502,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/753",
       "joined": "2026-12-21T12:37:43Z",
       "first_in_progress": "2026-12-21T12:41:10Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:47Z",
       "first_assigned": {
         "at": "2026-12-21T12:41:03Z",
         "login": "Alef-Keuffer"
@@ -500,7 +515,7 @@
       ],
       "estimate": 3,
       "opened": "2026-12-21T12:37:39Z",
-      "closed": null,
+      "closed": "2026-12-22T13:36:44Z",
       "status_at_t": null
     },
     {
@@ -509,7 +524,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/754",
       "joined": "2026-12-21T12:37:47Z",
       "first_in_progress": "2026-12-21T12:41:05Z",
-      "first_done": null,
+      "first_done": "2026-12-22T13:36:17Z",
       "first_assigned": {
         "at": "2026-12-21T12:41:01Z",
         "login": "Alef-Keuffer"
@@ -522,6 +537,37 @@
       ],
       "estimate": 2,
       "opened": "2026-12-21T12:37:42Z",
+      "closed": "2026-12-22T13:36:14Z",
+      "status_at_t": null
+    },
+    {
+      "issue": 765,
+      "title": "The answer box empties when withdrawing a free-text answer fails",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/765",
+      "joined": "2026-12-22T13:35:28Z",
+      "first_in_progress": null,
+      "first_done": null,
+      "first_assigned": null,
+      "prs": [],
+      "estimate": 1,
+      "opened": "2026-12-22T13:35:16Z",
+      "closed": null,
+      "status_at_t": null
+    },
+    {
+      "issue": 766,
+      "title": "Local e2e tests fail intermittently: default confirmation email, logged out after login",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/766",
+      "joined": "2026-12-22T13:35:31Z",
+      "first_in_progress": "2026-12-22T13:38:18Z",
+      "first_done": null,
+      "first_assigned": {
+        "at": "2026-12-22T13:38:11Z",
+        "login": "Alef-Keuffer"
+      },
+      "prs": [],
+      "estimate": 3,
+      "opened": "2026-12-22T13:35:19Z",
       "closed": null,
       "status_at_t": null
     }
