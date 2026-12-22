@@ -450,9 +450,10 @@ def test_pick_saved_while_another_request_locks_picks_is_refused(
     bet = create_bet(client, pool["id"], ana)
     create_or_replace = pick_repo.create_or_replace
 
-    def locked_first(bet_id, user_id, answer, at):
-        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=at, require_unlocked=True), at)
-        return create_or_replace(bet_id, user_id, answer, at)
+    def locked_first(bet_id, user_id, answer, clock):
+        clock.now += timedelta(seconds=1)
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=clock.now, require_unlocked=True), clock.now)
+        return create_or_replace(bet_id, user_id, answer, clock)
 
     monkeypatch.setattr(pick_repo, "create_or_replace", locked_first)
 
@@ -479,10 +480,11 @@ def test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again(
     bet = create_bet(client, pool["id"], ana)
     create_or_replace = pick_repo.create_or_replace
 
-    def locked_during_write(bet_id, user_id, answer, at):
-        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=at, require_unlocked=True), at)
-        saved = create_or_replace(bet_id, user_id, answer, at)
-        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=None), at)
+    def locked_during_write(bet_id, user_id, answer, clock):
+        clock.now += timedelta(seconds=1)
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=clock.now, require_unlocked=True), clock.now)
+        saved = create_or_replace(bet_id, user_id, answer, clock)
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=None), clock.now)
         return saved
 
     monkeypatch.setattr(pick_repo, "create_or_replace", locked_during_write)
