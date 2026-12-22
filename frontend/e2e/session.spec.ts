@@ -6,7 +6,7 @@ import { logInAsNewUser, seedUser } from './seed.ts';
 const logOutButton = (page: Page) =>
 	page.getByRole('banner').getByRole('button', { name: 'Log out' });
 
-test('an existing Account logs in and stays logged in after a reload', { annotation: { type: 'no-ac', description: 'no story has an AC for logging in' } }, async ({ page }) => {
+test('5.2 an existing Account logs in and stays logged in after a reload', { tag: '@ac:5.2' }, async ({ page }) => {
 	const { email, name } = await seedUser();
 
 	await page.goto('/login');
@@ -29,7 +29,7 @@ test('logging out ends the session', { annotation: { type: 'no-ac', description:
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('an expired session that cannot be renewed is sent to login', { annotation: { type: 'no-ac', description: 'guards session renewal, which no story has an AC for' } }, async ({ page, context }) => {
+test('5.3 an expired session that cannot be renewed is sent to login', { tag: '@ac:5.3' }, async ({ page, context }) => {
 	await logInAsNewUser(page);
 	await editSession(context, (session) => {
 		session.expires_at = Math.floor(Date.now() / 1000) - 60;
@@ -40,7 +40,7 @@ test('an expired session that cannot be renewed is sent to login', { annotation:
 	await expect(page).toHaveURL(/\/login\?/);
 });
 
-test('a session with a forged access token is sent to login', { annotation: { type: 'no-ac', description: 'guards the frontend\'s token check; AC 2.9 checks the API\'s' } }, async ({ page, context }) => {
+test('5.3 a session with a forged access token is sent to login', { tag: '@ac:5.3' }, async ({ page, context }) => {
 	await logInAsNewUser(page);
 	await editSession(context, (session) => {
 		const [header, payload, signature] = session.access_token.split('.');
