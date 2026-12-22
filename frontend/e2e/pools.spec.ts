@@ -47,7 +47,7 @@ async function expectSavedPick(page: Page, statement: string, label: string): Pr
 	await expect(betCard(page, statement).getByRole('status')).toHaveText(`Saved: ${label}`);
 }
 
-test('a new Pool is created empty and its page shows its name, description and deadline', { annotation: { type: 'no-ac', description: 'checks the new Pool\'s page; AC 2.1 is checked against the API' } }, async ({
+test('6.2 a new Pool is created empty and its page shows its name, description and deadline', { tag: '@ac:6.2' }, async ({
 	page
 }) => {
 	await logInAsNewUser(page);
