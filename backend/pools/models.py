@@ -274,6 +274,21 @@ class Bet:
         """Read this Bet's answer from `fields`, or raise ValidationError."""
         return self.answer_strategy.parse_answer(fields, self)
 
+    def changes_from(self, fields: BetChangesInput) -> BetChanges:
+        """Return what `fields` changes in this Bet, checked with the rules of a new Bet, or raise ValidationError (US50)."""
+        statement = None
+        if fields.statement is not None:
+            statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+        if fields.answer_type is not None and fields.answer_type != self.answer_type:
+            # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
+            strategy = answer_strategy_for(fields.answer_type)
+            options, presentation = strategy.parse_shape(fields.options, fields.presentation)
+        else:
+            options, presentation = self.answer_strategy.parse_shape_changes(fields.options, fields.presentation)
+        return BetChanges(
+            statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
+        )
+
     def pick_correctness(self, pick_id: str, answer: Answer) -> bool | None:
         """How this Bet's Resolution judges the Pick; None if there is none or it gives no judgement."""
         return None if self.resolution is None else self.resolution.judge(pick_id, answer)
@@ -399,7 +414,7 @@ class Pool:
         self.state(now).require_bet_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
-        return _bet_changes(fields, current=bet.answer_strategy)
+        return bet.changes_from(fields)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
         self.memberships.require_creator(by, "Only the pool's creator can delete its bets.")
@@ -684,18 +699,3 @@ def new_bet(fields: BetInput) -> NewBet:
     statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
     options, presentation = answer_strategy_for(fields.answer_type).parse_shape(fields.options, fields.presentation)
     return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
-
-
-def _bet_changes(fields: BetChangesInput, current: AnswerStrategy) -> BetChanges:
-    """The changes in `fields` to a Bet with the strategy `current`, checked with the rules of a new Bet (US50)."""
-    statement = None
-    if fields.statement is not None:
-        statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    if fields.answer_type is not None and fields.answer_type != current.answer_type:
-        # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
-        options, presentation = answer_strategy_for(fields.answer_type).parse_shape(fields.options, fields.presentation)
-    else:
-        options, presentation = current.parse_shape_changes(fields.options, fields.presentation)
-    return BetChanges(
-        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
-    )
