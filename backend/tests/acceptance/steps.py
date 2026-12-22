@@ -141,7 +141,7 @@ def seed_pick(client, pool_repo, pick_repo, user, pool, headers, *, winner=None,
     make_member(pool_repo, pool, user)
     bet = create_bet(client, pool["id"], headers)
     # Seeded as if picked long before the Pool locked, so a test may then move its clock past the deadline.
-    pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]), SEEDED_AT)
+    pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]), lambda: SEEDED_AT)
     if winner is not None:
         pool_repo.resolve_bet(pool["id"], bet["id"], bet["options"][winner]["id"])
     return bet

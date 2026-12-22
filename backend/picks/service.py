@@ -121,9 +121,8 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        now = self._clock()
-        answer = pool.answer(bet_id, fields, by=user, now=now)
-        saved = self._repository.create_or_replace(bet_id, user.id, answer, now)
+        answer = pool.answer(bet_id, fields, by=user, now=self._clock())
+        saved = self._repository.create_or_replace(bet_id, user.id, answer, self._clock)
         if saved is not None:
             return saved
 

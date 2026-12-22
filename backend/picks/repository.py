@@ -3,7 +3,6 @@
 `get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
 
 from collections.abc import Callable
-from datetime import datetime
 
 from psycopg import Connection
 
@@ -92,26 +91,30 @@ class PostgresPickRepository:
         ).fetchone()
         # Read the clock after waiting for all locks. The Pick lock can take effect while
         # this request waits, even if the Bet was open when it arrived.
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
-            (pool_id, clock()),
-        ).fetchone() is None:
+        if not self._accepts_picks(pool_id, clock):
             return None
         return pick is not None and bool(self.delete_user_picks((bet_id,), user_id))
 
-    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
+    def _accepts_picks(self, pool_id: str, clock: Clock) -> bool:
+        """Whether the Pool is open right now. Call it once the rows it depends on are locked."""
+        return execute(
+            self._get_connection(),
+            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
+            (pool_id, clock()),
+        ).fetchone() is not None
+
+    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, clock: Clock) -> Pick | None:
         """Save the Pick only while its Pool accepts Picks, its User is a Member and the answer fits its Bet."""
         connection = self._get_connection()
         answer_type, outcome_id, answer_text = _answer_columns(answer)
         # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
         # time, deadline, answer type, or Resolution, and keep both rows stable until commit.
-        if execute(
+        pool = execute(
             connection,
-            "SELECT 1 FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s)"
-            " AND %s < COALESCE(lock_at, deadline) FOR SHARE",
-            (bet_id, now),
-        ).fetchone() is None:
+            "SELECT id FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s) FOR SHARE",
+            (bet_id,),
+        ).fetchone()
+        if pool is None:
             return None
         if execute(
             connection,
@@ -126,6 +129,9 @@ class PostgresPickRepository:
             " AND user_id = %s AND status = 'member' FOR SHARE",
             (bet_id, user_id),
         ).fetchone() is None:
+            return None
+        # The Creator can lock Picks while this request waits, even if the Pool was open when it arrived.
+        if not self._accepts_picks(pool["id"], clock):
             return None
         # A statement of its own sees Outcomes an edit replaced while the Bet lock was awaited.
         row = execute(

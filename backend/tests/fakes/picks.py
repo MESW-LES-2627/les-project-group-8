@@ -71,7 +71,7 @@ class FakePickRepository:
         bet_id: str,
         user_id: str,
         answer: Answer,
-        now: datetime,
+        clock: Clock,
     ) -> Pick | None:
         for pool in self._pools.pools:
             bet = pool.find_bet(bet_id)
@@ -79,7 +79,7 @@ class FakePickRepository:
                 break
         else:
             return None
-        if now >= (pool.lock_at or pool.deadline) or bet.resolution is not None or not _fits(bet, answer):
+        if clock() >= (pool.lock_at or pool.deadline) or bet.resolution is not None or not _fits(bet, answer):
             return None
         if pool.memberships.membership_of(user_id) != MembershipStatus.MEMBER:
             return None
