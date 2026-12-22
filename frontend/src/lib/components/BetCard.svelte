@@ -48,6 +48,7 @@
 	const isText = $derived(bet.answer_type === 'text');
 	// One switch for the wording: text Bets take answers, choice Bets take picks.
 	const noun = $derived(isText ? 'answer' : 'pick');
+	const errorId = $derived(`pick-error-${bet.id}`);
 	const error = $derived(isText || choiceDraft === null ? form?.error : choiceError);
 	// What the User saved, as it reads on screen: an option's label or their own text.
 	const picked = $derived(
@@ -140,6 +141,7 @@
 	<EditBetControl {bet} {poolStatus} />
 	{#if error}
 		<p
+			id={errorId}
 			role="alert"
 			class="mt-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[var(--danger)]"
 		>
@@ -170,19 +172,26 @@
 					autocomplete="off"
 					value={typed}
 					class={inputClass}
-					aria-describedby={`answer-hint-${bet.id}`}
+					aria-describedby={error ? `${errorId} answer-hint-${bet.id}` : `answer-hint-${bet.id}`}
 				/>
 				<p id={`answer-hint-${bet.id}`} class="mt-1 text-xs text-[var(--text-subtle)]">Up to 500 characters.</p>
 			{:else if bet.presentation === 'dropdown'}
 				<label for={`outcome-${bet.id}`} class={labelClass}>Your pick</label>
-				<select id={`outcome-${bet.id}`} name="outcome_id" required class={inputClass} onchange={saveChoice}>
+				<select
+					id={`outcome-${bet.id}`}
+					name="outcome_id"
+					required
+					class={inputClass}
+					onchange={saveChoice}
+					aria-describedby={error ? errorId : undefined}
+				>
 					<option value="" disabled selected={selected === ''}>Select an option</option>
 					{#each bet.options as option (option.id)}
 						<option value={option.id} selected={selected === option.id}>{option.label}</option>
 					{/each}
 				</select>
 			{:else}
-				<fieldset>
+				<fieldset aria-describedby={error ? errorId : undefined}>
 					<legend class={labelClass}>Your pick</legend>
 					<div class="mt-2.5 grid gap-2">
 						{#each bet.options as option (option.id)}

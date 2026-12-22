@@ -8,7 +8,8 @@
 		autocomplete = 'current-password',
 		required = true,
 		minlength,
-		ariaInvalid
+		ariaInvalid,
+		ariaDescribedby
 	}: {
 		id?: string;
 		name?: string;
@@ -16,6 +17,7 @@
 		required?: boolean;
 		minlength?: number;
 		ariaInvalid?: 'true' | undefined;
+		ariaDescribedby?: string;
 	} = $props();
 
 	let showPassword = $state(false);
@@ -30,6 +32,7 @@
 		{required}
 		{minlength}
 		aria-invalid={ariaInvalid}
+		aria-describedby={ariaDescribedby}
 		class="{inputBaseClass} pr-10"
 	/>
 	<button

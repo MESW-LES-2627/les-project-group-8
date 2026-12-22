@@ -107,12 +107,13 @@ Besides the tests, CI does the following.
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked
   before the tag exists.
 - **Screenshot diffs.** [`screenshots.yml`](../.github/workflows/screenshots.yml)
-  captures each screen the PR's showcase specs cover, on the base and on the
-  PR, at desktop and mobile width. One PR comment, edited on each push, shows
-  before, after and diff images. A visual change never fails it; only a crash
-  of the showcase specs does.
+  captures the base and the PR, each with its own showcase specs, at desktop
+  and mobile width, and
+  [pairs the images by name](../frontend/README.md#showcase-screenshots). One
+  PR comment, edited on each push, shows before, after and diff images. A
+  visual change never fails it; only a crash of the PR's showcase specs does.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
-  each test in `frontend/e2e/*.story.ts` on every push to `staging` and
+  each test in the `*.story.ts` specs on every push to `staging` and
   rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.

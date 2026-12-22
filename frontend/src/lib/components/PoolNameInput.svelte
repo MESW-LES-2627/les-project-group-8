@@ -15,7 +15,8 @@
 	{value}
 	class={inputClass}
 	aria-invalid={error ? 'true' : undefined}
+	aria-describedby={error ? 'name-error' : undefined}
 />
 {#if error}
-	<p class={errorClass}>{error}</p>
+	<p id="name-error" class={errorClass}>{error}</p>
 {/if}

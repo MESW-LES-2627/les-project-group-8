@@ -2,9 +2,10 @@ name: Screenshots
 
 # Before/after screenshots of every screen a PR changes, in one PR comment edited on each push,
 # in a desktop and in a mobile viewport (screens named `-mobile`), each in a run of its own.
-# The PR's showcase specs (frontend/e2e/*.showcase.ts) capture its base and the PR itself in two
-# parallel jobs; `publish` compares their images pixel by pixel. A visual change never fails this
-# workflow, only a crash of the PR's showcase specs. Not a required check.
+# The base and the PR are captured in two parallel jobs, each with its own app, showcase specs
+# (*.showcase.ts), helpers and Playwright config; `publish` pairs their images by filename and compares
+# them pixel by pixel. A visual change never fails this workflow, only a crash of the PR's showcase
+# specs. Not a required check.
 on:
   pull_request:
     paths:
@@ -42,15 +43,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ env.SIDE == 'base' && github.event.pull_request.base.sha || '' }}
-
-      # The base's app with the PR's showcase specs and config, and the local Supabase script that
-      # the PR's e2e/run.sh calls (it may be newer than the base's, or missing from it).
-      - name: Use the PR's showcase specs
-        if: env.SIDE == 'base'
-        run: |
-          git fetch --depth=1 origin ${{ github.sha }}
-          rm -rf e2e
-          git checkout FETCH_HEAD -- e2e playwright.config.ts ../scripts/local-supabase.sh
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
@@ -247,7 +239,7 @@ jobs:
               if [ "$svelte_changed" -gt 0 ]; then
                 echo
                 echo '> [!WARNING]'
-                echo '> This PR edits Svelte components (`frontend/src/**/*.svelte`) without changing any showcase screenshot. If the UI change lives inside a folded panel, modal, or interactive state, add a capture to `frontend/e2e/screens.showcase.ts`.'
+                echo '> This PR edits Svelte components (`frontend/src/**/*.svelte`) without changing any showcase screenshot. If the UI change lives inside a folded panel, modal, or interactive state, add a capture to a `*.showcase.ts` spec.'
               fi
             else
               [ "$BASE_CAPTURED" = true ] || printf 'After only (base could not be captured).\n\n'

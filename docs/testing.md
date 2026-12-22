@@ -57,7 +57,7 @@ Known gaps, each with an open issue: migration data preservation (#198) and the 
 ### Rules
 
 - A PR that changes behaviour carries its tests, or says here why not ([PR template](../.github/pull_request_template.md)).
-- A PR that ships a UI user story adds its recording to `frontend/e2e/stories.story.ts`, and a PR that adds a user-facing route adds it to `frontend/e2e/screens.showcase.ts` ([PR template](../.github/pull_request_template.md)).
+- A PR that ships a UI user story adds its recording to a `*.story.ts` spec, and a PR that adds a user-facing route adds it to a `*.showcase.ts` spec ([PR template](../.github/pull_request_template.md)).
 - A new coverage exclusion is added to the table above in the same PR, naming the automated layer that covers it.
 - A hand check is a gap with an open issue, never a reason something counts as covered.
 - Coverage is reported, not enforced: no threshold fails a build.
@@ -128,9 +128,9 @@ Behaviour of a library we configure, such as PyJWT's key refetch and cooldown, i
 
 ## Fake repositories
 
-`create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from `tests/fakes.py`, with Pool/Bet creation and reads, and `create_or_replace`/`list_user_picks` for Picks. The fake user repository also has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them; the app itself never creates Users.
+`create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from `tests/fakes/`, one module per feature (`users.py`, `pools.py`, `picks.py`), with Pool/Bet creation and reads, and `create_or_replace`/`list_user_picks` for Picks. The fake user repository also has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them; the app itself never creates Users.
 
-`create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module.
+`create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` (`tests/fakes/clock.py`) that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module.
 
 As a result, everything above the database is real in every test: routes, services, validation, and JSON. The only thing replaced is the storage. Tests are fast, independent, and don't touch the shared Supabase database. The fakes live only in `tests/` and are never used by the running app.
 
@@ -204,4 +204,5 @@ pnpm test:e2e
 | `e2e/pools.spec.ts` | a new Pool is created empty and shows its name, description and deadline; the pick/detail flow; another User sees neither the creator's Picks nor the authoring controls, and each keeps their own Pick (AC 16.1–16.2); a dropdown Bet's labelled, ordered Outcomes with none selected (AC 27.2); a free-text Bet is added, answered, and its answer changed after a reload (AC 28.1, 28.3, 28.6) |
 | `e2e/leaderboard.spec.ts` | after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank (AC 24.1, 31.1–31.3); a Pool with no Picks shows an empty Leaderboard (AC 31.4); before the deadline, a Pool with Picks shows no Leaderboard (AC 31.6) |
 | `e2e/record.spec.ts` | a User's Record (US34); choosing Pools narrows it and Back to all covers every Pool again (AC 32.1, 32.5), a Record with no resolved Pick shows 0 wins and 0 losses (AC 32.3), a Record cannot be asked for over no Pools (AC 34.12), and an open Pool is rejected with an explanation (AC 32.7) |
+| `e2e/field-errors.spec.ts` | sign-up, log-in and account fields have the error text as their accessible description while the error shows, and none before |
 | `e2e/rename.spec.ts` | a User renames themselves from the header and the header and a Pool's creator line show the new name after reload (AC 30.1, 30.4); a blank name is rejected and the saved name stays (AC 30.3) |
