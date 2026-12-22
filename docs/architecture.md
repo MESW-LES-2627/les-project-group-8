@@ -157,9 +157,9 @@ same `PATCH`.
 `POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
 before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
 each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
-now, and `lock_at <= deadline`). The Pick write locks the Pool row, the Bet and the User's
-membership row `FOR SHARE`, so no Pick is saved for a User who is no longer a Member. Only then
-does it read the clock and check the lock, or with none the deadline, so a lock set while it
+now, and `lock_at <= deadline`). The Pick write locks the Pool row and the Bet `FOR SHARE`, and
+the User's membership row `FOR NO KEY UPDATE`, so no Pick is saved for a User who is no longer a
+Member and a second save of the same Pick waits for the first. Only then does it read the clock and check the lock, or with none the deadline, so a lock set while it
 waited refuses the Pick. It also checks the answer as described below. Adding a Bet, asking to
 join and approving requests check the Pool the same way (`_hold_open()`), and so does a Bet edit.
 They save nothing if the Pool locked or closed after the service read it.
