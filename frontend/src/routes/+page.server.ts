@@ -1,22 +1,32 @@
 import { ApiError, listPools } from '#lib/server/api.ts';
+import { asViewer } from '#lib/server/viewer.ts';
 import { homeQuery, pickFeaturedPool } from '#lib/poolQuery.ts';
 import type { PoolSummary } from '#lib/types.ts';
 
-export async function load({ url, locals, parent }) {
-	const { user } = await parent();
-	// My Pools needs a User; a session without one sees Explore, like a logged-out visitor.
-	const hasUser = user !== null;
-	const query = homeQuery(url.searchParams, hasUser);
-	const token = hasUser ? locals.session?.access_token : undefined;
+export async function load({ url, locals, cookies }) {
+	// A session is taken to have a User until My Pools is refused for lack of one. On Explore it is
+	// never refused, and nothing there depends on it.
+	let hasUser = false;
+	function readPools(asUser: boolean, token?: string): Promise<PoolSummary[]> {
+		hasUser = asUser;
+		const { scope, name, regex, creator, member } = homeQuery(url.searchParams, hasUser);
+		return listPools({ scope, name, regex, creator, member }, token);
+	}
 
 	let pools: PoolSummary[] = [];
 	let loadError: string | null = null;
 	let searchError: string | null = null;
 
 	try {
-		pools = await listPools(
-			{ scope: query.scope, name: query.name, regex: query.regex, creator: query.creator, member: query.member },
-			token
+		pools = await asViewer(
+			(token) =>
+				readPools(token !== undefined, token).catch((error) => {
+					// An Account with no User sees Explore, like a logged-out visitor.
+					if (error instanceof ApiError && error.noUser) return readPools(false, token);
+					throw error;
+				}),
+			locals,
+			cookies
 		);
 	} catch (error) {
 		// A refused search (bad pattern or too long) belongs under the search box, not as a page error.

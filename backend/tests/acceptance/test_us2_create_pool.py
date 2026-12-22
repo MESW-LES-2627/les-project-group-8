@@ -159,7 +159,7 @@ def test_pool_naming_its_creator_is_rejected(
     assert pool_repo.pools == []
 
 
-@pytest.mark.ac("2.2")
+@pytest.mark.ac("2.2", "6.1")
 def test_deadline_is_returned_in_utc(
     client,
     user_repo,
@@ -181,7 +181,7 @@ def test_deadline_is_returned_in_utc(
 
 
 @pytest.mark.parametrize("days_from_now", [0, -1, -365])
-@pytest.mark.ac("2.5")
+@pytest.mark.ac("2.5", "6.3")
 def test_deadline_not_in_the_future_is_rejected(
     client,
     user_repo,
