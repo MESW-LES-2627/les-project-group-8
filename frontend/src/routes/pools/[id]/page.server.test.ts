@@ -66,8 +66,8 @@ const fullPool: Pool = {
 	members: [creator]
 };
 
-function poolPage() {
-	const locals = { session } as unknown as App.Locals;
+function poolPage(userId = creator.id) {
+	const locals = { session, userId } as unknown as App.Locals;
 	const deleteCookie = vi.fn();
 	const cookies = {
 		getAll: () => [{ name: 'sb-test-auth-token' }, { name: 'preferences' }],
@@ -77,8 +77,7 @@ function poolPage() {
 		params: { id: preview.id },
 		locals,
 		cookies,
-		url: new URL('https://bets.example/pools/pool-1?created'),
-		parent: async () => ({ user: creator })
+		url: new URL('https://bets.example/pools/pool-1?created')
 	} as unknown as Parameters<typeof load>[0];
 	return { locals, deleteCookie, run: () => load(event) };
 }
@@ -109,7 +108,7 @@ describe('Pool page load', () => {
 		});
 		expect(getPool).toHaveBeenNthCalledWith(1, preview.id, session.access_token);
 		if (expired) {
-			expect(getPool).toHaveBeenNthCalledWith(2, preview.id);
+			expect(getPool).toHaveBeenNthCalledWith(2, preview.id, undefined);
 			expect(locals.session).toBeNull();
 			expect(deleteCookie).toHaveBeenCalledExactlyOnceWith('sb-test-auth-token', { path: '/' });
 		} else {
@@ -148,6 +147,15 @@ describe('Pool page load', () => {
 		expect(listJoinRequests).toHaveBeenCalledWith(fullPool.id, session.access_token);
 		expect(locals.session).toBe(clearsSession ? null : session);
 		expect(deleteCookie).toHaveBeenCalledTimes(clearsSession ? 1 : 0);
+	});
+
+	it('does not ask for Join requests for a Member who is not the Creator', async () => {
+		vi.mocked(getPool).mockResolvedValueOnce(fullPool);
+		vi.mocked(getLeaderboard).mockResolvedValueOnce([]);
+		vi.mocked(listPicks).mockResolvedValueOnce([]);
+
+		expect(await poolPage('user-2').run()).toMatchObject({ pool: fullPool, pendingRequests: 0 });
+		expect(listJoinRequests).not.toHaveBeenCalled();
 	});
 });
 
