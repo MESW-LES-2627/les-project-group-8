@@ -644,7 +644,7 @@ of how many services use it.
 
 ## 5.4. Layered Architecture — separating business rules from HTTP and storage
 
-The code below is [`e34ff30`](https://github.com/MESW-LES-2627/les-project-group-8/tree/e34ff3038873a4522075f38c1a3e6d0f50f67c5d) (22 December 2026).
+The code below is [`37c3cdb`](https://github.com/MESW-LES-2627/les-project-group-8/tree/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461) (22 December 2026).
 
 ### Problem in context
 
@@ -690,32 +690,32 @@ Infrastructure, and they divide the inside of each business module of
 
 *Infrastructure sits above the Domain.* The Domain may not depend on
 Infrastructure, so Infrastructure cannot be a layer below it. The
-[repositories import the model](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/repository.py#L16-L37)
+[repositories import the model](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/repository.py#L16-L37)
 to build Pools from rows, and the services call a repository that
-[`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/app.py#L31-L71) gives them and never import it
+[`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/app.py#L31-L71) gives them and never import it
 ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)).
 Evans accepts related patterns, such as Hexagonal Architecture, to the degree
 that they keep the domain model free of other concerns.
 
 *A layer may use any layer below it, not only the next one.* The
-[serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/serializers.py#L29-L40) ask the Pool for
+[serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/serializers.py#L29-L40) ask the Pool for
 its status and for which results are revealed, without a service method that would
 only forward the call.
 
 *No layer calls a higher one by name.* The model reports a broken rule by
 raising an exception, and the
-[error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/shared/error_handlers.py#L12-L31) turn it into
+[error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/shared/error_handlers.py#L12-L31) turn it into
 a status code. When a Resolution must judge the text Picks, the service passes
-the Pool [a function that finds them](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/resolutions/service.py#L21-L23).
+the Pool [a function that finds them](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/resolutions/service.py#L21-L23).
 
 **Mapping to the implementation.**
 
 | Layer | Concrete implementation | Responsibility | Imports |
 | --- | --- | --- | --- |
-| Presentation | Blueprints such as [`create_picks_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/picks/routes.py#L14-L55), the [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/serializers.py#L11-L68) and the [error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/shared/error_handlers.py#L12-L46) | Turn a request into a service call, and a result or an error into JSON and a status code. | Application, Domain |
-| Application | [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/users/service.py#L13-L15), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/service.py#L24-L27), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/picks/service.py#L17-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/resolutions/service.py#L11-L15), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/scores/service.py#L15-L20) and [`pools.requests`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/requests.py#L1-L7) | Run a use case. [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/picks/service.py#L114-L136) loads the Pool, asks it and saves the answer. `requests` checks the shape of a JSON body. | Domain, and the services of other modules |
-| Domain | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/models.py#L306-L318), [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/models.py#L268-L276), the [states](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/states.py#L30-L66), the [answer strategies](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/answers.py#L87-L107), [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/picks/models.py#L10-L22), [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/users/models.py#L6-L10) and the [scoring model](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/scores/models.py#L12-L114) | Decide who may act, what each phase allows, which answers are valid, and the scores and ranks. | Other domain modules, and the [exceptions](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/shared/errors.py#L1-L21) and text checks in `shared` |
-| Infrastructure | [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/users/repository.py#L20-L22), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/repository.py#L63-L65), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/picks/repository.py#L21-L23) and [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/shared/db.py#L38-L72) | Run the SQL, lock rows, map them to domain objects and give each request one transaction. | Domain. `shared/db.py` also imports Flask, to end the transaction with the request. |
+| Presentation | Blueprints such as [`create_picks_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/picks/routes.py#L14-L55), the [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/serializers.py#L11-L68) and the [error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/shared/error_handlers.py#L12-L46) | Turn a request into a service call, and a result or an error into JSON and a status code. | Application, Domain |
+| Application | [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/users/service.py#L13-L15), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/service.py#L24-L27), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/picks/service.py#L17-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/resolutions/service.py#L11-L15), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/scores/service.py#L15-L20) and [`pools.requests`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/requests.py#L1-L7) | Run a use case. [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/picks/service.py#L114-L135) loads the Pool, asks it and saves the answer. `requests` checks the shape of a JSON body. | Domain, and the services of other modules |
+| Domain | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/models.py#L306-L318), [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/models.py#L268-L276), the [states](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/states.py#L30-L66), the [answer strategies](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/answers.py#L87-L107), [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/picks/models.py#L10-L22), [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/users/models.py#L6-L10) and the [scoring model](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/scores/models.py#L12-L114) | Decide who may act, what each phase allows, which answers are valid, and the scores and ranks. | Other domain modules, and the [exceptions](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/shared/errors.py#L1-L21) and text checks in `shared` |
+| Infrastructure | [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/users/repository.py#L20-L22), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/repository.py#L63-L65), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/picks/repository.py#L20-L22) and [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/shared/db.py#L38-L72) | Run the SQL, lock rows, map them to domain objects and give each request one transaction. | Domain. `shared/db.py` also imports Flask, to end the transaction with the request. |
 
 A module has only the layers it needs. Resolutions and Scores have no
 repository. Both read through the other services, and Resolutions also saves
@@ -749,7 +749,7 @@ Presentation turns it into a status code.*
 - *One rule serves several views.* Home and the Pool page return different
   JSON, and both ask the domain whether a Pool is open.
 - *The isolation is checked, not only agreed.* The
-  [Import Linter contracts](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/.importlinter#L12-L66) fail CI when
+  [Import Linter contracts](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/.importlinter#L12-L66) fail CI when
   a domain module imports another layer, Flask or Psycopg, when a service
   imports Flask or a repository, or when a repository imports a service. The
   domain contract, added on 22 December, first failed on our own code. The
@@ -763,11 +763,12 @@ Presentation turns it into a status code.*
 
 - *We repeat some rules in the database on purpose.* The Pool decides, and
   Postgres refuses what is no longer valid. The Creator can lock Picks while
-  one is being saved, so the repository checks the time again in SQL
-  ([`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/picks/repository.py#L103-L121),
+  one is being saved, so the repository locks the Pool and then checks the
+  time again in SQL
+  ([`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/picks/repository.py#L106-L127),
   [ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)). A sign-up
   creates its User through a database trigger, without passing through Flask,
-  so a [constraint](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/migrations/003a_create_user_on_signup.sql#L9-L12)
+  so a [constraint](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/migrations/003a_create_user_on_signup.sql#L9-L12)
   also limits the name. The cost is that changing one of these rules means
   changing both places.
 - *The HTTP status decides the commit.* Each request runs in one transaction,
@@ -783,15 +784,15 @@ Presentation turns it into a status code.*
 - *The API's field names reach past Presentation.* The services receive the
   JSON body and read it, most of them through `pools.requests`, and the home
   list's query string is read in
-  [`listing.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/listing.py#L99-L110). The Pool takes typed
+  [`listing.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/listing.py#L99-L110). The Pool takes typed
   values, but its messages still
-  [name the field at fault](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/models.py#L674-L676), because
+  [name the field at fault](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/models.py#L674-L676), because
   the API returns them as they are.
 - *The layers do not place a rule by themselves.* The first split left much of
   the business logic in the services until §6.2, and an import check cannot see
   that, so we look for it in review. The User's name limit is in
-  [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/users/service.py#L30-L36), because `User` is
-  plain data, and the [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/e34ff3038873a4522075f38c1a3e6d0f50f67c5d/backend/pools/serializers.py#L46-L48)
+  [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/users/service.py#L30-L36), because `User` is
+  plain data, and the [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461/backend/pools/serializers.py#L46-L48)
   choose the fields that only the Creator gets. The domain contract also lists
   its modules by name, so a new one must be added to it.
 

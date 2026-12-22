@@ -19,8 +19,8 @@ H -> A : save_pick(pool_id, bet_id, payload, user)
 A -> A : parse_answer(payload),\nget the Pool from PoolService
 A -> D : answer(bet_id, fields, by, now)
 D --> A : Answer
-A -> R : create_or_replace(bet_id, user_id, answer, now)
-R -> R : lock the Pool and the Bet,\nrepeat the conditions in SQL
+A -> R : create_or_replace(bet_id, user_id, answer, clock)
+R -> R : lock the Pool and the Bet, read the clock,\nrepeat the conditions in SQL
 R --> A : None, the Creator locked Picks meanwhile
 A -> D : pickable_bet(bet_id, by, now),\non the Pool read again
 D --> A : raises ValidationError
