@@ -96,10 +96,18 @@
       "title": "Merge the test helpers that the run duplicated",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/742",
       "joined": "2026-12-21T02:20:11Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T21:48:15Z",
       "first_done": null,
-      "first_assigned": null,
-      "prs": [],
+      "first_assigned": {
+        "at": "2026-12-22T21:48:09Z",
+        "login": "Alef-Keuffer"
+      },
+      "prs": [
+        {
+          "number": 785,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/785"
+        }
+      ],
       "estimate": 2,
       "opened": "2026-12-21T02:19:42Z",
       "closed": null,
@@ -188,13 +196,18 @@
       "title": "On mobile, wrap the header and let the Leaderboard table scroll",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/297",
       "joined": "2026-12-21T02:20:12Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T21:47:59Z",
       "first_done": null,
       "first_assigned": {
         "at": "2026-12-04T15:02:01Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 784,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/784"
+        }
+      ],
       "estimate": 2,
       "opened": "2026-12-04T14:53:29Z",
       "closed": null,
@@ -227,9 +240,12 @@
       "title": "Show immediate navigation feedback during route transitions",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/524",
       "joined": "2026-12-21T02:20:12Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T21:48:02Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T21:47:57Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 3,
       "opened": "2026-12-09T14:47:36Z",
