@@ -72,10 +72,11 @@ class PostgresUserRepository #F8EBD6
 
 Pool *-- "1" Memberships
 Pool *-- "0..*" Bet
-Bet *-- "0..10" Outcome
+Bet *-- "0, 2..10" Outcome
 Bet *-- "0..1" Resolution
 
 Pick ..> Bet : bet_id
+Resolution ..> Pick : judged Picks
 Pick ..> User : user
 Memberships ..> User : user ids
 
