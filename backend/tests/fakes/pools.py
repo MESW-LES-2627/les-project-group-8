@@ -32,6 +32,7 @@ from pools.models import (
     UserSummary,
     oldest_first,
 )
+from shared.clock import Clock
 from tests.fakes.users import FakeUserRepository
 
 
@@ -200,12 +201,12 @@ class FakePoolRepository:
         self.pools.remove(pool)
         return True
 
-    def _is_open(self, pool_id: str, now: datetime) -> bool:
-        """Like the real writes, which first lock the Pool's row only while it is open."""
-        return any(pool.id == pool_id and now < (pool.lock_at or pool.deadline) for pool in self.pools)
+    def _is_open(self, pool_id: str, clock: Clock) -> bool:
+        """Like the real writes, which read the clock once they hold the Pool's row lock."""
+        return any(pool.id == pool_id and clock() < (pool.lock_at or pool.deadline) for pool in self.pools)
 
-    def add_join_request(self, pool_id: str, request: Membership, now: datetime) -> Membership | None:
-        if not self._is_open(pool_id, now):
+    def add_join_request(self, pool_id: str, request: Membership, clock: Clock) -> Membership | None:
+        if not self._is_open(pool_id, clock):
             return None
         # Like ON CONFLICT DO NOTHING on the (pool_id, user_id) key.
         if any(self._find(pool_id, request.user.id, status) for status in MembershipStatus):
@@ -214,17 +215,17 @@ class FakePoolRepository:
         self._update(pool_id, lambda items: items + (saved,))
         return saved
 
-    def approve_join_request(self, pool_id: str, user_id: str, now: datetime) -> Membership | None:
+    def approve_join_request(self, pool_id: str, user_id: str, clock: Clock) -> Membership | None:
         found = self._find(pool_id, user_id, MembershipStatus.REQUESTED)
-        if found is None or not self._is_open(pool_id, now):
+        if found is None or not self._is_open(pool_id, clock):
             return None
         approved = replace(found, status=MembershipStatus.MEMBER)
         self._update(pool_id, lambda items: tuple(approved if item is found else item for item in items))
         return approved
 
-    def approve_all_join_requests(self, pool_id: str, now: datetime) -> list[Membership] | None:
+    def approve_all_join_requests(self, pool_id: str, clock: Clock) -> list[Membership] | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
-        if pool is None or not self._is_open(pool_id, now):
+        if pool is None or not self._is_open(pool_id, clock):
             return None
         approved: list[Membership] = []
         updated: list[Membership] = []
@@ -258,9 +259,9 @@ class FakePoolRepository:
         self,
         pool_id: str,
         new_bet: NewBet,
-        now: datetime,
+        clock: Clock,
     ) -> Bet | None:
-        if not self._is_open(pool_id, now):
+        if not self._is_open(pool_id, clock):
             return None
         bet = Bet(
             id=str(uuid.uuid4()),
@@ -280,7 +281,8 @@ class FakePoolRepository:
                 return copy(bet)
         raise AssertionError("Cannot seed a bet without its pool.")
 
-    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, clock: Clock) -> Bet | None:
+        now = clock()
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
         if pool is None or pool.deadline <= now:
             return None

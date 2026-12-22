@@ -80,8 +80,8 @@ class PoolService:
 
     def create_bet(self, pool_id, payload, creator: User) -> tuple[Pool, Bet]:
         fields = parse_new_bet(payload)
-        pool, now = self.get_pool(pool_id), self._clock()
-        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=now), now)
+        pool = self.get_pool(pool_id)
+        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()), self._clock)
         if bet is None:
             # The Pool locked, closed or was deleted after it was read: say which.
             self.get_pool(pool.id).add_bet(fields, by=creator, now=self._clock())
@@ -92,9 +92,11 @@ class PoolService:
         """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
         fields = parse_bet_changes(payload)
         bet_id = require_uuid(bet_id, "Bet not found.")
-        pool, now = self._pool_for_bet(bet_id), self._clock()
-        changes = pool.bet_changes_from(bet_id, fields, by=editor, now=now, has_picks=self._has_picks(pool, bet_id))
-        saved = self._repository.update_bet(pool.id, bet_id, changes, now)
+        pool = self._pool_for_bet(bet_id)
+        changes = pool.bet_changes_from(
+            bet_id, fields, by=editor, now=self._clock(), has_picks=self._has_picks(pool, bet_id)
+        )
+        saved = self._repository.update_bet(pool.id, bet_id, changes, self._clock)
         if saved is None:
             # A Pick, a Resolution or the deadline came after the Pool was read: say which.
             current_pool = self._pool_for_bet(bet_id)
@@ -187,11 +189,11 @@ class PoolService:
         again, once. A Pool that locked or closed in between refuses when it is read again.
         """
         for _ in range(2):
-            pool, now = self.get_pool(pool_id), self._clock()
-            request = pool.request_join(by=user, now=now)
+            pool = self.get_pool(pool_id)
+            request = pool.request_join(by=user, now=self._clock())
             if request is None:
                 return pool.memberships.require_pending_request(user.id), False
-            saved = self._repository.add_join_request(pool.id, request, now)
+            saved = self._repository.add_join_request(pool.id, request, self._clock)
             if saved is not None:
                 return saved, True
         raise ConflictError("Your join request changed while it was being sent. Try again.")
@@ -205,9 +207,9 @@ class PoolService:
         return self.get_pool(pool_id).pending_requests(by=user)
 
     def approve_request(self, pool_id, user_id, creator: User) -> Membership:
-        pool, now = self.get_pool(pool_id), self._clock()
-        approved = pool.approve(str(user_id), by=creator, now=now)
-        saved = self._repository.approve_join_request(pool.id, approved.user.id, now)
+        pool = self.get_pool(pool_id)
+        approved = pool.approve(str(user_id), by=creator, now=self._clock())
+        saved = self._repository.approve_join_request(pool.id, approved.user.id, self._clock)
         if saved is None:
             # The request was cancelled, or the Pool locked or closed, after it was read: say which.
             self.get_pool(pool.id).approve(str(user_id), by=creator, now=self._clock())
@@ -215,9 +217,9 @@ class PoolService:
         return saved
 
     def approve_all_requests(self, pool_id, creator: User) -> list[Membership]:
-        pool, now = self.get_pool(pool_id), self._clock()
-        pool.approve_all(by=creator, now=now)
-        approved = self._repository.approve_all_join_requests(pool.id, now)
+        pool = self.get_pool(pool_id)
+        pool.approve_all(by=creator, now=self._clock())
+        approved = self._repository.approve_all_join_requests(pool.id, self._clock)
         if approved is None:
             # The Pool locked or closed after it was read: say which.
             self.get_pool(pool.id).approve_all(by=creator, now=self._clock())

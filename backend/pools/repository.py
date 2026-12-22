@@ -11,6 +11,7 @@ from psycopg import Connection
 from psycopg.errors import InvalidRegularExpression, QueryCanceled
 from psycopg.types.json import Jsonb
 
+from shared.clock import Clock
 from shared.db import execute
 
 from .answers import AnswerType, answer_strategy_for
@@ -273,17 +274,23 @@ class PostgresPoolRepository:
             (pool_id, creator_id),
         ).rowcount)
 
-    def _hold_open(self, pool_id: str, now: datetime) -> bool:
-        """Share the Pool's row lock if it is open, so it cannot lock or close before the request commits."""
+    def _hold_open(self, pool_id: str, clock: Clock) -> bool:
+        """Whether the Pool is open, sharing its row lock so no change to its times commits before this request does.
+
+        The clock is read once the lock is held. The Creator can lock Picks while this request
+        waits for it, even if the Pool was open when it arrived.
+        """
+        connection = self._get_connection()
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
         return execute(
-            self._get_connection(),
-            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline) FOR SHARE",
-            (pool_id, now),
+            connection,
+            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
+            (pool_id, clock()),
         ).fetchone() is not None
 
-    def add_join_request(self, pool_id: str, request: Membership, now: datetime) -> Membership | None:
+    def add_join_request(self, pool_id: str, request: Membership, clock: Clock) -> Membership | None:
         """Saves a pending request; None if the Pool is no longer open or the User already has a row for it."""
-        if not self._hold_open(pool_id, now):
+        if not self._hold_open(pool_id, clock):
             return None
         return _only(self._membership_write(
             "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')"
@@ -291,18 +298,18 @@ class PostgresPoolRepository:
             (pool_id, request.user.id),
         ))
 
-    def approve_join_request(self, pool_id: str, user_id: str, now: datetime) -> Membership | None:
+    def approve_join_request(self, pool_id: str, user_id: str, clock: Clock) -> Membership | None:
         """Turns a pending request into a membership; None if it is no longer pending or the Pool no longer open."""
-        if not self._hold_open(pool_id, now):
+        if not self._hold_open(pool_id, clock):
             return None
         return _only(self._membership_write(
             "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND user_id = %s AND status = 'requested'",
             (pool_id, user_id),
         ))
 
-    def approve_all_join_requests(self, pool_id: str, now: datetime) -> list[Membership] | None:
+    def approve_all_join_requests(self, pool_id: str, clock: Clock) -> list[Membership] | None:
         """Turns every pending request into a membership, oldest first; None if the Pool is no longer open."""
-        if not self._hold_open(pool_id, now):
+        if not self._hold_open(pool_id, clock):
             return None
         return oldest_first(self._membership_write(
             "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'", (pool_id,)
@@ -347,12 +354,12 @@ class PostgresPoolRepository:
         ).fetchone()
         return _to_bet(row) if row else None
 
-    def create_bet(self, pool_id: str, new_bet: NewBet, now: datetime) -> Bet | None:
+    def create_bet(self, pool_id: str, new_bet: NewBet, clock: Clock) -> Bet | None:
         """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither.
 
         None if the Pool is no longer open.
         """
-        if not self._hold_open(pool_id, now):
+        if not self._hold_open(pool_id, clock):
             return None
         bet_id = execute(
             self._get_connection(),
@@ -371,7 +378,7 @@ class PostgresPoolRepository:
         ).fetchone()
         return _to_bet(row)
 
-    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, now: datetime) -> Bet | None:
+    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, clock: Clock) -> Bet | None:
         """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
 
         Saved only before the deadline and while the Bet is unresolved. Outcomes and
@@ -380,17 +387,19 @@ class PostgresPoolRepository:
         connection = self._get_connection()
         # Pool deletion takes locks in the same order. Keep the Pool's times stable,
         # then wait for any active Pick or Resolution on the Bet.
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = %s AND deadline > %s"
-            " AND (NOT %s OR %s < COALESCE(lock_at, deadline)) FOR SHARE",
-            (pool_id, now, changes.changes_structure, now),
-        ).fetchone() is None:
-            return None
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
         if execute(
             connection,
             "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved FOR UPDATE",
             (bet_id, pool_id),
+        ).fetchone() is None:
+            return None
+        # Read the clock after both waits. The Pool can lock or close during them.
+        now = clock()
+        if execute(
+            connection,
+            "SELECT 1 FROM pools WHERE id = %s AND deadline > %s AND (NOT %s OR %s < COALESCE(lock_at, deadline))",
+            (pool_id, now, changes.changes_structure, now),
         ).fetchone() is None:
             return None
         # A statement of its own, so it sees a Pick committed while the lock was awaited.

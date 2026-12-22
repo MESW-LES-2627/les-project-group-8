@@ -146,7 +146,7 @@ def test_create_waits_for_a_bet_edit_and_then_saves_nothing(
     bet_id, outcomes = make_bet(observer, pool_id, options=0 if answer_type == "text" else 2, answer_type=answer_type)
     # The Pick request checked its answer against the Bet before the edit changed it.
     stale = answer(outcomes)
-    PostgresPoolRepository(lambda: conn).update_bet(pool_id, bet_id, changes, datetime.now(timezone.utc))
+    PostgresPoolRepository(lambda: conn).update_bet(pool_id, bet_id, changes, clock)
 
     with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as picking:
         pending = executor.submit(PostgresPickRepository(lambda: picking).create_or_replace, bet_id, ana, stale, clock)

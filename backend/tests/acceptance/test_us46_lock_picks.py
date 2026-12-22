@@ -492,7 +492,7 @@ LOCK_RACES = pytest.mark.parametrize(
 @pytest.mark.parametrize("unlocked_again", [False, True], ids=["stays locked", "unlocked again"])
 @LOCK_RACES
 def test_open_only_writes_are_refused_when_the_pool_locks_while_they_are_saved(
-    client, pool_of_ana, pool_repo, user_repo, monkeypatch, write, path, body, by, refused, retry, unlocked_again
+    client, pool_of_ana, pool_repo, user_repo, clock, monkeypatch, write, path, body, by, refused, retry, unlocked_again
 ):
     # Given an open Pool with Bruno's pending Join request, that locks after each request checks it
     pool, ana, (bruno, bruno_headers) = pool_of_ana
@@ -502,11 +502,11 @@ def test_open_only_writes_are_refused_when_the_pool_locks_while_they_are_saved(
     save = getattr(pool_repo, write)
 
     def locked_first(*args):
-        at = args[-1]
-        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=at, require_unlocked=True), at)
+        clock.now += timedelta(seconds=1)
+        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=clock.now, require_unlocked=True), clock.now)
         saved = save(*args)
         if unlocked_again:
-            pool_repo.update_pool(pool["id"], PoolChanges(lock_at=None), at)
+            pool_repo.update_pool(pool["id"], PoolChanges(lock_at=None), clock.now)
         return saved
 
     monkeypatch.setattr(pool_repo, write, locked_first)

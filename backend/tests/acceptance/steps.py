@@ -169,8 +169,8 @@ def leaderboard(client, pool_repo, pool) -> list:
 def make_member(pool_repo, pool: dict, user) -> None:
     """Make `user` a Member straight in the fake, skipping the Join request; nothing if they are one."""
     asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
-    if pool_repo.add_join_request(pool["id"], asked, SEEDED_AT) is not None:
-        pool_repo.approve_join_request(pool["id"], user.id, SEEDED_AT)
+    if pool_repo.add_join_request(pool["id"], asked, lambda: SEEDED_AT) is not None:
+        pool_repo.approve_join_request(pool["id"], user.id, lambda: SEEDED_AT)
 
 
 def record(user, wins, losses, rank=1, former_member=False) -> dict:
