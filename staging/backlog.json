@@ -53,12 +53,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/742",
       "estimate": 2,
       "assignees": [],
-      "blocked_by": [
-        {
-          "number": 747,
-          "title": "Cover the backend Picks modules' test gaps"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 743,
@@ -111,12 +106,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/297",
       "estimate": 2,
       "assignees": [],
-      "blocked_by": [
-        {
-          "number": 740,
-          "title": "Split the showcase captures into one file per screen"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 298,
@@ -136,12 +126,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/524",
       "estimate": 3,
       "assignees": [],
-      "blocked_by": [
-        {
-          "number": 740,
-          "title": "Split the showcase captures into one file per screen"
-        }
-      ]
+      "blocked_by": []
     },
     {
       "issue": 260,
@@ -336,6 +321,17 @@
       "estimate": 3,
       "assignees": [
         "Alef-Keuffer"
+      ],
+      "blocked_by": []
+    },
+    {
+      "issue": 782,
+      "type": "Task",
+      "title": "Lock the Pool when it is read, so its rules run only once",
+      "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/782",
+      "estimate": null,
+      "assignees": [
+        "Joaolfc0"
       ],
       "blocked_by": []
     }

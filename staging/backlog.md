@@ -15,14 +15,14 @@ The Tasks and Bugs on the board with no parent story.
 | [#739](https://github.com/MESW-LES-2627/les-project-group-8/issues/739) Split the backend test fakes into one module per feature | Task | 2 | @Alef-Keuffer |  |
 | [#740](https://github.com/MESW-LES-2627/les-project-group-8/issues/740) Split the showcase captures into one file per screen | Task | 5 | @Alef-Keuffer |  |
 | [#741](https://github.com/MESW-LES-2627/les-project-group-8/issues/741) Split the story recordings into one file per story | Task | 5 | @Alef-Keuffer |  |
-| [#742](https://github.com/MESW-LES-2627/les-project-group-8/issues/742) Merge the test helpers that the run duplicated | Task | 2 |  | [#747](https://github.com/MESW-LES-2627/les-project-group-8/issues/747) |
+| [#742](https://github.com/MESW-LES-2627/les-project-group-8/issues/742) Merge the test helpers that the run duplicated | Task | 2 |  |  |
 | [#743](https://github.com/MESW-LES-2627/les-project-group-8/issues/743) Triage the test and coverage tickets: #260, #261, #185 and #186 | Task | 3 | @Alef-Keuffer |  |
 | [#744](https://github.com/MESW-LES-2627/les-project-group-8/issues/744) Verify #296, #675, #677 and #693, and close the finished ones | Task | 1 | @Alef-Keuffer |  |
 | [#548](https://github.com/MESW-LES-2627/les-project-group-8/issues/548) CI: Run screenshot captures with each revision’s own showcase tests | Bug | 3 | @Alef-Keuffer |  |
 | [#522](https://github.com/MESW-LES-2627/les-project-group-8/issues/522) Remove the parent() current-User waterfall from server page loads | Task | 3 | @Alef-Keuffer |  |
-| [#297](https://github.com/MESW-LES-2627/les-project-group-8/issues/297) On mobile, wrap the header and let the Leaderboard table scroll | Task | 2 |  | [#740](https://github.com/MESW-LES-2627/les-project-group-8/issues/740) |
+| [#297](https://github.com/MESW-LES-2627/les-project-group-8/issues/297) On mobile, wrap the header and let the Leaderboard table scroll | Task | 2 |  |  |
 | [#298](https://github.com/MESW-LES-2627/les-project-group-8/issues/298) Tie field errors to their fields with aria-describedby | Task | 2 | @Alef-Keuffer |  |
-| [#524](https://github.com/MESW-LES-2627/les-project-group-8/issues/524) Show immediate navigation feedback during route transitions | Task | 3 |  | [#740](https://github.com/MESW-LES-2627/les-project-group-8/issues/740) |
+| [#524](https://github.com/MESW-LES-2627/les-project-group-8/issues/524) Show immediate navigation feedback during route transitions | Task | 3 |  |  |
 | [#260](https://github.com/MESW-LES-2627/les-project-group-8/issues/260) Test US1's sign-up acceptance criteria 1.2–1.5 | Task | 2 | @Alef-Keuffer |  |
 | [#261](https://github.com/MESW-LES-2627/les-project-group-8/issues/261) Tag the tests that check the US5, US6, US7 and US9 acceptance criteria | Task | 2 | @Alef-Keuffer |  |
 | [#185](https://github.com/MESW-LES-2627/les-project-group-8/issues/185) Increase backend unit-test coverage | Task |  | @Alef-Keuffer |  |
@@ -41,3 +41,4 @@ The Tasks and Bugs on the board with no parent story.
 | [#754](https://github.com/MESW-LES-2627/les-project-group-8/issues/754) Cover the test gaps of the Members and Account components | Task | 2 | @Alef-Keuffer |  |
 | [#765](https://github.com/MESW-LES-2627/les-project-group-8/issues/765) The answer box empties when withdrawing a free-text answer fails | Bug | 1 |  |  |
 | [#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766) Local e2e tests fail intermittently: default confirmation email, logged out after login | Bug | 3 | @Alef-Keuffer |  |
+| [#782](https://github.com/MESW-LES-2627/les-project-group-8/issues/782) Lock the Pool when it is read, so its rules run only once | Task |  | @Joaolfc0 |  |
