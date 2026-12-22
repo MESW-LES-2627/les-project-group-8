@@ -6,7 +6,7 @@
   [Skills For Real Engineers](https://github.com/mattpocock/skills).
 - **Result:** pinned `memberships.created_at` for pending Join requests in
   [`frontend/e2e/pool.ts`](../../../../frontend/e2e/pool.ts) and
-  [`frontend/e2e/screens.showcase.ts`](../../../../frontend/e2e/screens.showcase.ts).
+  [`frontend/e2e/screens.showcase.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/d1c0fbad7d025361e34b99b804e5958002a3ce7e/frontend/e2e/screens.showcase.ts).
 - **Summary:** see the
   [raw AI-log entry](../../../iterations/4/ai-log/2026-12-08-0821Z-screenshot-time-diffs.md).
 
@@ -22,7 +22,7 @@ word. The AI's questions are shortened to their decision and recommended answer.
 
 - In [PR #486](https://github.com/MESW-LES-2627/les-project-group-8/pull/486),
   `members` and `members-mobile` showed diffs in the `screenshots.yml` comment.
-- [`frontend/e2e/screens.showcase.ts`](../../../../frontend/e2e/screens.showcase.ts)
+- [`frontend/e2e/screens.showcase.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/d1c0fbad7d025361e34b99b804e5958002a3ce7e/frontend/e2e/screens.showcase.ts)
   calls `page.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'))`, which only
   freezes the browser's JS clock. Postgres still stamps
   `memberships.created_at` with `DEFAULT now()` when `askAs` clicks **Request to
@@ -81,7 +81,7 @@ sorts first under `ORDER BY created_at DESC`.
    to [`frontend/e2e/pool.ts`](../../../../frontend/e2e/pool.ts), mirroring
    `closePool()`.
 2. Call `pinJoinRequestTime` inside `askAs` in
-   [`frontend/e2e/screens.showcase.ts`](../../../../frontend/e2e/screens.showcase.ts)
+   [`frontend/e2e/screens.showcase.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/d1c0fbad7d025361e34b99b804e5958002a3ce7e/frontend/e2e/screens.showcase.ts)
    (inside the existing `if (await ask.count())` guard so older bases stay
    compatible), and note in the header comment that server-generated timestamps
    rendered in the UI must be pinned via `db`.

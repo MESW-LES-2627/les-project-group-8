@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { waitForHydration } from './account.ts';
 
-// Pools, Bets, Picks and results through the UI, for the showcase and story specs.
+// Pools, Bets, Picks and results through the UI. seed.ts writes them straight to the database.
 
 // playwright.config.ts refuses a non-local SUPABASE_URL (ADR 0005).
 declare const process: { env: Record<string, string | undefined> }; // no @types/node here
@@ -15,10 +15,7 @@ export const WINNER: NewBet = { statement: 'Who wins the final?', options: ['Hom
 export const GOALS: NewBet = { statement: 'How many goals?', options: ['0–1', '2–3', '4 or more'], presentation: 'Dropdown' };
 export const SCORER = 'Who scores first?';
 
-/**
- * Creates a Pool through the form and returns its detail page's path. Listed unless asked, as every
- * Pool was before US37; against an app without the box (the screenshot base) it is skipped.
- */
+/** Creates a Pool through the form and returns its detail page's path. Listed unless asked, as every Pool was before US37. */
 export async function createPool(
 	page: Page,
 	name: string,
@@ -33,14 +30,11 @@ export async function createPool(
 	await waitForHydration(page);
 	await page.getByLabel('Name').fill(name);
 	await page.getByLabel('Description (optional)').fill(description);
-	const listedBox = page.getByLabel('Listed');
-	if (await listedBox.count()) await listedBox.setChecked(listed);
+	await page.getByLabel('Listed').setChecked(listed);
 	// shortcut: the server judges deadlines by its real clock, so the open Pool closes in 2030; move it on before then.
 	await page.getByLabel('Deadline').fill('2030-06-15T12:30');
-	const visibility = page.getByLabel('Pick visibility');
-	if (pickVisibility && (await visibility.count())) await visibility.selectOption(pickVisibility);
-	const revealInput = page.getByLabel('Reveal time');
-	if (revealAt && (await revealInput.count())) await revealInput.fill(revealAt);
+	if (pickVisibility) await page.getByLabel('Pick visibility').selectOption(pickVisibility);
+	if (revealAt) await page.getByLabel('Reveal time').fill(revealAt);
 	await page.getByRole('button', { name: 'Create pool' }).click();
 	await page.waitForURL(/\/pools\/[^/?]+\?created/);
 	return new URL(page.url()).pathname;
@@ -82,9 +76,6 @@ export async function pickOutcome(page: Page, statement: string, label: string):
 	const dropdown = card.getByRole('combobox', { name: 'Your pick' });
 	if (await dropdown.count()) await dropdown.selectOption({ label });
 	else await card.getByRole('radio', { name: label }).check();
-	// The screenshot base may still require an explicit submit.
-	const submit = card.getByRole('button', { name: /^(Save|Change) pick$/ });
-	if (await submit.count()) await submit.click();
 	await expect(card.getByText(`Saved: ${label}`)).toBeVisible();
 }
 
@@ -95,17 +86,15 @@ export async function pick(page: Page, winner: string, goals: string): Promise<v
 	await pickOutcome(page, GOALS.statement, goals);
 }
 
-// Guarded so screenshots.yml's base capture (before US53) still passes.
-async function confirmResolutionIfShown(card: Locator): Promise<void> {
-	const yes = card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' });
-	if (await yes.count()) await yes.click();
+async function confirmResolution(card: Locator): Promise<void> {
+	await card.getByRole('region', { name: 'Confirm resolution' }).getByRole('button', { name: 'Yes' }).click();
 }
 
 export async function resolve(page: Page, statement: string, winner: string): Promise<void> {
 	const card = betCard(page, statement);
 	await card.getByLabel('Winning outcome').selectOption({ label: winner });
 	await card.getByRole('button', { name: 'Resolve bet' }).click();
-	await confirmResolutionIfShown(card);
+	await confirmResolution(card);
 	await expect(card.getByText(`Resolved — winning outcome: ${winner}`)).toBeVisible();
 }
 
@@ -133,21 +122,18 @@ export async function resolveText(
 		await card.getByRole('combobox', { name: who }).selectOption(value);
 	}
 	await card.getByRole('button', { name: 'Confirm resolution' }).click();
-	await confirmResolutionIfShown(card);
+	await confirmResolution(card);
 	await expect(card.getByRole('status')).toHaveText('Resolved');
 }
 
 /**
  * Makes the User logged in on `page` a Member of the Pool at `path` (US35): they ask to join, and a
- * shortcut approves the request as its Creator would. Against an app without Join requests (the
- * screenshot base), it only opens the Pool.
+ * shortcut approves the request as its Creator would.
  */
 export async function join(page: Page, path: string): Promise<void> {
 	await page.goto(path);
 	await waitForHydration(page);
-	const ask = page.getByRole('button', { name: 'Request to join' });
-	if (!(await ask.count())) return;
-	await ask.click();
+	await page.getByRole('button', { name: 'Request to join' }).click();
 	await expect(page.getByText('Your request to join is pending.')).toBeVisible();
 	const { error } = await db
 		.from('memberships')
@@ -161,17 +147,10 @@ export async function join(page: Page, path: string): Promise<void> {
 
 /** Moves the deadline of the Pool at `path` into the past: the UI only accepts future ones. */
 export async function closePool(path: string): Promise<void> {
-	const id = path.split('/').pop()!;
 	const { error } = await db
 		.from('pools')
 		.update({ deadline: '2026-05-31T12:00:00Z', lock_at: null })
-		.eq('id', id);
-	// Base branch in Screenshots/capture-base has no lock_at column yet.
-	if (error?.code === 'PGRST204') {
-		const fallback = await db.from('pools').update({ deadline: '2026-05-31T12:00:00Z' }).eq('id', id);
-		if (fallback.error) throw fallback.error;
-		return;
-	}
+		.eq('id', path.split('/').pop()!);
 	if (error) throw error;
 }
 
@@ -190,25 +169,5 @@ export async function setRevealAt(path: string, iso: string): Promise<void> {
 		.from('pools')
 		.update({ reveal_at: iso })
 		.eq('id', path.split('/').pop()!);
-	if (error) throw error;
-}
-
-/**
- * Pins `created_at` on `userName`'s pending Join request for the Pool at `path`: Postgres stamps
- * `DEFAULT now()` on insert, which varies between the base and PR runs of `screenshots.yml`.
- */
-export async function pinJoinRequestTime(
-	path: string,
-	userName: string,
-	createdAt = '2026-06-01T11:30:00Z'
-): Promise<void> {
-	const { data: user, error: userError } = await db.from('users').select('id').eq('name', userName).single();
-	if (userError) throw userError;
-	const { error } = await db
-		.from('memberships')
-		.update({ created_at: createdAt })
-		.eq('pool_id', path.split('/').pop()!)
-		.eq('user_id', user.id)
-		.eq('status', 'requested');
 	if (error) throw error;
 }
