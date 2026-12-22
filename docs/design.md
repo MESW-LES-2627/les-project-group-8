@@ -55,7 +55,7 @@ Iteration 4 snapshot.
   describing answers, results and references without identity.
 - [5.8. Entities](design/5-design-patterns.md#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing):
   what makes a User, Pool, Bet or Pick the same thing.
-- [5.9. Facade](design/5-design-patterns.md#59-facade--one-door-from-the-page-server-to-flask):
+- [5.9. Gateway](design/5-design-patterns.md#59-gateway--one-door-from-the-page-server-to-flask):
   one door from the page server to Flask.
 - [5.10. Side-Effect-Free Functions](design/5-design-patterns.md#510-side-effect-free-functions--the-pool-decides-the-repository-writes):
   the Pool decides, the repository writes.

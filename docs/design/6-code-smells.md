@@ -343,7 +343,7 @@ catalog's treatment moves them.
 ### Design consequences
 
 The page server's knowledge of Flask's answers is meant to sit in the
-facade ([§5.9](5-design-patterns.md#59-facade--one-door-from-the-page-server-to-flask)), but this
+gateway ([§5.9](5-design-patterns.md#59-gateway--one-door-from-the-page-server-to-flask)), but this
 part of it was copied into three places. If Flask rewords the message, each
 copy has to change. A missed one turns the redirect to `/no-user` into a
 form error, and no frontend test covers that redirect, so nothing would
