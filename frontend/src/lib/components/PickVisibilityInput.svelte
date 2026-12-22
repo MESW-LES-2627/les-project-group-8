@@ -61,7 +61,13 @@
 
 <div class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-4">
 	<label for="pick_visibility" class={labelClass}>Pick visibility</label>
-	<select id="pick_visibility" name="pick_visibility" bind:value={selected} class={inputClass}>
+	<select
+		id="pick_visibility"
+		name="pick_visibility"
+		bind:value={selected}
+		class={inputClass}
+		aria-describedby={error ? 'pick-visibility-error' : undefined}
+	>
 		{#each PICK_VISIBILITIES as option (option)}
 			<option value={option}>{pickVisibilityLabel(option)}</option>
 		{/each}
@@ -70,7 +76,7 @@
 		When everyone else sees Picks and results. Your own Pick is always shown to you.
 	</p>
 	{#if error}
-		<p class={errorClass}>{error}</p>
+		<p id="pick-visibility-error" class={errorClass}>{error}</p>
 	{/if}
 
 	{#if selected === 'at_reveal_time'}
@@ -85,7 +91,9 @@
 				bind:value={localReveal}
 				class={inputClass}
 				aria-invalid={revealError ? 'true' : undefined}
-				aria-describedby={revealBeforeDeadline ? 'reveal-before-deadline' : undefined}
+				aria-describedby={[revealError && 'reveal-at-error', revealBeforeDeadline && 'reveal-before-deadline']
+					.filter(Boolean)
+					.join(' ') || undefined}
 			/>
 			{#if revealBeforeDeadline}
 				<p id="reveal-before-deadline" role="status" class="mt-1.5 text-xs text-[var(--text-muted)]">
@@ -93,7 +101,7 @@
 				</p>
 			{/if}
 			{#if revealError}
-				<p class={errorClass}>{revealError}</p>
+				<p id="reveal-at-error" class={errorClass}>{revealError}</p>
 			{/if}
 		</div>
 	{/if}
