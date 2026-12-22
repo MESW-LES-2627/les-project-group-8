@@ -23,7 +23,9 @@ from tests.acceptance.steps import (
     pick_payload,
     token_for,
 )
-from tests.fakes import FakePickRepository, FakePoolRepository, FakeUserRepository
+from tests.fakes.picks import FakePickRepository
+from tests.fakes.pools import FakePoolRepository
+from tests.fakes.users import FakeUserRepository
 from tests.integration.conftest import saved_user
 
 
