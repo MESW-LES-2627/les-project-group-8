@@ -1,4 +1,4 @@
-Generated from `staging` at commit d6c2c556ff7af01ee471586d1a423713da6d62ef by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51070948540. Do not edit: CI writes it.
+Generated from `staging` at commit 2b410efaf666f1e0d1d3ab147f4b2258ac50aad3 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51071106897. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -91,9 +91,9 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 242 of 286 acceptance criteria have an automated test; 44 are gaps, 0 of them checked by hand.
 
-backend results: run 51070948540 at d6c2c556ff7af01ee471586d1a423713da6d62ef (key 25e2def93fdc106056e6be23a9a01069547b31dd).
+backend results: run 51071106897 at 2b410efaf666f1e0d1d3ab147f4b2258ac50aad3 (key f12f72b6b939238a1c726727a441c0cc8db213c9).
 
-e2e results: run 51070948540 at d6c2c556ff7af01ee471586d1a423713da6d62ef (key 25e2def93fdc106056e6be23a9a01069547b31dd).
+e2e results: run 51071106897 at 2b410efaf666f1e0d1d3ab147f4b2258ac50aad3 (key f12f72b6b939238a1c726727a441c0cc8db213c9).
 
 ### Gaps
 
@@ -394,7 +394,7 @@ e2e results: run 51070948540 at d6c2c556ff7af01ee471586d1a423713da6d62ef (key 25
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[e5234be9-4000-4b4c-86be-d48785472ff3]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[019f26fd-31f6-4adb-8e16-eba58c71e8a4]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -406,7 +406,7 @@ e2e results: run 51070948540 at d6c2c556ff7af01ee471586d1a423713da6d62ef (key 25
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[2ae75756-eae6-41ed-b07c-2ac04ba969cf]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[3a185b3e-3a2b-46b4-831e-2a97d7155e4e]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |
