@@ -1,6 +1,5 @@
-import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
+import { error, fail, type Cookies } from '@sveltejs/kit';
 import { readField } from '#lib/form.ts';
-import { loginPath } from '#lib/redirect.ts';
 import {
 	ApiError,
 	cancelJoinRequest,
@@ -18,9 +17,9 @@ import {
 	updateCurrentUser,
 	withdrawPick
 } from '#lib/server/api.ts';
+import { requireActionSession, submitFormAction } from '#lib/server/form-action.ts';
 import { membershipAction } from '#lib/server/membership.ts';
-import { managePoolActions, poolPath, requirePoolSession, submitPoolChange } from '#lib/server/pool-actions.ts';
-import { endSession } from '#lib/server/session.ts';
+import { managePoolActions, poolPath } from '#lib/server/pool-actions.ts';
 import { asViewer, clearLocalSession } from '#lib/server/viewer.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
@@ -230,23 +229,20 @@ export const actions = {
 	...managePoolActions,
 
 	deleteBet: async (event) => {
-		requirePoolSession(event);
+		requireActionSession(event);
 		const betId = readField(await event.request.formData(), 'bet_id').trim();
 		const fields = { action: 'deleteBet' as const, betId };
 		if (!betId) {
 			return fail(400, { ...fields, error: 'Reload the page and try again.' });
 		}
 
-		const failure = await submitPoolChange(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
+		const failure = await submitFormAction(event, (token) => deleteBet(betId, token), fields, 'Could not delete the bet.');
 		return failure ?? { ...fields, deleted: true };
 	},
 
-	resolve: async ({ params, request, locals, cookies, url }) => {
-		if (!locals.session) {
-			redirect(303, loginPath(url));
-		}
-
-		const form = await request.formData();
+	resolve: async (event) => {
+		requireActionSession(event, event.url);
+		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
 		const winningOutcomeId = readField(form, 'winning_outcome_id').trim();
 		const isText = readField(form, 'resolution_type') === 'text';
@@ -270,64 +266,34 @@ export const actions = {
 			});
 		}
 
-		try {
-			const resolution = isText ? { judgements } : { winning_outcome_id: winningOutcomeId };
-			await resolveBet(params.id, betId, resolution, locals.session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await endSession(locals, cookies);
-				redirect(303, loginPath(url));
-			}
-			const status = err instanceof ApiError && [400, 403, 404, 409].includes(err.status)
-				? err.status : 502;
-			return fail(status, {
-				...fields,
-				error: err instanceof Error ? err.message : 'Could not resolve the bet.'
-			});
-		}
-
-		return { action: 'resolve' as const, betId, resolved: true };
+		const resolution = isText ? { judgements } : { winning_outcome_id: winningOutcomeId };
+		const failure = await submitFormAction(
+			event,
+			(token) => resolveBet(event.params.id, betId, resolution, token),
+			fields,
+			'Could not resolve the bet.',
+			{ returnTo: event.url }
+		);
+		return failure ?? { action: 'resolve' as const, betId, resolved: true };
 	},
 
 	disableResolveConfirm: async (event) => {
-		const session = requirePoolSession(event);
-		const { request, locals, cookies, url } = event;
-		const form = await request.formData();
+		requireActionSession(event);
+		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
-
-		try {
-			await updateCurrentUser({ confirm_before_resolution: false }, session.access_token);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await endSession(locals, cookies);
-				redirect(303, loginPath(new URL(poolPath(event), url)));
-			}
-			if (err instanceof ApiError && err.status === 403) {
-				redirect(303, '/no-user');
-			}
-			const status = err instanceof ApiError && err.status === 400 ? 400 : 502;
-			return fail(status, {
-				action: 'disableResolveConfirm' as const,
-				betId,
-				error: err instanceof Error ? err.message : 'Could not update your setting.'
-			});
-		}
-
-		return { action: 'disableResolveConfirm' as const, betId, confirm_before_resolution: false };
+		const fields = { action: 'disableResolveConfirm' as const, betId };
+		const failure = await submitFormAction(
+			event,
+			(token) => updateCurrentUser({ confirm_before_resolution: false }, token),
+			fields,
+			'Could not update your setting.'
+		);
+		return failure ?? { ...fields, confirm_before_resolution: false };
 	},
 
-	addBet: async ({
-		params,
-		request,
-		locals,
-		cookies,
-		url
-	}) => {
-		if (!locals.session) {
-			redirect(303, loginPath(url));
-		}
-
-		const form = await request.formData();
+	addBet: async (event) => {
+		requireActionSession(event, event.url);
+		const form = await event.request.formData();
 		const values: BetValues = {
 			statement: readField(form, 'statement').trim(),
 			answer_type: readField(form, 'answer_type') || 'choice',
@@ -346,37 +312,18 @@ export const actions = {
 			});
 		}
 
-		try {
-			await createBet(
-				params.id,
-				input,
-				locals.session.access_token
-			);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await endSession(locals, cookies);
-				redirect(303, loginPath(url));
-			}
-			// A 403 here can mean a different owner, so show the explanation instead of /no-user.
-			if (err instanceof ApiError && [400, 403, 404].includes(err.status)) {
-				return fail(err.status, {
-					action: 'addBet' as const,
-					error: err.message,
-					values
-				});
-			}
-			return fail(502, {
-				action: 'addBet' as const,
-				error: err instanceof Error ? err.message : 'Could not add the bet.',
-				values
-			});
-		}
-
-		return { action: 'addBet' as const, added: true };
+		const failure = await submitFormAction(
+			event,
+			(token) => createBet(event.params.id, input, token),
+			{ action: 'addBet' as const, values },
+			'Could not add the bet.',
+			{ returnTo: event.url }
+		);
+		return failure ?? { action: 'addBet' as const, added: true };
 	},
 
 	updateBet: async (event) => {
-		requirePoolSession(event);
+		requireActionSession(event);
 
 		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
@@ -412,7 +359,7 @@ export const actions = {
 			});
 		}
 
-		const failure = await submitPoolChange(
+		const failure = await submitFormAction(
 			event,
 			(token) => updateBet(betId, input, token),
 			{ action: 'updateBet' as const, betId, values },
@@ -422,7 +369,7 @@ export const actions = {
 	},
 
 	withdrawPick: async (event) => {
-		requirePoolSession(event);
+		requireActionSession(event);
 
 		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
@@ -434,7 +381,7 @@ export const actions = {
 			});
 		}
 
-		const failure = await submitPoolChange(
+		const failure = await submitFormAction(
 			event,
 			(token) => withdrawPick(event.params.id, betId, token),
 			fields,
@@ -443,71 +390,27 @@ export const actions = {
 		return failure ?? { ...fields, withdrawn: true };
 	},
 
-	pick: async ({
-		params,
-		request,
-		locals,
-		cookies,
-		url
-	}) => {
-		if (!locals.session) {
-			redirect(303, loginPath(url));
-		}
-
-		const form = await request.formData();
+	pick: async (event) => {
+		requireActionSession(event, event.url);
+		const form = await event.request.formData();
 		const betId = readField(form, 'bet_id').trim();
 		const { answer, outcomeId, answerText, error: answerError } = readAnswer(form);
 		const noun = form.has('answer_text') ? 'answer' : 'pick';
+		const fields = { action: 'pick' as const, betId, outcomeId, answerText };
 		if (!betId || !answer) {
 			return fail(400, {
-				action: 'pick' as const,
-				betId,
-				outcomeId,
-				answerText,
+				...fields,
 				error: answerError ?? 'This form does not say which bet it is for. Reload the page and try again.'
 			});
 		}
 
-		try {
-			await savePick(
-				params.id,
-				betId,
-				answer,
-				locals.session.access_token
-			);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await endSession(locals, cookies);
-				redirect(303, loginPath(url));
-			}
-			if (err instanceof ApiError && err.noUser) {
-				redirect(303, '/no-user');
-			}
-			// Another 403 means the User is not a Member (US35): explain it on the Bet.
-			if (err instanceof ApiError && [400, 403, 404].includes(err.status)) {
-				return fail(400, {
-					action: 'pick' as const,
-					betId,
-					outcomeId,
-					answerText,
-					error: err.message
-				});
-			}
-			return fail(502, {
-				action: 'pick' as const,
-				betId,
-				outcomeId,
-				answerText,
-				error: err instanceof Error ? err.message : `Could not save your ${noun}.`
-			});
-		}
-
-		return {
-			action: 'pick' as const,
-			betId,
-			outcomeId,
-			answerText,
-			saved: true
-		};
+		const failure = await submitFormAction(
+			event,
+			(token) => savePick(event.params.id, betId, answer, token),
+			fields,
+			`Could not save your ${noun}.`,
+			{ returnTo: event.url, failureStatus: (status) => [400, 403, 404].includes(status) ? 400 : 502 }
+		);
+		return failure ?? { ...fields, saved: true };
 	}
 };
