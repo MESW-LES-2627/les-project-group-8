@@ -30,13 +30,10 @@
       "title": "Split the showcase captures into one file per screen",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/740",
       "estimate": 5,
-      "assignees": [],
-      "blocked_by": [
-        {
-          "number": 548,
-          "title": "CI: Run screenshot captures with each revision\u2019s own showcase tests"
-        }
-      ]
+      "assignees": [
+        "Alef-Keuffer"
+      ],
+      "blocked_by": []
     },
     {
       "issue": 741,
@@ -58,20 +55,8 @@
       "assignees": [],
       "blocked_by": [
         {
-          "number": 748,
-          "title": "Cover the backend Users and shared modules' test gaps"
-        },
-        {
           "number": 747,
           "title": "Cover the backend Picks modules' test gaps"
-        },
-        {
-          "number": 746,
-          "title": "Cover the backend Pools modules' test gaps"
-        },
-        {
-          "number": 261,
-          "title": "Tag the tests that check the US5, US6, US7 and US9 acceptance criteria"
         }
       ]
     },

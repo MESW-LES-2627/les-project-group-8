@@ -13,9 +13,9 @@ The Tasks and Bugs on the board with no parent story.
 | --- | --- | --- | --- | --- |
 | [#738](https://github.com/MESW-LES-2627/les-project-group-8/issues/738) Narrow the summary rule, and name spec patterns instead of files | Task | 1 | @Alef-Keuffer |  |
 | [#739](https://github.com/MESW-LES-2627/les-project-group-8/issues/739) Split the backend test fakes into one module per feature | Task | 2 | @Alef-Keuffer |  |
-| [#740](https://github.com/MESW-LES-2627/les-project-group-8/issues/740) Split the showcase captures into one file per screen | Task | 5 |  | [#548](https://github.com/MESW-LES-2627/les-project-group-8/issues/548) |
+| [#740](https://github.com/MESW-LES-2627/les-project-group-8/issues/740) Split the showcase captures into one file per screen | Task | 5 | @Alef-Keuffer |  |
 | [#741](https://github.com/MESW-LES-2627/les-project-group-8/issues/741) Split the story recordings into one file per story | Task | 5 | @Alef-Keuffer |  |
-| [#742](https://github.com/MESW-LES-2627/les-project-group-8/issues/742) Merge the test helpers that the run duplicated | Task | 2 |  | [#748](https://github.com/MESW-LES-2627/les-project-group-8/issues/748), [#747](https://github.com/MESW-LES-2627/les-project-group-8/issues/747), [#746](https://github.com/MESW-LES-2627/les-project-group-8/issues/746), [#261](https://github.com/MESW-LES-2627/les-project-group-8/issues/261) |
+| [#742](https://github.com/MESW-LES-2627/les-project-group-8/issues/742) Merge the test helpers that the run duplicated | Task | 2 |  | [#747](https://github.com/MESW-LES-2627/les-project-group-8/issues/747) |
 | [#743](https://github.com/MESW-LES-2627/les-project-group-8/issues/743) Triage the test and coverage tickets: #260, #261, #185 and #186 | Task | 3 | @Alef-Keuffer |  |
 | [#744](https://github.com/MESW-LES-2627/les-project-group-8/issues/744) Verify #296, #675, #677 and #693, and close the finished ones | Task | 1 | @Alef-Keuffer |  |
 | [#548](https://github.com/MESW-LES-2627/les-project-group-8/issues/548) CI: Run screenshot captures with each revision’s own showcase tests | Bug | 3 | @Alef-Keuffer |  |

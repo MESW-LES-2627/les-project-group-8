@@ -1,4 +1,4 @@
-Generated from `staging` at commit 1e60c196a13f35157b4950e45482dc07b4d8a35d by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51071285235. Do not edit: CI writes it.
+Generated from `staging` at commit 709a5aafa84a5dc4a1540b47d62583d7f060fdff by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146268531. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -15,7 +15,7 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/c780bbbb9a2144d5aca96ed8d4e80fcb3b5974b4/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/f9243a601c3cf15ca588d609b44f49e5a4be914a/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |
@@ -89,18 +89,14 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 ## AC-to-test matrix
 
-242 of 286 acceptance criteria have an automated test; 44 are gaps, 0 of them checked by hand.
+246 of 286 acceptance criteria have an automated test; 40 are gaps, 0 of them checked by hand.
 
-backend results: run 51071285235 at 1e60c196a13f35157b4950e45482dc07b4d8a35d (key b4dace69d1707919e73d85c13053fb20c55be86f).
+backend results: run 51146268531 at 709a5aafa84a5dc4a1540b47d62583d7f060fdff (key 635402dfa46fc25cb157fc7c9eae4533b575ee95).
 
-e2e results: run 51071285235 at 1e60c196a13f35157b4950e45482dc07b4d8a35d (key b4dace69d1707919e73d85c13053fb20c55be86f).
+e2e results: run 51073561343 at PR head 70386d8c2baaf8485f5970088eaa3f9ff14deb73 (key 635402dfa46fc25cb157fc7c9eae4533b575ee95).
 
 ### Gaps
 
-- US1 1.2: no test
-- US1 1.3: no test
-- US1 1.4: no test
-- US1 1.5: no test
 - US5 5.2: no test
 - US5 5.3: no test
 - US6 6.1: no test
@@ -146,10 +142,10 @@ e2e results: run 51071285235 at 1e60c196a13f35157b4950e45482dc07b4d8a35d (key b4
 
 | Story | AC | Test | Result |
 | --- | --- | --- | --- |
-| US1 | 1.2 | none | no test |
-| US1 | 1.3 | none | no test |
-| US1 | 1.4 | none | no test |
-| US1 | 1.5 | none | no test |
+| US1 | 1.2 | `signup.spec.ts › 1.2 signing up creates a User with the Account's id and the trimmed name` | passed |
+| US1 | 1.3 | `signup.spec.ts › 1.3 a blank name is refused and nothing is created` | passed |
+| US1 | 1.4 | `signup.spec.ts › 1.4 a name of 81 characters is refused and nothing is created` | passed |
+| US1 | 1.5 | `signup.spec.ts › 1.5 a password of 5 characters is refused and nothing is created` | passed |
 | US2 | 2.1 | `tests.acceptance.test_us29_pool_bets::test_decider_cannot_be_chosen_in_the_request` | passed |
 | US2 | 2.1 | `tests.acceptance.test_us2_create_pool::test_pool_is_created_open_with_creator_as_decider` | passed |
 | US2 | 2.2 | `tests.acceptance.test_us2_create_pool::test_deadline_is_returned_in_utc` | passed |
@@ -394,7 +390,7 @@ e2e results: run 51071285235 at 1e60c196a13f35157b4950e45482dc07b4d8a35d (key b4
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[b4176790-97f9-4a51-9eb0-e4d82dee761e]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[027a0e1c-ada7-4a29-8e7c-883fccd52967]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -406,7 +402,7 @@ e2e results: run 51071285235 at 1e60c196a13f35157b4950e45482dc07b4d8a35d (key b4
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[83c74b51-a2b8-4b09-9b1f-f216473fab19]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[bf451d77-dec0-4c6a-8a55-696b0c5090d8]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |

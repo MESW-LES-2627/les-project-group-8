@@ -52,9 +52,12 @@
       "title": "Split the showcase captures into one file per screen",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/740",
       "joined": "2026-12-21T02:20:11Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-22T19:16:28Z",
       "first_done": null,
-      "first_assigned": null,
+      "first_assigned": {
+        "at": "2026-12-22T19:15:52Z",
+        "login": "Alef-Keuffer"
+      },
       "prs": [],
       "estimate": 5,
       "opened": "2026-12-21T02:19:36Z",
@@ -67,15 +70,20 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/741",
       "joined": "2026-12-21T02:20:11Z",
       "first_in_progress": "2026-12-22T13:37:58Z",
-      "first_done": null,
+      "first_done": "2026-12-22T19:15:33Z",
       "first_assigned": {
         "at": "2026-12-22T13:37:52Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 772,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/772"
+        }
+      ],
       "estimate": 5,
       "opened": "2026-12-21T02:19:39Z",
-      "closed": null,
+      "closed": "2026-12-22T19:15:30Z",
       "status_at_t": null
     },
     {
@@ -132,15 +140,20 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/548",
       "joined": "2026-12-21T02:20:12Z",
       "first_in_progress": "2026-12-22T13:37:56Z",
-      "first_done": null,
+      "first_done": "2026-12-22T19:14:50Z",
       "first_assigned": {
         "at": "2026-12-22T13:37:51Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 770,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/770"
+        }
+      ],
       "estimate": 3,
       "opened": "2026-12-15T14:20:39Z",
-      "closed": null,
+      "closed": "2026-12-22T19:14:48Z",
       "status_at_t": null
     },
     {
@@ -246,15 +259,20 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/261",
       "joined": "2026-12-21T02:20:12Z",
       "first_in_progress": "2026-12-22T13:38:06Z",
-      "first_done": null,
+      "first_done": "2026-12-22T19:15:16Z",
       "first_assigned": {
         "at": "2026-12-01T16:43:57Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 769,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/769"
+        }
+      ],
       "estimate": 2,
       "opened": "2026-12-01T16:43:56Z",
-      "closed": null,
+      "closed": "2026-12-22T19:15:14Z",
       "status_at_t": null
     },
     {
@@ -385,15 +403,20 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/746",
       "joined": "2026-12-21T12:37:24Z",
       "first_in_progress": "2026-12-22T13:38:04Z",
-      "first_done": null,
+      "first_done": "2026-12-22T19:15:20Z",
       "first_assigned": {
         "at": "2026-12-22T13:37:59Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 771,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/771"
+        }
+      ],
       "estimate": 3,
       "opened": "2026-12-21T12:37:19Z",
-      "closed": null,
+      "closed": "2026-12-22T19:15:18Z",
       "status_at_t": null
     },
     {
@@ -407,7 +430,12 @@
         "at": "2026-12-22T13:37:59Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 768,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/768"
+        }
+      ],
       "estimate": 2,
       "opened": "2026-12-21T12:37:22Z",
       "closed": null,
@@ -419,15 +447,20 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/748",
       "joined": "2026-12-21T12:37:30Z",
       "first_in_progress": "2026-12-22T13:38:12Z",
-      "first_done": null,
+      "first_done": "2026-12-22T19:15:07Z",
       "first_assigned": {
         "at": "2026-12-22T13:38:07Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 767,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/767"
+        }
+      ],
       "estimate": 1,
       "opened": "2026-12-21T12:37:26Z",
-      "closed": null,
+      "closed": "2026-12-22T19:15:05Z",
       "status_at_t": null
     },
     {
@@ -560,15 +593,20 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/766",
       "joined": "2026-12-22T13:35:31Z",
       "first_in_progress": "2026-12-22T13:38:18Z",
-      "first_done": null,
+      "first_done": "2026-12-22T19:14:57Z",
       "first_assigned": {
         "at": "2026-12-22T13:38:11Z",
         "login": "Alef-Keuffer"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 773,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/773"
+        }
+      ],
       "estimate": 3,
       "opened": "2026-12-22T13:35:19Z",
-      "closed": null,
+      "closed": "2026-12-22T19:14:55Z",
       "status_at_t": null
     }
   ]
