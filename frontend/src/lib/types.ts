@@ -54,6 +54,8 @@ export interface PlayedPool extends RecordPool {
 /** A User and the Pools they played that the viewer can read; the User is named even with none. */
 export interface PlayedPools {
 	user: UserSummary;
+	/** The User the token belongs to: null when logged out, or when its Account has no User. */
+	viewer_id: string | null;
 	pools: PlayedPool[];
 }
 
