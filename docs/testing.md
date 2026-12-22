@@ -130,7 +130,7 @@ Behaviour of a library we configure, such as PyJWT's key refetch and cooldown, i
 
 `create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from `tests/fakes/`, one module per feature (`users.py`, `pools.py`, `picks.py`), with Pool/Bet creation and reads, and `create_or_replace`/`list_user_picks` for Picks. The fake user repository also has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them; the app itself never creates Users.
 
-`create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` (`tests/fakes/clock.py`) that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module.
+`create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` (`tests/fakes/clock.py`) that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module. The `now` fixture stops it at the current second and returns that time.
 
 As a result, everything above the database is real in every test: routes, services, validation, and JSON. The only thing replaced is the storage. Tests are fast, independent, and don't touch the shared Supabase database. The fakes live only in `tests/` and are never used by the running app.
 
@@ -173,7 +173,7 @@ pnpm test
 
 The `client` project renders Svelte components in Chromium, through [Vitest browser mode](https://vitest.dev/guide/browser/) with the Playwright provider and [`vitest-browser-svelte`](https://github.com/vitest-community/vitest-browser-svelte). Run them with the unit tests (`pnpm test`); they need Chromium once (`pnpm exec playwright install chromium`), which CI installs. Each test file is `<Component>.svelte.test.ts`, next to its component.
 
-A component gets tests when it has a branch: something shown only in some cases, input validation, or a user action. `Form` has no file of its own: `BetForm` and `PoolForm` test it. Tests set the route's data by mocking `page` from `$app/state`. `src/lib/components/form-actions.mock.ts` stands in for `enhance` and `invalidateAll`, so a submit stays pending until the test finishes it as a success or a failure; the real round trip to the server is e2e's.
+A component gets tests when it has a branch: something shown only in some cases, input validation, or a user action. `Form` has no file of its own: `BetForm` and `PoolForm` test it. Tests set the route's data by mocking `page` from `$app/state`. `src/lib/components/page.mock.ts` is that mock, and `fixtures.mock.ts` beside it holds the sample User and Bets. `src/lib/components/form-actions.mock.ts` stands in for `enhance` and `invalidateAll`, so a submit stays pending until the test finishes it as a success or a failure; the real round trip to the server is e2e's.
 
 | Test file | What it checks |
 | :- | :- |

@@ -7,12 +7,6 @@ import pytest
 from tests.acceptance.steps import create_pool, iso, seed_pick, sign_in, stored_pool
 
 
-@pytest.fixture
-def now(clock):
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
-    return clock.now
-
-
 @pytest.mark.no_ac("API convention: a timestamp without a UTC offset is read as UTC")
 def test_a_deadline_without_an_offset_is_read_as_utc(client, user_repo, now):
     # Given a deadline without a UTC offset
