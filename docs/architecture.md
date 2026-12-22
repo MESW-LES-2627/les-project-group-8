@@ -106,9 +106,10 @@ flowchart LR
 
 Run `lint-imports` from `backend/` after installing `requirements-dev.txt`.
 Backend CI runs the same [Import Linter contracts](../backend/.importlinter)
-for layer direction, repository access, direct imports of states and isolation
-of `shared/`. Models can still use states. Reviewers check for business rules
-that introduce no new imports.
+for layer direction, a domain free of the other layers, Flask and Psycopg,
+repository access, direct imports of states and isolation of `shared/`. Models
+can still use states. Reviewers check for business rules that introduce no new
+imports.
 
 ## Request flow: creating a pool
 
@@ -133,7 +134,7 @@ sequenceDiagram
   Routes-->>Client: 201 JSON (status computed by Pool.status())
 ```
 
-The body never says who the creator is: a `creator_id` (Iteration 0's way of choosing one) is refused with 400, so nobody can create a pool in someone else's name. If any step raises `ValidationError` or `NotFoundError`, the error handlers in `shared/errors.py` turn it into a JSON response. Any other exception becomes a generic `500 {"error": "Internal server error."}`, and the details are only logged.
+The body never says who the creator is: a `creator_id` (Iteration 0's way of choosing one) is refused with 400, so nobody can create a pool in someone else's name. If any step raises `ValidationError` or `NotFoundError`, the error handlers in `shared/error_handlers.py` turn it into a JSON response. Any other exception becomes a generic `500 {"error": "Internal server error."}`, and the details are only logged.
 
 The Pool is the aggregate root for authoring ([ADR 0004](adr/0004-pools-contain-bets.md)).
 `POST /api/pools/{pool_id}/bets` lets only its creator add a Bet before the shared

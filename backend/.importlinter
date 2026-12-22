@@ -18,6 +18,28 @@ layers =
     users.service : pools.service : picks.service : resolutions.service : scores.service
     users.repository : pools.repository : picks.repository
 
+[importlinter:contract:domain]
+name = The domain depends on no other layer, nor on Flask or Psycopg
+type = forbidden
+# Indirect imports count too, so a shared module the domain uses cannot import Flask either.
+source_modules =
+    users.models
+    pools.models
+    pools.answers
+    pools.states
+    pools.listing
+    picks.models
+    scores.models
+forbidden_modules =
+    *.routes
+    *.service
+    *.repository
+    pools.serializers
+    pools.requests
+    flask
+    werkzeug
+    psycopg
+
 [importlinter:contract:repository-access]
 name = Routes and other modules must go through services
 type = forbidden
