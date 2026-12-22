@@ -1,13 +1,11 @@
 """In-memory test double for the pool repository. Used only by tests, never by the app.
 
-Pools and Bets can be changed in place, so the pool repository never hands out the
-objects it stores: like the real one, which builds new objects from the rows, it
-returns copies, and only its own methods change what it stores.
+Pools and Bets are immutable, so a write stores a new Pool in place of the old one,
+and a Pool that was read before it stays as it was.
 """
 
 import re
 import uuid
-from copy import copy
 from dataclasses import replace
 from datetime import datetime, timezone
 
@@ -83,13 +81,15 @@ class FakePoolRepository:
 
     def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
         listed = self._with_current_names(pool)
-        listed.decider = listed.creator
-        listed.bets = ()
-        listed.memberships = replace(
-            listed.memberships,
-            entries=tuple(item for item in listed.memberships.entries if item.user.id == viewer_id),
+        return replace(
+            listed,
+            decider=listed.creator,
+            bets=(),
+            memberships=replace(
+                listed.memberships,
+                entries=tuple(item for item in listed.memberships.entries if item.user.id == viewer_id),
+            ),
         )
-        return listed
 
     def get_pool(self, pool_id: str) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
@@ -112,20 +112,23 @@ class FakePoolRepository:
         return [self._with_current_names(pool) for pool in self.pools if pool.id in pool_ids]
 
     def _with_current_names(self, pool: Pool) -> Pool:
-        """A copy of `pool` and its Bets, as the real read builds new objects.
-
-        Mirrors the real read too in joining `users`, so it sees a renamed User.
-        """
-        read = copy(pool)
-        read.decider = self._current_user(pool.decider)
-        read.memberships = Memberships(
-            creator=self._current_user(pool.creator),
-            entries=tuple(
-                replace(item, user=self._current_user(item.user)) for item in pool.memberships.entries
+        """Mirrors the real read in joining `users`, so it sees a renamed User."""
+        return replace(
+            pool,
+            decider=self._current_user(pool.decider),
+            memberships=Memberships(
+                creator=self._current_user(pool.creator),
+                entries=tuple(
+                    replace(item, user=self._current_user(item.user)) for item in pool.memberships.entries
+                ),
             ),
         )
-        read.bets = tuple(copy(bet) for bet in pool.bets)
-        return read
+
+    def _store(self, changed: Pool) -> None:
+        self.pools = [changed if pool.id == changed.id else pool for pool in self.pools]
+
+    def _store_bet(self, pool: Pool, changed: Bet) -> None:
+        self._store(replace(pool, bets=tuple(changed if bet.id == changed.id else bet for bet in pool.bets)))
 
     def _current_user(self, summary: UserSummary) -> UserSummary:
         user = self._users.get(summary.id)
@@ -153,7 +156,7 @@ class FakePoolRepository:
             ),
         )
         self.pools.append(pool)
-        return copy(pool)
+        return pool
 
     def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
         pool = next((pool for pool in self.pools if pool.id == pool_id), None)
@@ -176,20 +179,17 @@ class FakePoolRepository:
             )
             if any(pool.bet_revealed(bet, now) and not proposed.bet_revealed(bet, now) for bet in pool.bets):
                 return None
-        if changes.name is not None:
-            pool.name = changes.name
-        if changes.description is not None:
-            pool.description = changes.description
-        if changes.listed is not None:
-            pool.listed = changes.listed
-        if changes.deadline is not None:
-            pool.deadline = changes.deadline
-        if changes.lock_at is not UNSET:
-            pool.lock_at = changes.lock_at
-        if changes.pick_visibility is not None:
-            pool.pick_visibility = changes.pick_visibility
-        if changes.reveal_at is not UNSET:
-            pool.reveal_at = changes.reveal_at
+        values = {
+            field: getattr(changes, field)
+            for field in ("name", "description", "listed", "deadline", "pick_visibility")
+            if getattr(changes, field) is not None
+        }
+        values |= {
+            field: getattr(changes, field)
+            for field in ("lock_at", "reveal_at")
+            if getattr(changes, field) is not UNSET
+        }
+        self._store(replace(pool, **values))
         return self.get_pool(pool_id)
 
     def delete_pool(self, pool_id: str, creator_id: str) -> bool:
@@ -237,7 +237,7 @@ class FakePoolRepository:
                 approved.append(replace(member, user=self._current_user(item.user)))
             else:
                 updated.append(item)
-        pool.memberships = replace(pool.memberships, entries=tuple(updated))
+        self._store(replace(pool, memberships=replace(pool.memberships, entries=tuple(updated))))
         return oldest_first(approved)
 
     def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
@@ -254,7 +254,9 @@ class FakePoolRepository:
     def _update(self, pool_id: str, change) -> None:
         for pool in self.pools:
             if pool.id == pool_id:
-                pool.memberships = replace(pool.memberships, entries=change(pool.memberships.entries))
+                self._store(
+                    replace(pool, memberships=replace(pool.memberships, entries=change(pool.memberships.entries)))
+                )
 
     def create_bet(
         self,
@@ -278,8 +280,8 @@ class FakePoolRepository:
         )
         for pool in self.pools:
             if pool.id == pool_id:
-                pool.bets = pool.bets + (bet,)
-                return copy(bet)
+                self._store(replace(pool, bets=pool.bets + (bet,)))
+                return bet
         raise AssertionError("Cannot seed a bet without its pool.")
 
     def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, clock: Clock) -> Bet | None:
@@ -296,14 +298,15 @@ class FakePoolRepository:
         ):
             return None
         if changes.statement is not None:
-            bet.statement = changes.statement
+            bet = replace(bet, statement=changes.statement)
         if changes.answer_type is not None:
-            bet.answer_strategy = answer_strategy_for(changes.answer_type)
+            bet = replace(bet, answer_strategy=answer_strategy_for(changes.answer_type))
         if changes.presentation is not None:
-            bet.presentation = changes.presentation
+            bet = replace(bet, presentation=changes.presentation)
         if changes.options is not None:
-            bet.options = tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options)
-        return copy(bet)
+            bet = replace(bet, options=tuple(Outcome(id=str(uuid.uuid4()), label=label) for label in changes.options))
+        self._store_bet(pool, bet)
+        return bet
 
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, ChoiceResolution(winning_outcome_id))
@@ -312,7 +315,7 @@ class FakePoolRepository:
         for pool in self.pools:
             bet = pool.find_bet(bet_id) if pool.id == pool_id else None
             if bet is not None and bet.resolution is None:
-                pool.bets = tuple(item for item in pool.bets if item.id != bet_id)
+                self._store(replace(pool, bets=tuple(item for item in pool.bets if item.id != bet_id)))
                 for key in [key for key in self.picks if key[0] == bet_id]:
                     del self.picks[key]
                 return True
@@ -326,6 +329,7 @@ class FakePoolRepository:
             bet = pool.find_bet(bet_id) if pool.id == pool_id else None
             # Like the real update, which only matches a row with `resolved = false`.
             if bet is not None and bet.resolution is None:
-                bet.resolution = resolution
-                return copy(bet)
+                resolved = replace(bet, resolution=resolution)
+                self._store_bet(pool, resolved)
+                return resolved
         return None

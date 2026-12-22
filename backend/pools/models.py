@@ -264,7 +264,7 @@ def _changes_structure(answer_type: AnswerType | None, options: tuple[str, ...] 
     return answer_type is not None or options is not None
 
 
-@dataclass
+@dataclass(frozen=True)
 class Bet:
     id: str
     pool_id: str
@@ -302,7 +302,7 @@ class Bet:
         return replace(self, resolution=self.answer_strategy.parse_resolution(fields, self, pick_ids))
 
 
-@dataclass
+@dataclass(frozen=True)
 class Pool:
     id: str
     name: str
