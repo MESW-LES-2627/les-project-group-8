@@ -20,7 +20,7 @@ def repo(conn):
 def test_withdraw_is_refused_once_the_pool_is_deleted(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
     bet_id, (first, _) = make_bet(observer, pool_id)
-    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), NOW) is not None
+    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), lambda: NOW) is not None
     conn.commit()
     observer.execute("DELETE FROM pools WHERE id = %s", (pool_id,))
 
@@ -32,7 +32,7 @@ def test_an_answer_of_an_unknown_type_is_an_error_and_saves_nothing(repo, conn, 
     bet_id, _ = make_bet(observer, make_pool(observer, ana))
 
     with pytest.raises(TypeError, match="Unknown answer: 'Option 0'"):
-        repo.create_or_replace(bet_id, ana, "Option 0", NOW)
+        repo.create_or_replace(bet_id, ana, "Option 0", lambda: NOW)
     conn.commit()
 
     assert observer.execute("SELECT count(*) FROM picks WHERE bet_id = %s", (bet_id,)).fetchone() == (0,)
