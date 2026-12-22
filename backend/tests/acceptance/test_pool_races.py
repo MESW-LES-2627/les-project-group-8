@@ -85,7 +85,9 @@ def test_a_bet_edit_refused_by_a_lock_that_is_gone_again_asks_to_retry(
     assert stored_pool(client, pool, ana)["bets"][0]["options"] == bet["options"]
 
 
-@pytest.mark.parametrize("method, body", [("PATCH", {"statement": "Who wins?"}), ("DELETE", None)], ids=["edit", "delete"])
+@pytest.mark.parametrize(
+    "method, body", [("PATCH", {"statement": "Who wins?"}), ("DELETE", None)], ids=["edit", "delete"]
+)
 @pytest.mark.no_ac("race: a Bet deleted between the reads of its Pool and of its Pool's Bets gives 404")
 def test_a_bet_deleted_while_its_pool_was_being_read_is_not_found(
     client, scenario, pool_repo, monkeypatch, method, body
