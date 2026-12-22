@@ -2891,7 +2891,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[b8b6a9b5-371b-4789-ab66-16b156502c38]",
+              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[ccf435d1-068d-414a-bda1-05bd24c8a7f9]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us31_leaderboard.py"
             },
@@ -3042,7 +3042,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[e5c8d383-f956-4c81-bec8-19bc8ef2c5c4]",
+              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[7b262d0b-ea1b-4339-bdb5-eb701b4caa60]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us32_record_across_pools.py"
             },
@@ -3160,6 +3160,12 @@
           "superseded": false,
           "manual": null,
           "tests": [
+            {
+              "suite": "backend",
+              "name": "tests.acceptance.test_pool_refusals::test_a_text_bet_is_not_resolved_without_judgements",
+              "result": "passed",
+              "file": "backend/tests/acceptance/test_pool_refusals.py"
+            },
             {
               "suite": "backend",
               "name": "tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[missing]",
@@ -5969,6 +5975,12 @@
           "tests": [
             {
               "suite": "backend",
+              "name": "tests.acceptance.test_pool_races::test_a_pick_made_while_the_bet_was_being_edited_keeps_its_outcomes",
+              "result": "passed",
+              "file": "backend/tests/acceptance/test_pool_races.py"
+            },
+            {
+              "suite": "backend",
               "name": "tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[add-option]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us50_edit_bet.py"
@@ -7173,15 +7185,15 @@
   "errors": [],
   "junit": {
     "backend": {
-      "key": "dab5d4a5f0be22000a250936677663f73a4c5fa1",
-      "run_id": "51146344787",
-      "head_sha": "09f7140a14c92a3092b1a26193fa9d1e61bd0217",
+      "key": "796a4ec6224964d2336816f47ff3b285db3db2ac",
+      "run_id": "51146377162",
+      "head_sha": "dc80fabed8751155a4933eebaed3151f2adaf046",
       "event": "push"
     },
     "e2e": {
-      "key": "dab5d4a5f0be22000a250936677663f73a4c5fa1",
-      "run_id": "51146344689",
-      "head_sha": "09f7140a14c92a3092b1a26193fa9d1e61bd0217",
+      "key": "796a4ec6224964d2336816f47ff3b285db3db2ac",
+      "run_id": "51146377606",
+      "head_sha": "dc80fabed8751155a4933eebaed3151f2adaf046",
       "event": "push"
     }
   }

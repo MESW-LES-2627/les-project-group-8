@@ -1,4 +1,4 @@
-Generated from `staging` at commit 09f7140a14c92a3092b1a26193fa9d1e61bd0217 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146344689. Do not edit: CI writes it.
+Generated from `staging` at commit dc80fabed8751155a4933eebaed3151f2adaf046 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51146377606. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -91,9 +91,9 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 254 of 286 acceptance criteria have an automated test; 32 are gaps, 0 of them checked by hand.
 
-backend results: run 51146344787 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key dab5d4a5f0be22000a250936677663f73a4c5fa1).
+backend results: run 51146377162 at dc80fabed8751155a4933eebaed3151f2adaf046 (key 796a4ec6224964d2336816f47ff3b285db3db2ac).
 
-e2e results: run 51146344689 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key dab5d4a5f0be22000a250936677663f73a4c5fa1).
+e2e results: run 51146377606 at dc80fabed8751155a4933eebaed3151f2adaf046 (key 796a4ec6224964d2336816f47ff3b285db3db2ac).
 
 ### Gaps
 
@@ -385,7 +385,7 @@ e2e results: run 51146344689 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key da
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[b8b6a9b5-371b-4789-ab66-16b156502c38]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[ccf435d1-068d-414a-bda1-05bd24c8a7f9]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -397,7 +397,7 @@ e2e results: run 51146344689 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key da
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[e5c8d383-f956-4c81-bec8-19bc8ef2c5c4]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[7b262d0b-ea1b-4339-bdb5-eb701b4caa60]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |
@@ -409,6 +409,7 @@ e2e results: run 51146344689 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key da
 | US33 | 33.2 | `tests.acceptance.test_us33_resolve_open_ended::test_classified_answers_count_once_in_records[33.3-no-correct-answers]` | passed |
 | US33 | 33.3 | `tests.acceptance.test_us33_resolve_open_ended::test_classified_answers_count_once_in_records[33.2-equivalent-correct-answers]` | passed |
 | US33 | 33.3 | `tests.acceptance.test_us33_resolve_open_ended::test_classified_answers_count_once_in_records[33.3-no-correct-answers]` | passed |
+| US33 | 33.4 | `tests.acceptance.test_pool_refusals::test_a_text_bet_is_not_resolved_without_judgements` | passed |
 | US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[missing]` | passed |
 | US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[foreign]` | passed |
 | US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[non-boolean]` | passed |
@@ -696,6 +697,7 @@ e2e results: run 51146344689 at 09f7140a14c92a3092b1a26193fa9d1e61bd0217 (key da
 | US50 | 50.2 | `tests.acceptance.test_us50_edit_bet::test_pick_count_reaches_creator_only_never_who_picked_what` | passed |
 | US50 | 50.2 | `tests.acceptance.test_us50_edit_bet::test_text_bet_edit_validation_and_switching_to_choice` | passed |
 | US50 | 50.2 | `edit-bet.spec.ts › 50.2 a Bet with Picks allows editing statement and presentation only and shows Pick count without pickers` | passed |
+| US50 | 50.3 | `tests.acceptance.test_pool_races::test_a_pick_made_while_the_bet_was_being_edited_keeps_its_outcomes` | passed |
 | US50 | 50.3 | `tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[add-option]` | passed |
 | US50 | 50.3 | `tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[same-options]` | passed |
 | US50 | 50.3 | `tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[switch-to-text]` | passed |
