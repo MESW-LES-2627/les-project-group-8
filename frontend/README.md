@@ -59,6 +59,8 @@ stack of this project first, so two runs can't share a machine (or worktrees) at
 fails on purpose: without the local stack's URL, the frontend would fall back to the
 shared project in `wrangler.jsonc`.
 
+### Showcase screenshots
+
 Showcase specs (`*.showcase.ts`) screenshot screens with fixed data and a frozen
 clock, for the before/after comment that `.github/workflows/screenshots.yml` posts on
 frontend PRs. The e2e suite skips them; `SHOWCASE=1` (or `desktop`) runs them instead, and
@@ -69,6 +71,21 @@ SHOWCASE=1 pnpm test:e2e --update-snapshots=all        # writes showcase/*.png (
 SHOWCASE=mobile pnpm test:e2e --update-snapshots=all   # writes showcase/*-mobile.png
 SHOWCASE="desktop mobile" pnpm test:e2e --update-snapshots=all   # both, on one build and one Supabase stack
 ```
+
+The workflow captures the base and the PR each with its own specs, helpers and
+`playwright.config.ts`, so a spec only has to work on its own revision. It then pairs the
+images by filename, which holds the snapshot name and the viewport (`-mobile`):
+
+- **Same name on both sides:** before, after and diff, or nothing when the pixels match. A
+  redesign that leaves under half the rows alike has no diff image.
+- **New name:** after only.
+- **Renamed:** after only, so the comparison is lost. Keep the name when a screen is redesigned.
+- **Removed:** not in the comment.
+- **Changed fixture** (seeded names, dates, texts, the clock): a visual change on every screen that
+  shows it, even if the app is the same.
+- **Base capture failed:** after only for every screen, and the comment says so.
+
+### Story recordings
 
 Story specs (`*.story.ts`) hold one test per Done user story with a UI, titled `USn …`.
 `.github/workflows/stories.yml` records them on each push to `staging` and publishes
