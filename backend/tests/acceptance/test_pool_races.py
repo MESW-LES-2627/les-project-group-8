@@ -14,12 +14,6 @@ from tests.acceptance.steps import create_bet, create_pool, iso, join, sign_in, 
 
 
 @pytest.fixture
-def now(clock):
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
-    return clock.now
-
-
-@pytest.fixture
 def scenario(client, user_repo, now):
     """Ana's open Pool with one Bet, and Bruno, who is not a Member yet."""
     _, ana_headers = sign_in(user_repo, name="Ana")

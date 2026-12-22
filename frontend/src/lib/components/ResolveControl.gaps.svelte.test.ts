@@ -1,33 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { Bet } from '#lib/types.ts';
 import ResolveControl from './ResolveControl.svelte';
+import { choiceBet as bet, textBet } from './fixtures.mock.ts';
 import { finishSubmit, submittedAction } from './form-actions.mock.ts';
+import { page } from './page.mock.ts';
 
-// The component reads the route's data and action result from `page`; each test sets them here.
-const page = vi.hoisted(() => ({
-	data: {} as Record<string, unknown>,
-	form: null as Record<string, unknown> | null
-}));
-vi.mock('$app/state', () => ({ page }));
+vi.mock('$app/state', () => import('./page.mock.ts'));
 vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
 vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
 
-const bet: Bet = {
-	id: 'b1',
-	pool_id: 'p1',
-	statement: 'Who wins?',
-	answer_type: 'choice',
-	presentation: 'radio',
-	resolution: null,
-	revealed: true,
-	options: [
-		{ id: 'o1', label: 'Porto' },
-		{ id: 'o2', label: 'Benfica' }
-	],
-	created_at: ''
-};
-const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 const decider = { id: 'u1', name: 'Ana', confirm_before_resolution: true };
 
 describe('ResolveControl', () => {
