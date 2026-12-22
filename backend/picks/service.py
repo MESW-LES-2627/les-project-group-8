@@ -91,11 +91,7 @@ class PickService:
 
     def pick_ids_to_judge(self, bet_id: str) -> set[str]:
         """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
-        pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
-        # Every Pick on the Bet must be a text Pick this Resolution judges.
-        if total != len(pick_ids):
-            raise ValidationError("Classify every answer to this bet.")
-        return pick_ids
+        return self._repository.text_pick_ids_for_resolution(bet_id)
 
     def withdraw_pick(self, pool_id, bet_id, user: User) -> None:
         pool = self._pools.get_pool(pool_id)

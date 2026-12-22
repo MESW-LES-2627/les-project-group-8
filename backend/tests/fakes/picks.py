@@ -30,13 +30,6 @@ class FakePickRepository:
     ) -> Pick | None:
         return self.picks.get((bet_id, user_id))
 
-    def list_user_picks(
-        self,
-        bet_ids: tuple[str, ...],
-        user_id: str,
-    ) -> list[Pick]:
-        return [pick for pick in self.list_all_picks(bet_ids) if pick.user_id == user_id]
-
     def list_all_picks(
         self,
         bet_ids: tuple[str, ...],
@@ -53,9 +46,8 @@ class FakePickRepository:
             del self.picks[key]
         return len(doomed)
 
-    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
-        picks = self.list_all_picks((bet_id,))
-        return {pick.id for pick in picks if isinstance(pick.answer, TextAnswer)}, len(picks)
+    def text_pick_ids_for_resolution(self, bet_id: str) -> set[str]:
+        return {pick.id for pick in self.list_all_picks((bet_id,)) if isinstance(pick.answer, TextAnswer)}
 
     def withdraw_pick(self, pool_id: str, bet_id: str, user_id: str, clock: Clock) -> bool | None:
         pool = next((pool for pool in self._pools.pools if pool.id == pool_id), None)

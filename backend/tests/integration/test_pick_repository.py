@@ -232,16 +232,6 @@ def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(
     }
 
 
-def test_list_user_picks_returns_only_that_users_picks(repo, observer, make_account, ana, pool_id):
-    bruno = make_account("Bruno")
-    add_member(observer, pool_id, bruno)
-    bet_id, (first, second) = make_bet(observer, pool_id)
-    repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
-    mine = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
-
-    assert repo.list_user_picks((bet_id,), ana) == [mine]
-
-
 def test_pool_ids_with_picks_names_each_pool_once(repo, observer, make_account, ana, pool_id):
     bruno = make_account("Bruno")
     other_pool_id = make_pool(observer, ana)
@@ -259,7 +249,7 @@ def test_pool_ids_with_picks_names_each_pool_once(repo, observer, make_account, 
     assert repo.pool_ids_with_picks(make_account("Carla")) == set()
 
 
-def test_text_pick_ids_for_resolution_counts_every_pick_on_the_bet(repo, observer, make_account, ana, pool_id):
+def test_text_pick_ids_for_resolution_names_every_pick_on_the_bet(repo, observer, make_account, ana, pool_id):
     bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
     other_bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
     bruno = make_account("Bruno")
@@ -268,13 +258,13 @@ def test_text_pick_ids_for_resolution_counts_every_pick_on_the_bet(repo, observe
     ronaldo = repo.create_or_replace(bet_id, bruno, TextAnswer("Ronaldo"), clock)
     repo.create_or_replace(other_bet_id, ana, TextAnswer("Pelé"), clock)
 
-    assert repo.text_pick_ids_for_resolution(bet_id) == ({messi.id, ronaldo.id}, 2)
+    assert repo.text_pick_ids_for_resolution(bet_id) == {messi.id, ronaldo.id}
 
 
 def test_text_pick_ids_for_resolution_of_a_bet_without_picks_is_empty(repo, observer, pool_id):
     bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
 
-    assert repo.text_pick_ids_for_resolution(bet_id) == (set(), 0)
+    assert repo.text_pick_ids_for_resolution(bet_id) == set()
 
 
 def test_delete_user_picks_deletes_only_that_users_picks_on_the_bets(
@@ -318,7 +308,7 @@ def test_withdraw_scopes_the_delete_to_its_pool_bet_and_user(repo, conn, observe
 
     assert repo.withdraw_pick(other_pool, bet_id, ana, lambda: NOW) is None
     assert repo.withdraw_pick(pool_id, bet_id, bruno, lambda: NOW) is None
-    assert repo.list_user_picks((bet_id,), ana) == [mine]
+    assert mine in repo.list_all_picks((bet_id,))
     assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is True
     assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is False
     assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW + timedelta(days=2)) is None
@@ -416,4 +406,4 @@ def test_withdraw_keeps_the_replacement_if_the_pick_locks_while_waiting(
             assert pending.result(timeout=5) is None
         withdrawing.commit()
 
-    assert PostgresPickRepository(lambda: observer).list_user_picks((bet_id,), ana) == [replacement]
+    assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == [replacement]
