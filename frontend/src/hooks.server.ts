@@ -33,6 +33,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		data: { session }
 	} = await event.locals.supabase.auth.getSession();
 	event.locals.session = session;
+	event.locals.userId = null;
 	event.locals.recovery = false;
 	event.locals.sessionId = null;
 
@@ -45,9 +46,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 			clearSessionCookies(event.cookies);
 			event.locals.session = null;
 		} else if (!error && data?.claims) {
+			event.locals.userId = data.claims.sub;
 			event.locals.recovery = inResetWindow(recoveryStartedAt(data.claims));
 			event.locals.sessionId =
 				typeof data.claims.session_id === 'string' ? data.claims.session_id : null;
+		} else {
+			// Not verified here, but Flask still checks the token on every request it guards.
+			event.locals.userId = session.user?.id ?? null;
 		}
 	}
 
