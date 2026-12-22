@@ -391,8 +391,7 @@ lists it among the copies that drifted.
 
 [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L156-L376)
 has 10 fields and 30 methods (220 lines).
-[§5.5](5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together) counted
-29 at `b1216dd`; US54 added `awaiting_resolution_count`
+It had 29 at `b1216dd`, and US54 added `awaiting_resolution_count`
 ([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef)).
 The methods span four distinct responsibilities:
 
