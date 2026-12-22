@@ -24,7 +24,7 @@
 		record.
 	</p>
 
-	<Form action="?/rename" error={renameForm?.error} class="mt-7 space-y-5">
+	<Form action="?/rename" error={renameForm?.error} errorId="rename-error" class="mt-7 space-y-5">
 		{#snippet children(submitting)}
 			<div>
 				<label for="name" class={labelClass}>Name</label>
@@ -36,6 +36,7 @@
 					maxlength={NAME_MAX}
 					value={renameForm?.values?.name ?? data.user?.name ?? ''}
 					class={inputClass}
+					aria-describedby={renameForm?.error ? 'rename-error' : undefined}
 				/>
 			</div>
 
@@ -68,6 +69,7 @@
 	>
 		{#if settingForm?.error}
 			<p
+				id="confirm-before-resolution-error"
 				role="alert"
 				class="mb-4 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]"
 			>
@@ -82,7 +84,9 @@
 				bind:checked={confirmBeforeResolution}
 				disabled={savingSetting}
 				onchange={(event) => event.currentTarget.form?.requestSubmit()}
-				aria-describedby="confirm-before-resolution-hint"
+				aria-describedby={settingForm?.error
+					? 'confirm-before-resolution-error confirm-before-resolution-hint'
+					: 'confirm-before-resolution-hint'}
 				class="mt-0.5 h-4 w-4 rounded {choiceInputClass}"
 			/>
 			<div>

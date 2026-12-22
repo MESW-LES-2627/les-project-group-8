@@ -9,9 +9,12 @@
 		value?: BetPresentation;
 		error?: string;
 	} = $props();
+
+	// A Pool page can show this field in several forms at once.
+	const errorId = $props.id();
 </script>
 
-<fieldset class="border-t border-[var(--border)] pt-5">
+<fieldset class="border-t border-[var(--border)] pt-5" aria-describedby={error ? errorId : undefined}>
 	<legend class={labelClass}>Presentation</legend>
 	<div class="mt-2.5 flex flex-wrap gap-5">
 		<label class="flex cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
@@ -36,6 +39,6 @@
 		</label>
 	</div>
 	{#if error}
-		<p class={errorClass}>{error}</p>
+		<p id={errorId} class={errorClass}>{error}</p>
 	{/if}
 </fieldset>
