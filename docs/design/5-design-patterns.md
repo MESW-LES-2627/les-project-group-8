@@ -976,7 +976,7 @@ shows a Pick refused because the Pool locked between the check and the write.
 
 ## 5.6. Repositories — keeping the database behind collections of aggregates
 
-The code below is [`a0b9591`](https://github.com/MESW-LES-2627/les-project-group-8/tree/a0b95914e320929c05d147cdb6ce8a39be8cdcb7) (22 December 2026).
+The code below is [`21897c6`](https://github.com/MESW-LES-2627/les-project-group-8/tree/21897c63b000aa5e70b4356d22e8e9fc7ee457ca) (22 December 2026).
 
 ### Problem in context
 
@@ -990,21 +990,22 @@ and we noted then that plain SQL would replace it if we needed transactions.
 Iteration 4.
 
 The rules of [§5.5](#55-aggregates--deciding-which-objects-must-change-together)
-work on whole objects, and Postgres holds rows in six tables. Three things made
-us ask how much of the database the rest of the code should see.
+work on whole objects, and Postgres holds rows in six tables. We had to decide
+how much of the database the rest of the code should see.
 
 - *A Pool is not a row.* Loading one takes
-  [three queries](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L154-L190), for the Pool
+  [three queries](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L154-L190), for the Pool
   with its Creator and Decider, for the Bets with their Outcomes, and for the
   Memberships. A Pick's answer is in one of two columns, depending on its type.
   In a service, these details would hide the rule being applied.
 - *The database library was a provisional choice.* Whatever the services
   depended on would have to survive its replacement.
-- *A query can go around the aggregate.* Our first leaderboard, in Iteration 2,
+- *A query can go around the aggregate.* We saw this in Iteration 2, when Scores
+  got a repository of their own although they are not an aggregate. It
   [read the winning Outcome of each Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/9360edd7fe07be9404730b2b8fdc806349c84cf9/backend/scores/repository.py#L5-L8)
-  from its table and
+  from its table, and the leaderboard
   [compared it with the Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/9360edd7fe07be9404730b2b8fdc806349c84cf9/backend/scores/service.py#L20-L24)
-  outside the Pool.
+  without asking the Pool.
 
 We also wanted the acceptance tests to run without a database.
 
@@ -1027,13 +1028,13 @@ roots chosen in §5.5 already say which repositories we need.
 
 | Role in Evans | Here | How it works |
 | --- | --- | --- |
-| A repository for each root | [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L64-L66), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/repository.py#L20-L22), [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/users/repository.py#L20-L22) | Bets, Outcomes, Memberships and Resolutions are saved through the Pool's. Scores are not stored, so [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/scores/service.py#L15-L20) has no repository and reads through the other services. |
-| An in-memory collection | [`FakePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/tests/fakes/pools.py#L50-L54), [`FakePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/tests/fakes/picks.py#L15-L19), [`FakeUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/tests/fakes/users.py#L8-L10) | In the tests the collection is real, made of lists and dictionaries. The services cannot tell it from the Postgres one. |
-| A well-known global interface | The methods that a repository and its fake share | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/app.py#L44-L56) passes the repository to its service ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)), so nothing is global. The interface is implicit, as is usual in Python. An [import contract](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/.importlinter#L57-L66) makes the other modules go through the service. |
-| Methods that add and remove | [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L357-L379), [`add_join_request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L291-L299), [`delete_membership`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L327-L333), [`withdraw_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/repository.py#L57-L90) | The service makes one call, and `create_bet` writes the Bet and its Outcomes. The repository never commits, because the transaction belongs to the [request](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/shared/db.py#L38-L72) (ADR 0012). |
-| Selection by meaningful criteria | [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L143-L146), [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L68-L87), [`list_all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/repository.py#L24-L31), [`pool_ids_with_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/repository.py#L33-L40) | The criteria use the words of the glossary, such as the Pool that owns a Bet or the Pools a User is a Member of. |
-| Fully instantiated objects | [`_to_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L499-L520), [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L543-L557), [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L560-L565), [`_to_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/repository.py#L146-L155) | Rows become a Pool with its Bets, Outcomes, Resolutions and Memberships, or a Pick with its answer. No service sees a row. |
-| Application logic that delegates | [`PoolService.create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/service.py#L81-L89), [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/service.py#L110-L131) | A service loads through the repository, asks the model and saves through the repository. |
+| A repository for each root | [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L64-L66), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/picks/repository.py#L20-L22), [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/users/repository.py#L20-L22) | Bets, Outcomes, Memberships and Resolutions are saved through the Pool's. Scores are not stored, so [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/scores/service.py#L15-L20) has no repository and reads through the other services. |
+| An in-memory collection | [`FakePoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/tests/fakes/pools.py#L50-L54), [`FakePickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/tests/fakes/picks.py#L15-L19), [`FakeUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/tests/fakes/users.py#L8-L10) | The Postgres repositories give the illusion of a collection. In the tests, fakes with the same methods are one, made of lists and dictionaries. |
+| A well-known global interface | The methods that a repository and its fake share | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/app.py#L44-L56) passes the repository to its service ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)), so nothing is global. The interface is implicit, as is usual in Python. An [import contract](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/.importlinter#L57-L66) makes the other modules go through the service. |
+| Methods that add and remove | [`create_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L192-L210), [`delete_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L260-L275), [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/picks/repository.py#L100-L143) | The service makes one call, and the repository writes the rows it needs. The repository never commits, because the transaction belongs to the [request](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/shared/db.py#L38-L72) (ADR 0012). |
+| Selection by meaningful criteria | [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L143-L146), [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L68-L87), [`list_all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/picks/repository.py#L24-L31), [`pool_ids_with_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/picks/repository.py#L33-L40) | The criteria use the words of the glossary, such as the Pool that owns a Bet or the Pools a User is a Member of. |
+| Fully instantiated objects | [`_to_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L499-L520), [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L543-L557), [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L560-L565), [`_to_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/picks/repository.py#L146-L155) | Rows become a Pool with its Bets, Outcomes, Resolutions and Memberships, or a Pick with its answer. No service sees a row. Two reads return only part of a Pool, as the disadvantages explain. |
+| Application logic that delegates | [`PoolService.create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/service.py#L81-L89), [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/picks/service.py#L110-L131) | A service loads through the repository, asks the model and saves through the repository. |
 
 **Illustration:**
 
@@ -1053,20 +1054,18 @@ also has no repository.*
   commits, for [Users](https://github.com/MESW-LES-2627/les-project-group-8/commit/7d3a4f044c72c964bc65dc27a9ce1d569fb750f6),
   [Picks](https://github.com/MESW-LES-2627/les-project-group-8/commit/6f61dd88a5700ad119d23fe637d83922a152bbed) and
   [Pools](https://github.com/MESW-LES-2627/les-project-group-8/commit/1f83dac40cc7272ed0437146201971d0adf386f9). `create_app`
-  passed the new connection, and no model, route, fake or acceptance test
-  changed. In the services, only one comment did.
+  passed the new connection. No model, route, fake or acceptance test changed,
+  nor did the logic of the services.
 - *Postgres stays in four files.* Only `shared/db.py` and the three
   repositories import Psycopg, and
-  [CI fails](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/.importlinter#L21-L55) if a service or the domain
-  does. When Postgres refuses a search pattern, `list_pools`
-  [catches its error](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L115-L126) and the
-  service only learns that the search was not possible.
-- *Each storage detail has one owner.* Only
-  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/picks/repository.py#L158-L166) knows which
-  column keeps a chosen Outcome and which a text. The services pass an answer.
+  [CI fails](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/.importlinter#L21-L55) if a service or the domain
+  does.
+- *The acceptance tests need no database.* They run the real routes, services and
+  model on the fakes
+  ([`conftest.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/tests/conftest.py#L16-L46)).
 - *Scores use the same rules as the other pages.* We
   [removed the leaderboard's own repository](https://github.com/MESW-LES-2627/les-project-group-8/commit/036c79ef4df2686ec13f1ac2909ca8c0016a2082),
-  and now [the Bet says](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/scores/models.py#L35) whether a Pick
+  and now [the Bet says](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/scores/models.py#L35) whether a Pick
   is correct.
 
 **Disadvantages.**
@@ -1074,37 +1073,34 @@ also has no repository.*
 - *Every method is written twice.* The acceptance tests run on the fakes, the
   integration tests run on Postgres, and nothing compares the two. When both
   have the same fault, both suites can pass. Until
-  [`37c3cdb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/37c3cdb1), both compared the Pick lock with the time a
-  request arrived, so a request that had waited could still save a Pick after
-  the lock. They also differ in details. The fake's search
-  [uses Python's regular expressions](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/tests/fakes/pools.py#L39-L47),
-  for example, so the syntax of Postgres is covered only by
-  [an integration test](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/tests/integration/test_pool_repository.py#L582-L589).
+  [`37c3cdb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461), both compared
+  the Pick lock with the time a request arrived, so a request that had waited
+  could still save a Pick after the lock.
 - *Each kind of change needs its own method.* In a real collection, changing the
   loaded Pool would be enough. Here a method must write the rows, so the Pool's
-  repository has 17 public methods and grows with the stories. One `save(pool)`
-  would be shorter, but it would write the whole Pool for each Join request,
-  and could overwrite what another request had just changed. With one method
-  for each change, a write touches only its rows and checks its own conditions.
+  repository has 17 public methods and grows with the stories.
 - *Some rules are in the queries too.* Evans uses repositories to keep them in
-  the model. Our writes
-  repeat conditions of the Pool because it can change after it is read
+  the model. Our writes repeat conditions of the Pool because it can change
+  after it is read
   ([§5.5](#55-aggregates--deciding-which-objects-must-change-together),
   ADR 0012). The home list also
-  [filters unlisted Pools in SQL](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L85-L88),
-  a rule that [`Pool.readable_by`](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/models.py#L525-L530)
+  [filters unlisted Pools in SQL](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L85-L88),
+  a rule that [`Pool.readable_by`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/models.py#L525-L530)
   has too, so that we do not load every Pool to show a few.
-- *A refused write does not say why.* It returns `None`, so the service
-  [reads the Pool again and asks it](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/service.py#L209-L217)
-  for the reason. That costs another read, and the services repeat these steps.
-  In exchange, the repository never chooses an error message.
-- *The home list gets a partial Pool.* `list_pools` returns Pools without their
-  Bets, with only the viewer's Membership and with
-  [the Creator in the place of the Decider](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/repository.py#L523-L532),
-  because the list shows none of the rest. Nothing stops new code from asking
-  such a Pool who decides and getting a wrong answer. Today only the list's
-  [filter](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/listing.py#L75-L80) and
-  [serializer](https://github.com/MESW-LES-2627/les-project-group-8/blob/a0b95914e320929c05d147cdb6ce8a39be8cdcb7/backend/pools/serializers.py#L52-L68) use it.
+- *A refused write does not say why.* Most writes return `None`, and a service
+  such as [`approve_request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/service.py#L209-L217) reads
+  the Pool again and asks it for the reason. That costs another read, and the
+  services repeat these steps. In exchange, the repository never chooses an
+  error message.
+- *Two reads return part of a Pool.*
+  [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L143-L146) loads one
+  Bet, and [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L523-L532) loads
+  no Bets and only the viewer's Membership, because their callers need no more.
+  Nothing stops new code from asking such a Pool about what was not loaded. A
+  Pool from the list would always answer that it can be deleted.
+- *Reading whole aggregates costs more than one query.* A Record shows the
+  results of one User, but it
+  [loads each selected Pool and all of its Picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/scores/service.py#L66-L89).
 
 **Alternatives.**
 
@@ -1115,9 +1111,11 @@ also has no repository.*
 - *One class for each table.* Services would build a Pool from four tables
   themselves, and could insert a Bet without asking the Pool. The rules of §5.5
   would hold only if every use case remembered to load it first.
-- *Declared interfaces*, with `typing.Protocol`. A type checker, which the
-  backend does not use, would notice a fake that lacks a method, but not one that
-  behaves differently. For that, the same tests would have to run on both.
+- *One `save(pool)` for every change*, closer to the collection that Evans
+  describes. The repository would have fewer methods. But each Join request
+  would write the whole Pool, and could overwrite what another request had just
+  changed. With a method for each change, a write touches only its rows and
+  checks its own conditions.
 
 An ORM would write the queries and the mapping for us, but the course project
 does not allow one (ADR 0012).
