@@ -55,11 +55,15 @@ pnpm test:e2e e2e/confirm-email.spec.ts --headed   # extra arguments go to `play
 on, emails caught by Mailpit), applies `backend/migrations/*.sql` in sorted order, runs Playwright, and removes
 the stack on exit. Playwright starts Flask on :5002 and `vite preview` on :4173, so a
 dev server on :5001 or :5173 can keep running. It stops any other local Supabase
-stack of this project first, so two runs can't share a machine (or worktrees) at once. Running `playwright test` directly
+stack of this project first, so two runs can't share a machine (or worktrees) at once. On Colima
+it also stops the VM's NTP client until the VM restarts, so the VM keeps the host's time and Flask
+accepts new tokens ([#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766)). Running `playwright test` directly
 fails on purpose: without the local stack's URL, the frontend would fall back to the
 shared project in `wrangler.jsonc`.
 
-Showcase specs (`e2e/*.showcase.ts`) screenshot screens with fixed data and a frozen
+### Showcase screenshots
+
+Showcase specs (`*.showcase.ts`) screenshot screens with fixed data and a frozen
 clock, for the before/after comment that `.github/workflows/screenshots.yml` posts on
 frontend PRs. The e2e suite skips them; `SHOWCASE=1` (or `desktop`) runs them instead, and
 `SHOWCASE=mobile` runs them in a phone viewport:
@@ -70,7 +74,22 @@ SHOWCASE=mobile pnpm test:e2e --update-snapshots=all   # writes showcase/*-mobil
 SHOWCASE="desktop mobile" pnpm test:e2e --update-snapshots=all   # both, on one build and one Supabase stack
 ```
 
-Story specs (`e2e/*.story.ts`) hold one test per Done user story with a UI, titled `USn …`.
+The workflow captures the base and the PR each with its own specs, helpers and
+`playwright.config.ts`, so a spec only has to work on its own revision. It then pairs the
+images by filename, which holds the snapshot name and the viewport (`-mobile`):
+
+- **Same name on both sides:** before, after and diff, or nothing when the pixels match. A
+  redesign that leaves under half the rows alike has no diff image.
+- **New name:** after only.
+- **Renamed:** after only, so the comparison is lost. Keep the name when a screen is redesigned.
+- **Removed:** not in the comment.
+- **Changed fixture** (seeded names, dates, texts, the clock): a visual change on every screen that
+  shows it, even if the app is the same.
+- **Base capture failed:** after only for every screen, and the comment says so.
+
+### Story recordings
+
+Story specs (`*.story.ts`) hold one test per Done user story with a UI, titled `USn …`.
 `.github/workflows/stories.yml` records them on each push to `staging` and publishes
 `stories/USn.gif` and a `stories/README.md` gallery on the `screenshots` branch:
 

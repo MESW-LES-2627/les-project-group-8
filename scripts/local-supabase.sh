@@ -22,10 +22,37 @@ signing_keys() {
 	fi
 }
 
+# Colima's VM has its own clock. timesyncd steers it by NTP, away from the host's by up to the 100 ms Lima
+# tolerates; when it runs ahead, Flask, on the host, answers 401 to a token Auth just issued (#766). So
+# timesyncd is stopped until the VM restarts, the rate it left is reset (adjtimex mode 2, frequency 0), and
+# Lima alone keeps the host's time. The whole second starts the VM slightly behind, which is harmless.
+sync_clock() {
+	local context profile
+	context=$(docker context show)
+	[[ $context == colima* ]] || return 0
+	profile=${context#colima}
+	profile=${profile#-}
+	colima ssh --profile "${profile:-default}" -- sudo sh -c "
+		systemctl stop systemd-timesyncd &&
+		python3 -c 'import ctypes; ctypes.CDLL(None).adjtimex((ctypes.c_long * 26)(2))' &&
+		date -s @$(date +%s)" < /dev/null > /dev/null
+}
+
+# Auth asks Kong for our email templates as it starts, usually before Kong listens, and then sends Supabase's
+# default emails for 10 s or more (#766). Kong is up by now, so a restarted Auth gets ours.
+reload_email_templates() {
+	local jwks_url
+	docker restart "supabase_auth_$(project_id)" > /dev/null
+	jwks_url=$(print_env | sed -n 's/^JWKS_URL=//p')
+	curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null "$jwks_url"
+}
+
+project_id() { sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml; }
+
 # psql inside the database container, so the host needs no Postgres client.
 migrate() {
 	local db
-	db=supabase_db_$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml)
+	db=supabase_db_$(project_id)
 	for migration in backend/migrations/*.sql; do
 		echo "Applying $migration"
 		docker exec -i "$db" \
@@ -53,7 +80,9 @@ case "${1:-}" in
 		signing_keys
 		# A stack left over from a killed run would already hold the migrations.
 		supabase stop --no-backup > /dev/null 2>&1 || true
+		sync_clock
 		supabase start
+		reload_email_templates
 		migrate
 		;;
 	migrate) migrate ;;

@@ -186,7 +186,7 @@ class PoolService:
             pool = self.get_pool(pool_id)
             request = pool.request_join(by=user, now=self._clock())
             if request is None:
-                return next(item for item in pool.memberships if item.user.id == user.id), False
+                return pool.memberships.require_pending_request(user.id), False
             saved = self._repository.add_join_request(pool.id, request)
             if saved is not None:
                 return saved, True

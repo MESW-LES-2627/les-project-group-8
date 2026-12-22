@@ -1,34 +1,12 @@
-import { error, type Cookies } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { filterPools, recordFilter } from '#lib/record.ts';
 import { ApiError, getUserRecord, listPlayedPools } from '#lib/server/api.ts';
-import { clearSessionCookies } from '#lib/server/session.ts';
+import { asViewer } from '#lib/server/viewer.ts';
 import type { PlayedPools, UserRecord } from '#lib/types.ts';
-
-/**
- * Reads as the viewer, so the unlisted Pools they are a Member of count (US37). A token Flask
- * refuses reads logged out instead, so listed Pools still load.
- */
-async function asViewer<T>(
-	read: (accessToken?: string) => Promise<T>,
-	locals: App.Locals,
-	cookies: Cookies
-): Promise<T> {
-	if (locals.session) {
-		try {
-			return await read(locals.session.access_token);
-		} catch (err) {
-			if (!(err instanceof ApiError && err.status === 401)) throw err;
-			clearSessionCookies(cookies);
-			locals.session = null;
-		}
-	}
-	return read();
-}
 
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
-export async function load({ params, url, locals, cookies, parent }) {
-	const { user: viewer } = await parent();
+export async function load({ params, url, locals, cookies }) {
 	let played: PlayedPools | null = null;
 	let loadError: string | null = null;
 
@@ -39,10 +17,11 @@ export async function load({ params, url, locals, cookies, parent }) {
 		loadError = messageOf(err, 'Could not load the record.');
 	}
 
-	// A refused token is cleared above, so this follows the session that survived the read, as the filter does.
-	const isOwn = viewer !== null && locals.session !== null && viewer.id === params.userId;
+	// Null when logged out, when Flask refused the token, and when the Account has no User.
+	const viewerId = played?.viewer_id ?? null;
+	const isOwn = viewerId === params.userId;
 	// The filters compare with the viewer's own Pools, so only another User's Record, read logged in, has them.
-	const filter = viewer !== null && locals.session !== null && !isOwn ? recordFilter(url.searchParams) : null;
+	const filter = viewerId !== null && !isOwn ? recordFilter(url.searchParams) : null;
 	const pools = filterPools(played?.pools ?? [], filter ?? 'all');
 	// With no Pool in the URL, the Record covers every Pool on offer (34.8).
 	const chosen = url.searchParams.getAll('pool');

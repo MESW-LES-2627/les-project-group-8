@@ -76,7 +76,7 @@ From iteration 4, a story is never one person's vertical slice. It gets one `Tas
 1. **Contract**: only when the story changes a request or response shape the frontend relies on (including a field Flask doesn't return yet) or the database schema. It holds the request and response schemas in `docs/openapi.yaml`, the matching types in `frontend/src/lib/types.ts`, and the migration. It merges first.
 2. **Backend**: the service and endpoint, with API tests that assert the response shape the OpenAPI documents.
 3. **Frontend**: the UI, coded against `frontend/src/lib/types.ts`, with the API calls faked in its own tests, so it never waits for the backend.
-4. **Acceptance**: the story's e2e acceptance tests and its recording in `frontend/e2e/stories.story.ts`. Its PR body lists both `Closes #<acceptance task>` and `Closes #<story>`, because `close-epic.yml` only closes epics.
+4. **Acceptance**: the story's e2e acceptance tests and its recording in a `*.story.ts` spec. Its PR body lists both `Closes #<acceptance task>` and `Closes #<story>`, because `close-epic.yml` only closes epics.
 
 Add the `story-task` label to each of these Tasks when the story is split (`gh issue create --label story-task ...`, or `gh issue edit <n> --add-label story-task` for an existing issue), so the **Technical work** view can filter story steps out. A story step is a `Task` whose parent issue has the `user-story` label. The label never goes on a technical epic's Tasks (such as #31 or #573), on Bugs or on PRs.
 

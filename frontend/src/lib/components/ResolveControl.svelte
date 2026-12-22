@@ -26,6 +26,7 @@
 	const confirmBeforeResolution = $derived(
 		!confirmDisabledLocally && (page.data.user?.confirm_before_resolution ?? true)
 	);
+	const errorId = $derived(`resolve-error-${bet.id}`);
 	const disableConfirmFormId = $derived(`disable-resolve-confirm-${bet.id}`);
 
 	function openConfirm() {
@@ -70,7 +71,7 @@
 	>
 		<input type="hidden" name="bet_id" value={bet.id} />
 		{#if form?.error}
-			<p role="alert" class="text-sm text-[var(--danger)]">{form.error}</p>
+			<p id={errorId} role="alert" class="text-sm text-[var(--danger)]">{form.error}</p>
 		{/if}
 		{#if disableConfirmForm?.error}
 			<p role="alert" class="text-sm text-[var(--danger)]">{disableConfirmForm.error}</p>
@@ -88,6 +89,7 @@
 								required
 								class={inputClass}
 								onchange={() => (confirming = false)}
+								aria-describedby={form?.error ? errorId : undefined}
 							>
 								<option value="">Select a judgement</option>
 								<option value="correct" selected={form?.judgements?.[pick.id] === true}>Correct</option>
@@ -108,6 +110,7 @@
 				required
 				class={inputClass}
 				onchange={() => (confirming = false)}
+				aria-describedby={form?.error ? errorId : undefined}
 			>
 				<option value="">Select the winner</option>
 				{#each bet.options as option (option.id)}

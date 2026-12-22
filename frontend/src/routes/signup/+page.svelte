@@ -43,8 +43,9 @@
 						value={form?.values?.email ?? ''}
 						class={inputClass}
 						aria-invalid={form?.fields?.email ? 'true' : undefined}
+						aria-describedby={form?.fields?.email ? 'email-error' : undefined}
 					/>
-					{#if form?.fields?.email}<p class={errorClass}>{form.fields.email}</p>{/if}
+					{#if form?.fields?.email}<p id="email-error" class={errorClass}>{form.fields.email}</p>{/if}
 				</div>
 
 				<div>
@@ -55,8 +56,9 @@
 						autocomplete="new-password"
 						minlength={PASSWORD_MIN}
 						ariaInvalid={form?.fields?.password ? 'true' : undefined}
+						ariaDescribedby={form?.fields?.password ? 'password-error' : undefined}
 					/>
-					{#if form?.fields?.password}<p class={errorClass}>{form.fields.password}</p>{/if}
+					{#if form?.fields?.password}<p id="password-error" class={errorClass}>{form.fields.password}</p>{/if}
 				</div>
 
 				<div>
@@ -70,8 +72,9 @@
 						value={form?.values?.name ?? ''}
 						class={inputClass}
 						aria-invalid={form?.fields?.name ? 'true' : undefined}
+						aria-describedby={form?.fields?.name ? 'name-error' : undefined}
 					/>
-					{#if form?.fields?.name}<p class={errorClass}>{form.fields.name}</p>{/if}
+					{#if form?.fields?.name}<p id="name-error" class={errorClass}>{form.fields.name}</p>{/if}
 				</div>
 
 				<div class="flex items-center gap-4 border-t border-[var(--border)] pt-5">

@@ -15,6 +15,14 @@ describe('BetForm', () => {
 		await expect.element(screen.getByRole('radio', { name: 'Radio buttons' })).toBeChecked();
 		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: 'Add bet' })).toBeEnabled();
+		for (const field of [
+			screen.getByLabelText('Bet statement'),
+			screen.getByLabelText('Option 1'),
+			screen.getByRole('group', { name: 'Answer type' }),
+			screen.getByRole('group', { name: 'Presentation' })
+		]) {
+			await expect.element(field).not.toHaveAttribute('aria-describedby');
+		}
 	});
 
 	it('hides the options and presentation for a free-text Bet', async () => {
@@ -78,6 +86,7 @@ describe('BetForm', () => {
 				error: 'Fix the highlighted fields.',
 				fields: {
 					statement: 'Statement is required.',
+					answer_type: 'Choose an answer type.',
 					options: 'Options must be different.',
 					presentation: 'Pick a presentation.'
 				},
@@ -89,11 +98,19 @@ describe('BetForm', () => {
 		await expect.element(statement).toHaveValue('Who wins?');
 		await expect.element(statement).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(screen.getByText('Statement is required.')).toBeVisible();
+		await expect.element(statement).toHaveAccessibleDescription('Statement is required.');
+		await expect
+			.element(screen.getByRole('group', { name: 'Answer type' }))
+			.toHaveAccessibleDescription('Choose an answer type.');
 		await expect.element(screen.getByLabelText('Option 3')).toHaveValue('B');
 		await expect.element(screen.getByLabelText('Option 1')).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(screen.getByText('Options must be different.')).toBeVisible();
+		await expect.element(screen.getByLabelText('Option 1')).toHaveAccessibleDescription('Options must be different.');
 		await expect.element(screen.getByRole('radio', { name: 'Dropdown' })).toBeChecked();
 		await expect.element(screen.getByText('Pick a presentation.')).toBeVisible();
+		await expect
+			.element(screen.getByRole('group', { name: 'Presentation' }))
+			.toHaveAccessibleDescription('Pick a presentation.');
 	});
 
 	it('starts a fresh Bet after one is added', async () => {

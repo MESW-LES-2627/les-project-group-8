@@ -27,15 +27,13 @@ class Score:
 
 def count_scores(pool: Pool, picks: Iterable[Pick], now: datetime) -> dict[str, Score]:
     """Every User with a Pick in `pool`, by id, counting only revealed Bets with a Resolution (US48)."""
-    resolutions = {
-        bet.id: bet.resolution for bet in pool.bets if pool.bet_revealed(bet, now)
-    }
+    revealed_bets = {bet.id: bet for bet in pool.bets if pool.bet_revealed(bet, now)}
     scores: dict[str, Score] = {}
     for pick in picks:
         score = scores.get(pick.user_id, Score(pick.user))
-        resolution = resolutions.get(pick.bet_id)
-        # The Resolution judges the Pick, so the count does not depend on `pick.is_correct` (§6.5).
-        scores[pick.user_id] = score.counting(resolution.judge(pick.id, pick.answer) if resolution else None)
+        bet = revealed_bets.get(pick.bet_id)
+        correct = bet.pick_correctness(pick.id, pick.answer) if bet is not None else None
+        scores[pick.user_id] = score.counting(correct)
     return scores
 
 

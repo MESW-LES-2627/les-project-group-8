@@ -48,11 +48,10 @@ const sampleRecord: UserRecord = {
 	pools_won: 1
 };
 
-/** Bruno's Record page, read by `viewer` with `session` (both null when logged out). */
+/** Bruno's Record page, read with `session` (null when logged out); the API says which User that is. */
 function loadRecord(
 	search: string,
-	session: { access_token: string } | null,
-	viewer: UserSummary | null = session ? carla : null
+	session: { access_token: string } | null
 ): { locals: App.Locals; cookies: Cookies; run: () => ReturnType<typeof load> } {
 	const locals = { session } as unknown as App.Locals;
 	const cookies = { getAll: vi.fn(), delete: vi.fn() } as unknown as Cookies;
@@ -60,8 +59,7 @@ function loadRecord(
 		params: { userId: bruno.id },
 		url: new URL(`https://bets.example/record/${bruno.id}${search}`),
 		locals,
-		cookies,
-		parent: async () => ({ user: viewer, loggedIn: session !== null })
+		cookies
 	} as unknown as Parameters<typeof load>[0];
 	return { locals, cookies, run: () => load(event) };
 }
@@ -69,7 +67,12 @@ function loadRecord(
 describe('record/[userId] load', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		listPlayedPools.mockResolvedValue({ user: bruno, pools: played });
+		// Like Flask: a token reads as Carla, no token as nobody.
+		listPlayedPools.mockImplementation(async (_userId: string, token?: string) => ({
+			user: bruno,
+			viewer_id: token ? carla.id : null,
+			pools: played
+		}));
 		getUserRecord.mockResolvedValue(sampleRecord);
 	});
 
@@ -98,12 +101,21 @@ describe('record/[userId] load', () => {
 	});
 
 	it('has no filters on my own Record or when logged out (34.7)', async () => {
-		const own = await loadRecord('?show=listed', { access_token: 'token' }, bruno).run();
+		listPlayedPools.mockResolvedValueOnce({ user: bruno, viewer_id: bruno.id, pools: played });
+		const own = await loadRecord('?show=listed', { access_token: 'token' }).run();
 		const loggedOut = await loadRecord('?show=listed', null).run();
 
 		expect(own).toMatchObject({ isOwn: true, filter: null, selectedPoolIds: ['A', 'B', 'U'] });
 		expect(loggedOut).toMatchObject({ isOwn: false, filter: null });
 		expect(listPlayedPools).toHaveBeenLastCalledWith(bruno.id, undefined);
+	});
+
+	it('has no filters for an Account with no User', async () => {
+		listPlayedPools.mockResolvedValueOnce({ user: bruno, viewer_id: null, pools: played });
+
+		const result = await loadRecord('?show=listed', { access_token: 'token' }).run();
+
+		expect(result).toMatchObject({ isOwn: false, filter: null, selectedPoolIds: ['A', 'B', 'U'] });
 	});
 
 	it('keeps the Pools the URL names, as US32 did', async () => {
@@ -114,7 +126,7 @@ describe('record/[userId] load', () => {
 	});
 
 	it('names a User with no Pools to show, and reads no Record (34.2)', async () => {
-		listPlayedPools.mockResolvedValueOnce({ user: bruno, pools: [] });
+		listPlayedPools.mockResolvedValueOnce({ user: bruno, viewer_id: null, pools: [] });
 
 		const result = await loadRecord('', null).run();
 
@@ -147,7 +159,7 @@ describe('record/[userId] load', () => {
 
 	it('does not treat a refused token as the viewer’s own Record', async () => {
 		listPlayedPools.mockRejectedValueOnce(new MockApiError('Your session expired.', 401));
-		const { locals, run } = loadRecord('', { access_token: 'expired-token' }, bruno);
+		const { locals, run } = loadRecord('', { access_token: 'expired-token' });
 
 		const result = await run();
 

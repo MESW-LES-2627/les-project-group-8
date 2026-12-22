@@ -86,6 +86,49 @@ def oldest_first(memberships: Iterable[Membership]) -> list[Membership]:
 
 
 @dataclass(frozen=True)
+class Memberships:
+    """The Creator and the loaded membership rows of a Pool."""
+
+    creator: UserSummary
+    entries: tuple[Membership, ...] = ()
+
+    def membership_of(self, user_id: str | None) -> MembershipStatus:
+        """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""
+        if user_id == self.creator.id:
+            return MembershipStatus.MEMBER
+        membership = self._membership(user_id)
+        return membership.status if membership is not None else MembershipStatus.NONE
+
+    def members(self) -> tuple[UserSummary, ...]:
+        """The Members, the Creator first, then by name (US38)."""
+        others = (
+            item.user for item in self.entries
+            if item.status == MembershipStatus.MEMBER and item.user.id != self.creator.id
+        )
+        return (self.creator, *sorted(others, key=lambda user: (user.name.casefold(), user.id)))
+
+    def is_former_member(self, user_id: str) -> bool:
+        """For a User with Picks here: whether they are no longer a Member."""
+        return self.membership_of(user_id) != MembershipStatus.MEMBER
+
+    def pending_requests(self) -> tuple[Membership, ...]:
+        return tuple(oldest_first(item for item in self.entries if item.status == MembershipStatus.REQUESTED))
+
+    def require_pending_request(self, user_id: str) -> Membership:
+        membership = self._membership(user_id)
+        if membership is None or membership.status != MembershipStatus.REQUESTED:
+            raise NotFoundError("Join request not found.")
+        return membership
+
+    def require_creator(self, by: User, message: str) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError(message)
+
+    def _membership(self, user_id: str | None) -> Membership | None:
+        return next((item for item in self.entries if item.user.id == user_id), None)
+
+
+@dataclass(frozen=True)
 class Outcome:
     id: str
     label: str
@@ -231,6 +274,10 @@ class Bet:
         """Read this Bet's answer from `fields`, or raise ValidationError."""
         return self.answer_strategy.parse_answer(fields, self)
 
+    def pick_correctness(self, pick_id: str, answer: Answer) -> bool | None:
+        """How this Bet's Resolution judges the Pick; None if there is none or it gives no judgement."""
+        return None if self.resolution is None else self.resolution.judge(pick_id, answer)
+
     @property
     def state(self) -> BetState:
         return UNRESOLVED_BET if self.resolution is None else RESOLVED_BET
@@ -250,15 +297,18 @@ class Pool:
     name: str
     description: str
     deadline: datetime
-    creator: UserSummary
+    memberships: Memberships
     decider: UserSummary
     created_at: datetime
     bets: tuple[Bet, ...] = ()
     listed: bool = False
-    memberships: tuple[Membership, ...] = ()
     lock_at: datetime | None = None
     pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
     reveal_at: datetime | None = None
+
+    @property
+    def creator(self) -> UserSummary:
+        return self.memberships.creator
 
     @property
     def can_delete(self) -> bool:
@@ -328,8 +378,7 @@ class Pool:
 
     def add_bet(self, fields: BetInput, by: User, now: datetime) -> NewBet:
         """Return the Bet that `by` adds from `fields`, for the repository to save."""
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can add bets.")
+        self.memberships.require_creator(by, "Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return new_bet(fields)
 
@@ -353,16 +402,14 @@ class Pool:
         return _bet_changes(fields, current=bet.answer_strategy)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can delete its bets.")
+        self.memberships.require_creator(by, "Only the pool's creator can delete its bets.")
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
         bet.state.require_deletion()
 
     def require_deletion(self, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can delete the pool.")
+        self.memberships.require_creator(by, "Only the pool's creator can delete the pool.")
         if not self.can_delete:
             raise ConflictError("This pool has a resolved bet.")
 
@@ -462,67 +509,36 @@ class Pool:
         return PoolChanges(pick_visibility=PickVisibility.AT_REVEAL_TIME, reveal_at=now)
 
     def _require_editor(self, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can edit the pool.")
-
-    def membership_of(self, user_id: str | None) -> MembershipStatus:
-        """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""
-        if user_id is not None and user_id == self.creator.id:
-            return MembershipStatus.MEMBER
-        membership = self._membership(user_id)
-        return membership.status if membership is not None else MembershipStatus.NONE
+        self.memberships.require_creator(by, "Only the pool's creator can edit the pool.")
 
     def readable_by(self, viewer_id: str | None) -> bool:
         """Anyone reads a listed Pool; only its Members read an unlisted one (US37).
 
         A non-Member includes a logged-out viewer and a former Member, whose Picks still count (ADR 0008).
         """
-        return self.listed or self.membership_of(viewer_id) == MembershipStatus.MEMBER
-
-    def members(self) -> tuple[UserSummary, ...]:
-        """The Members, the Creator first, then by name (US38)."""
-        others = (
-            item.user for item in self.memberships
-            if item.status == MembershipStatus.MEMBER and item.user.id != self.creator.id
-        )
-        return (self.creator, *sorted(others, key=lambda user: (user.name.casefold(), user.id)))
-
-    def is_former_member(self, user_id: str) -> bool:
-        """For a User with Picks here: whether they are no longer a Member, having left or been removed."""
-        return self.membership_of(user_id) != MembershipStatus.MEMBER
+        return self.listed or self.memberships.membership_of(viewer_id) == MembershipStatus.MEMBER
 
     def require_member_manager(self, by: User) -> None:
         """Only the Creator removes Members and deletes former Members' Picks (US38)."""
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can manage members.")
+        self.memberships.require_creator(by, "Only the pool's creator can manage members.")
 
     def remove(self, user_id: str, by: User) -> None:
         """Check the Creator may end this User's membership; allowed at any time (US38)."""
         self.require_member_manager(by)
         if user_id == self.creator.id:
             raise ConflictError("The creator can't be removed from their pool.")
-        if self.membership_of(user_id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(user_id) != MembershipStatus.MEMBER:
             raise NotFoundError("Member not found.")
 
-    def _membership(self, user_id: str | None) -> Membership | None:
-        return next((item for item in self.memberships if item.user.id == user_id), None)
-
-    def _require_creator(self, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can manage join requests.")
-
-    def _pending_request(self, user_id: str) -> Membership:
-        membership = self._membership(user_id)
-        if membership is None or membership.status != MembershipStatus.REQUESTED:
-            raise NotFoundError("Join request not found.")
-        return membership
+    def _require_join_manager(self, by: User) -> None:
+        self.memberships.require_creator(by, "Only the pool's creator can manage join requests.")
 
     def request_join(self, by: User, now: datetime) -> Membership | None:
         """Return the Join request `by` makes, for the repository to save.
 
         None when one is already pending, so asking twice changes nothing.
         """
-        status = self.membership_of(by.id)
+        status = self.memberships.membership_of(by.id)
         if status == MembershipStatus.MEMBER:
             raise ConflictError("You are already a member of this pool.")
         self.state(now).require_join()
@@ -532,35 +548,35 @@ class Pool:
 
     def cancel_request(self, by: User) -> None:
         """Check `by` has a pending Join request to delete; allowed at any time."""
-        self._pending_request(by.id)
+        self.memberships.require_pending_request(by.id)
 
     def pending_requests(self, by: User) -> tuple[Membership, ...]:
         """The pending Join requests, oldest first; only the Creator sees them."""
-        self._require_creator(by)
-        return tuple(oldest_first(item for item in self.memberships if item.status == MembershipStatus.REQUESTED))
+        self._require_join_manager(by)
+        return self.memberships.pending_requests()
 
     def approve(self, user_id: str, by: User, now: datetime) -> Membership:
         """Return the membership the Creator grants, for the repository to save."""
-        self._require_creator(by)
-        request = self._pending_request(user_id)
+        self._require_join_manager(by)
+        request = self.memberships.require_pending_request(user_id)
         self.state(now).require_join()
         return replace(request, status=MembershipStatus.MEMBER)
 
     def approve_all(self, by: User, now: datetime) -> None:
         """Check the Creator may approve all pending Join requests right now (US49)."""
-        self._require_creator(by)
+        self._require_join_manager(by)
         self.state(now).require_join()
 
     def reject(self, user_id: str, by: User) -> None:
         """Check the Creator may delete this pending Join request; allowed at any time."""
-        self._require_creator(by)
-        self._pending_request(user_id)
+        self._require_join_manager(by)
+        self.memberships.require_pending_request(user_id)
 
     def leave(self, by: User) -> None:
         """Check `by` may stop being a Member; their Picks stay (ADR 0008)."""
         if by.id == self.creator.id:
             raise ConflictError("The creator can't leave their pool.")
-        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(by.id) != MembershipStatus.MEMBER:
             raise NotFoundError("You are not a member of this pool.")
 
     def answer(self, bet_id: str, fields: AnswerInput, by: User, now: datetime) -> Answer:
@@ -569,7 +585,7 @@ class Pool:
 
     def pickable_bet(self, bet_id: str, by: User, now: datetime) -> Bet:
         """Find the Bet and check that this User can make a Pick now."""
-        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
         if bet is None:
@@ -580,7 +596,7 @@ class Pool:
 
     def require_pick_withdrawal(self, bet_id: str, by: User, now: datetime) -> None:
         """A Member can withdraw a Pick only while its Bet is open (US56)."""
-        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can withdraw picks.")
         bet = self.find_bet(bet_id)
         if bet is None:
