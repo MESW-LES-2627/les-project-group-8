@@ -1,5 +1,5 @@
 import { ApiError, getCurrentUser } from '#lib/server/api.ts';
-import { clearSessionCookies } from '#lib/server/session.ts';
+import { clearLocalSession } from '#lib/server/viewer.ts';
 import type { CurrentUser } from '#lib/types.ts';
 
 export async function load({ locals, cookies }) {
@@ -12,8 +12,7 @@ export async function load({ locals, cookies }) {
 			if (error instanceof ApiError && error.status === 401) {
 				// Flask refused the token (the hook already checked its signature, so this is rare):
 				// the visitor is logged out.
-				clearSessionCookies(cookies);
-				locals.session = null;
+				clearLocalSession(locals, cookies);
 			}
 			// Otherwise Flask is unreachable or the Account has no User (403): keep the session.
 			// The pool list reports outages; /pools/new explains a missing User.
