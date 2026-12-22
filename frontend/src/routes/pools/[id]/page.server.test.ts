@@ -2,6 +2,7 @@ import { isActionFailure, isRedirect, type Cookies } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	ApiError,
+	createBet,
 	deleteBet,
 	deletePool,
 	getLeaderboard,
@@ -10,6 +11,8 @@ import {
 	listPicks,
 	lockPicks,
 	revealNow,
+	resolveBet,
+	savePick,
 	updateBet,
 	updateCurrentUser,
 	updatePool,
@@ -20,6 +23,7 @@ import { actions, load } from './+page.server.ts';
 
 vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	...(await importOriginal()),
+	createBet: vi.fn(),
 	deleteBet: vi.fn(),
 	deletePool: vi.fn(),
 	getLeaderboard: vi.fn(),
@@ -28,6 +32,8 @@ vi.mock(import('#lib/server/api.ts'), async (importOriginal) => ({
 	listPicks: vi.fn(),
 	lockPicks: vi.fn(),
 	revealNow: vi.fn(),
+	resolveBet: vi.fn(),
+	savePick: vi.fn(),
 	updateBet: vi.fn(),
 	updateCurrentUser: vi.fn(),
 	updatePool: vi.fn(),
@@ -671,5 +677,68 @@ describe('Pool page disableResolveConfirm action', () => {
 				error: 'Backend unavailable.'
 			});
 		}
+	});
+});
+
+describe('Pool action API errors', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+	});
+
+	const choiceBet = { statement: 'Who wins?', options: 'Ana' };
+
+	it.each([
+		{ status: 400, scenario: 'closed Pool', message: "Bets cannot be added after the pool's deadline." },
+		{ status: 409, scenario: 'simulated API conflict', message: 'Conflict.' }
+	])('keeps the submitted Bet on a $status response ($scenario)', async ({ status, message }) => {
+		vi.mocked(createBet).mockRejectedValueOnce(new ApiError(message, status));
+		const { event, readFormData } = poolActionEvent(choiceBet, session, 'addBet');
+		(await readFormData()).append('options', 'Bruno');
+
+		await expect(actions.addBet(event)).resolves.toMatchObject({
+			status,
+			data: { action: 'addBet', values: { options: ['Ana', 'Bruno'] }, error: message }
+		});
+	});
+
+	it('redirects a Decider whose Account has no User', async () => {
+		vi.mocked(resolveBet).mockRejectedValueOnce(new ApiError('No user exists for this account.', 403));
+		const { event } = poolActionEvent({ bet_id: 'b1', winning_outcome_id: 'o1' }, session, 'resolve');
+
+		await expect(actions.resolve(event)).rejects.toMatchObject({ status: 303, location: '/no-user' });
+	});
+
+	it('keeps an ordinary 403 from the confirmation setting on the form', async () => {
+		vi.mocked(updateCurrentUser).mockRejectedValueOnce(new ApiError('Forbidden.', 403));
+		const { event } = poolActionEvent({ bet_id: 'b1' }, session, 'disableResolveConfirm');
+
+		await expect(actions.disableResolveConfirm(event)).resolves.toMatchObject({
+			status: 403,
+			data: { action: 'disableResolveConfirm', betId: 'b1', error: 'Forbidden.' }
+		});
+	});
+
+	it('maps a Pick permission error to a form error on its Bet', async () => {
+		vi.mocked(savePick).mockRejectedValueOnce(new ApiError('Only members of this pool can make picks.', 403));
+		const { event } = poolActionEvent({ bet_id: 'b1', outcome_id: 'o1' }, session, 'pick');
+
+		await expect(actions.pick(event)).resolves.toMatchObject({
+			status: 400,
+			data: { action: 'pick', betId: 'b1', outcomeId: 'o1', error: 'Only members of this pool can make picks.' }
+		});
+	});
+
+	it('ends an expired session and keeps the Pick action return URL', async () => {
+		vi.mocked(savePick).mockRejectedValueOnce(new ApiError('Expired token.', 401));
+		const { event } = poolActionEvent({ bet_id: 'b1', outcome_id: 'o1' }, session, 'pick');
+		const signOut = vi.fn(async () => ({ error: null }));
+		event.locals.supabase = { auth: { signOut } } as unknown as App.Locals['supabase'];
+
+		await expect(actions.pick(event)).rejects.toMatchObject({
+			status: 303,
+			location: '/login?redirectTo=%2Fpools%2Fpool-1%3F%2Fpick'
+		});
+		expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+		expect(event.locals.session).toBeNull();
 	});
 });

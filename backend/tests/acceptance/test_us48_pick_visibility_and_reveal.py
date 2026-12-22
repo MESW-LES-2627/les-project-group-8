@@ -305,7 +305,9 @@ def test_closed_bets_stay_hidden_until_the_reveal_time_and_only_the_creator_sees
     public_bet = read_pool(client, pool, bruno_headers)["bets"][0]
     assert public_bet["revealed"] is True
     assert public_bet["resolution"] == {"type": "choice", "winning_outcome_id": bet["options"][0]["id"]}
-    assert {pick["user_id"] for pick in read_picks(client, pool, bruno_headers)} == {ana.id, bruno.id}
+    public_picks = read_picks(client, pool, bruno_headers)
+    assert {pick["user_id"] for pick in public_picks} == {ana.id, bruno.id}
+    assert all("is_correct" not in pick for pick in public_picks)
     entries = client.get(f"/api/pools/{pool['id']}/leaderboard").get_json()
     assert {(entry["user"]["id"], entry["wins"], entry["losses"]) for entry in entries} == {
         (ana.id, 0, 1), (bruno.id, 1, 0)

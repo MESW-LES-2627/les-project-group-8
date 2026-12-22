@@ -62,7 +62,7 @@ class FakePickRepository:
         if pool is None or clock() >= (pool.lock_at or pool.deadline):
             return None
         bet = pool.find_bet(bet_id)
-        if bet is None or bet.resolution is not None or pool.membership_of(user_id) != MembershipStatus.MEMBER:
+        if bet is None or bet.resolution is not None or pool.memberships.membership_of(user_id) != MembershipStatus.MEMBER:
             return None
         return bool(self.delete_user_picks((bet_id,), user_id))
 

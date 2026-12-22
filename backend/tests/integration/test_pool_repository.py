@@ -72,7 +72,9 @@ def test_create_pool_saves_it_with_its_creator_as_member_and_its_decider(repo, c
 
     assert (pool.name, pool.description, pool.deadline, pool.listed) == ("World Cup", "Group stage", LATER, True)
     assert (pool.creator, pool.decider) == (UserSummary(ana, "Ana"), UserSummary(bruno, "Bruno"))
-    assert [(item.user, item.status) for item in pool.memberships] == [(UserSummary(ana, "Ana"), MembershipStatus.MEMBER)]
+    assert [(item.user, item.status) for item in pool.memberships.entries] == [
+        (UserSummary(ana, "Ana"), MembershipStatus.MEMBER)
+    ]
     assert pool.bets == ()
     assert pool.lock_at == lock_at
     assert repo.get_pool(pool.id) == pool
@@ -118,7 +120,7 @@ def test_get_pool_reads_its_bets_and_members_oldest_first(repo, observer, make_a
     assert [bet.id for bet in pool.bets] == [earlier_bet, later_bet]
     assert [(option.id, option.label) for option in pool.bets[0].options] == [(first, "Option 0"), (second, "Option 1")]
     assert pool.bets[0].resolution is None
-    assert [(item.user, item.status) for item in pool.memberships] == [
+    assert [(item.user, item.status) for item in pool.memberships.entries] == [
         (UserSummary(ana, "Ana"), MembershipStatus.MEMBER),
         (UserSummary(bruno, "Bruno"), MembershipStatus.MEMBER),
         (UserSummary(carla, "Carla"), MembershipStatus.REQUESTED),
@@ -145,7 +147,7 @@ def test_get_pool_for_bet_loads_only_that_bet(repo, observer, make_account, ana)
 
     assert pool.id == pool_id
     assert [bet.id for bet in pool.bets] == [bet_id]
-    assert {item.user.id for item in pool.memberships} == {ana, bruno}
+    assert {item.user.id for item in pool.memberships.entries} == {ana, bruno}
     assert repo.get_pool_for_bet("00000000-0000-0000-0000-000000000000") is None
 
 
@@ -471,7 +473,7 @@ def test_list_pools_logged_out_reads_listed_pools_newest_first_without_members(r
     assert [item.pool.id for item in items] == [newer, older]
     assert [(item.bet_count, item.unresolved_bet_count) for item in items] == [(2, 1), (0, 0)]
     assert items[0].pool.creator == items[0].pool.decider == UserSummary(ana, "Ana")
-    assert items[0].pool.memberships == ()
+    assert items[0].pool.memberships.entries == ()
 
 
 def test_list_pools_logged_in_reads_only_the_viewers_membership(repo, observer, make_account, ana):
@@ -482,8 +484,8 @@ def test_list_pools_logged_in_reads_only_the_viewers_membership(repo, observer, 
 
     (item,) = [item for item in repo.list_pools(viewer_id=bruno) if item.pool.id == pool_id]
 
-    assert [(m.user.id, m.status) for m in item.pool.memberships] == [(bruno, MembershipStatus.REQUESTED)]
-    assert item.pool.membership_of(carla) == MembershipStatus.NONE
+    assert [(m.user.id, m.status) for m in item.pool.memberships.entries] == [(bruno, MembershipStatus.REQUESTED)]
+    assert item.pool.memberships.membership_of(carla) == MembershipStatus.NONE
 
 
 def test_list_pools_mine_reads_the_pools_where_the_viewer_is_a_member(repo, observer, make_account, ana):
@@ -497,7 +499,7 @@ def test_list_pools_mine_reads_the_pools_where_the_viewer_is_a_member(repo, obse
     items = repo.list_pools(mine_of=bruno, viewer_id=bruno)
 
     assert [item.pool.id for item in items] == [unlisted]
-    assert items[0].pool.membership_of(bruno) == MembershipStatus.MEMBER
+    assert items[0].pool.memberships.membership_of(bruno) == MembershipStatus.MEMBER
     assert repo.list_pools(mine_of=make_account("Carla"), viewer_id=None) == []
 
 
@@ -595,7 +597,7 @@ def test_list_pools_mine_and_member_filter_intersect_without_listed_only(repo, o
     items = repo.list_pools(mine_of=ana, viewer_id=ana, member_id=bruno)
 
     assert [item.pool.id for item in items] == [both]
-    assert items[0].pool.membership_of(ana) == MembershipStatus.MEMBER
+    assert items[0].pool.memberships.membership_of(ana) == MembershipStatus.MEMBER
 
 
 def test_list_pools_mine_with_the_viewer_as_member_filter_reads_the_viewers_pools(repo, observer, ana):
