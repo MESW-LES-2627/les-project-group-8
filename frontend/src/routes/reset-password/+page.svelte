@@ -32,8 +32,9 @@
 						autocomplete="new-password"
 						minlength={PASSWORD_MIN}
 						ariaInvalid={form?.fields?.password ? 'true' : undefined}
+						ariaDescribedby={form?.fields?.password ? 'password-error' : undefined}
 					/>
-					{#if form?.fields?.password}<p class={errorClass}>{form.fields.password}</p>{/if}
+					{#if form?.fields?.password}<p id="password-error" class={errorClass}>{form.fields.password}</p>{/if}
 				</div>
 
 				<div class="flex items-center gap-4 border-t border-[var(--border)] pt-5">
