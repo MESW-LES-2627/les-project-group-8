@@ -40,6 +40,20 @@ forbidden_modules =
     werkzeug
     psycopg
 
+[importlinter:contract:application]
+name = Services depend on no route, serializer or repository, nor on Flask or Psycopg
+type = forbidden
+# create_app injects each service's repository (docs/architecture.md, dependency rule 4).
+source_modules =
+    *.service
+forbidden_modules =
+    *.routes
+    *.repository
+    pools.serializers
+    flask
+    werkzeug
+    psycopg
+
 [importlinter:contract:repository-access]
 name = Routes and other modules must go through services
 type = forbidden

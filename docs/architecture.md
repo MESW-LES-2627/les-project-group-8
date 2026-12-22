@@ -106,10 +106,10 @@ flowchart LR
 
 Run `lint-imports` from `backend/` after installing `requirements-dev.txt`.
 Backend CI runs the same [Import Linter contracts](../backend/.importlinter)
-for layer direction, a domain free of the other layers, Flask and Psycopg,
-repository access, direct imports of states and isolation of `shared/`. Models
-can still use states. Reviewers check for business rules that introduce no new
-imports.
+for layer direction, a domain free of the other layers, services that import no
+repository, a domain and services free of Flask and Psycopg, repository access,
+direct imports of states and isolation of `shared/`. Models can still use
+states. Reviewers check for business rules that introduce no new imports.
 
 ## Request flow: creating a pool
 
