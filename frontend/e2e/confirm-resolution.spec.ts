@@ -84,7 +84,7 @@ test('53.2 a closed free-text Bet with 3 correct and 2 incorrect answers asks "3
 	await expect(card.getByRole('status')).toHaveCount(0);
 });
 
-test('53.3 clicking Yes on the confirm step saves the Resolution', { tag: '@ac:53.3' }, async ({ page }) => {
+test('9.3, 53.3 clicking Yes on the confirm step saves the Resolution', { tag: ['@ac:9.3', '@ac:53.3'] }, async ({ page }) => {
 	const creator = await seedUser();
 	const poolId = await seedPool(creator.id);
 	await seedBet(poolId, ['Brazil', 'Argentina'], 'Who wins the final?');
