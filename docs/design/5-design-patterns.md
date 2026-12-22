@@ -7,7 +7,7 @@ it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1
 
 ## 5.1. Strategy — validating a Pick's answer by the Bet's answer type
 
-The code below is [`7343eaa`](https://github.com/MESW-LES-2627/les-project-group-8/tree/7343eaa15767c64a9eeee9389420cee4b0b0431b) (20 December 2026).
+The code below is [`4fb809b`](https://github.com/MESW-LES-2627/les-project-group-8/tree/4fb809b463be10fb17bd3319beeb19ab9fc86d2b) (22 December 2026).
 
 ### Problem in context
 
@@ -28,8 +28,8 @@ rules at three moments.
 | The Decider resolves the Bet | The winning Outcome | A judgement of every text Pick |
 
 Around these sit the rules every Bet shares, about who may act and in which phase
-([`Pool.pickable_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L570-L579),
-[`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L591-L606)).
+([`Pool.pickable_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L601-L610),
+[`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L622-L637)).
 Written as branches on the type, the six type rules would sit inside the
 Pool's methods, mixed with the shared ones, in a class that is already large
 ([§6.7](6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)).
@@ -42,42 +42,41 @@ enforce the shared rules.
 Each answer type is one interchangeable family of rules behind the same
 interface. The Pool runs the shared rules and then asks the Bet, which
 delegates to its strategy. Neither
-[`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L566-L568)
-nor [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L591-L606)
+[`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L597-L599)
+nor [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L622-L637)
 needs to know which answer type the Bet has. `AnswerStrategy` is an abstract base class, Python's way to state the
 contract.
 
 The strategy is chosen in two places. A Bet read from the database gets it
-from the repository (`_to_bet`). A Bet that does not exist yet, or is being
-changed to another type, has no strategy to ask, so
-[`new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L667-L670)
-and [`_bet_changes`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L673-L685)
-look up the strategy of the requested type. An edit within the same type asks
-the Bet's own strategy.
+from the repository (`_to_bet`). A Bet that does not exist yet has no strategy to
+ask, and one that changes to another type needs the strategy of that type, so
+[`new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L698-L701)
+and [`Bet.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L277-L290)
+look it up. An edit within the same type asks the Bet's own strategy.
 
 A text Resolution must judge every text Pick, and Picks belong to another
 module. The service passes a function, `pick_ids`, that only the text
 strategy calls, after the fields are valid
-([`ResolutionService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/resolutions/service.py#L17-L24)).
+([`ResolutionService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/resolutions/service.py#L17-L24)).
 
 **Mapping to the implementation.**
 
 | Pattern role | Concrete implementation | Explanation |
 | --- | --- | --- |
-| Strategy | [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L107-L135) | `parse_shape`, `parse_shape_changes`, `parse_answer` and `parse_resolution`. Each returns typed values or raises `ValidationError`. |
-| ConcreteStrategy | [`ChoiceAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L138-L169) | Checks the Outcomes and presentation. `outcome_id` and `winning_outcome_id` must be one of the Bet's Outcomes. |
-| ConcreteStrategy | [`TextAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L172-L207) | Refuses Outcomes and presentation and trims `answer_text`. `judgements` must cover exactly the ids `pick_ids()` returns. |
-| Context | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L214-L244), with the field `answer_strategy` and the methods `parse_answer` and `resolve` | Delegates to its strategy and reads `answer_type` from it. |
-| Clients that choose | [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/repository.py#L515-L529), `new_bet` and `_bet_changes`, through [`answer_strategy_for`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L210-L225) | Look the strategy up by answer type. `_STRATEGIES` fails at startup if a type has none. |
-| Code that uses | [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L566-L568), [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L591-L606) | Run the shared rules, then ask the Bet. |
+| Strategy | [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L110-L138) | `parse_shape`, `parse_shape_changes`, `parse_answer` and `parse_resolution`. Each returns typed values or raises `ValidationError`. |
+| ConcreteStrategy | [`ChoiceAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L141-L172) | Checks the Outcomes and presentation. `outcome_id` and `winning_outcome_id` must be one of the Bet's Outcomes. |
+| ConcreteStrategy | [`TextAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L175-L210) | Refuses Outcomes and presentation and trims `answer_text`. `judgements` must cover exactly the ids `pick_ids()` returns. |
+| Context | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L257-L306), with the field `answer_strategy` and the methods `parse_answer`, `changes_from` and `resolve` | Delegates to its strategy and reads `answer_type` from it. |
+| Clients that choose | [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/repository.py#L515-L529), `new_bet` and `Bet.changes_from`, through [`answer_strategy_for`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L213-L228) | Look the strategy up by answer type. `_STRATEGIES` fails at startup if a type has none. |
+| Code that uses | [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L597-L599), [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L622-L637) | Run the shared rules, then ask the Bet. |
 
 **Illustration:**
 
-![Class diagram of the Strategy in the pools module. The repository chooses the strategy of a stored Bet and the Pool the strategy of a new answer type, both through answer_strategy_for. The Pool asks the Bet, and the Bet delegates to its AnswerStrategy, which ChoiceAnswerStrategy and TextAnswerStrategy extend.](../diagrams/3/answer-strategy.svg)
+![Class diagram of the Strategy in the pools module. The repository chooses the strategy of a stored Bet and the Pool the strategy of a new Bet, both through answer_strategy_for. The Pool asks the Bet, and the Bet delegates to its AnswerStrategy, which ChoiceAnswerStrategy and TextAnswerStrategy extend.](../diagrams/3/answer-strategy.svg)
 
 *Strategy in the `pools` module. The repository chooses the strategy
-of a stored Bet and the Pool the strategy of a new type. The Pool's checks only
-use the Bet.*
+of a stored Bet, the Pool the strategy of a new one, and the Bet looks up another
+when an edit changes its type. The Pool's checks only use the Bet.*
 [PlantUML source](../diagrams/3/answer-strategy.puml)
 
 ### Consequences and alternatives
@@ -89,7 +88,7 @@ use the Bet.*
   and the Pool's methods do not change.
 - *Shared rules change independently.* When US45 introduced early closing
   ([`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0),
-  [`Pool.close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/models.py#L432-L442)),
+  [`Pool.close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L494-L504)),
   the Pool changed when it accepted Picks. Neither answer strategy changed,
   since closing early did not affect what made an answer valid.
 - *The rules always match the Bet.* A stored Bet gets its strategy from the
@@ -100,16 +99,16 @@ use the Bet.*
 - *Indirection.* `Pool.answer` does not show what a valid answer is, so a reader
   follows the Bet into `answers.py`.
 - *Two places choose.* The repository for stored Bets, and `new_bet` and
-  `_bet_changes` for a type that no Bet holds yet. Both use the same registry,
+  `Bet.changes_from` for a type that no Bet holds yet. Both use the same registry,
   so they cannot disagree.
 - *The strategy doubles as the Bet's type.* `Bet.answer_type` is read from it,
   so it also plays the type role of a Type Object. We keep it because it is one
   source of truth, so a Bet's type and its rules cannot disagree, and changing
   the type (US50) is changing the strategy.
 - *Storage and JSON still branch on the type*
-  ([`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/repository.py#L532-L537),
-  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/picks/repository.py#L150-L158),
-  [`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/serializers.py#L130-L135)).
+  ([`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/repository.py#L532-L537),
+  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/picks/repository.py#L150-L158),
+  [`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/serializers.py#L132-L137)).
   We keep the strategy to the domain, since one that knew columns or JSON would tie
   it to the schema and to HTTP
   ([§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)).

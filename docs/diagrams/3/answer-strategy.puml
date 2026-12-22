@@ -24,6 +24,7 @@ package "pools" {
     + answer_strategy : AnswerStrategy
     + /answer_type : AnswerType
     + parse_answer(fields) : Answer
+    + changes_from(fields) : BetChanges
     + resolve(fields, pick_ids) : Bet
   }
 
@@ -39,8 +40,8 @@ package "pools" {
 }
 
 PostgresPoolRepository ..> Bet : chooses, with answer_strategy_for
-Pool ..> AnswerStrategy : chooses for a new type, with answer_strategy_for
-Pool ..> Bet : parse_answer, resolve
+Pool ..> AnswerStrategy : chooses for a new Bet, with answer_strategy_for
+Pool ..> Bet : parse_answer, changes_from, resolve
 Bet o--> "1" AnswerStrategy : answer_strategy
 AnswerStrategy <|-- ChoiceAnswerStrategy
 AnswerStrategy <|-- TextAnswerStrategy
