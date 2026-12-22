@@ -55,7 +55,9 @@ pnpm test:e2e e2e/confirm-email.spec.ts --headed   # extra arguments go to `play
 on, emails caught by Mailpit), applies `backend/migrations/*.sql` in sorted order, runs Playwright, and removes
 the stack on exit. Playwright starts Flask on :5002 and `vite preview` on :4173, so a
 dev server on :5001 or :5173 can keep running. It stops any other local Supabase
-stack of this project first, so two runs can't share a machine (or worktrees) at once. Running `playwright test` directly
+stack of this project first, so two runs can't share a machine (or worktrees) at once. On Colima
+it also stops the VM's NTP client until the VM restarts, so the VM keeps the host's time and Flask
+accepts new tokens ([#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766)). Running `playwright test` directly
 fails on purpose: without the local stack's URL, the frontend would fall back to the
 shared project in `wrangler.jsonc`.
 
