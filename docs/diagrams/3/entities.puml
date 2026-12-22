@@ -48,11 +48,11 @@ class Score <<value>> {
 }
 
 Token --> Account : sub
-Account --> User : a trigger creates the User\nwith the same id
+Account "1" --> "1" User : a trigger creates the User\nwith the same id
 Token --> User : the login guard loads\nthe User with this id
-User <-- Pick : user
-User <-- Score : user
-User <.. UserSummary : same id
+User "1" <-- "0..*" Pick : user
+User "1" <-- "0..*" Score : user
+User "1" <.. "0..*" UserSummary : same id
 UserSummary <--* Memberships : creator,\nMembers
 UserSummary <--* Pool : decider
 Memberships <--* Pool

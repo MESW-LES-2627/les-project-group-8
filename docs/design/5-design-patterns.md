@@ -1211,8 +1211,9 @@ grey. A filled diamond means that the entity holds the value.*
   we never follow one through a change. Editing the Outcomes of a Bet
   [replaces them all](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L410-L418), and only
   while the Bet has no Picks. A `Membership` does move from requested to Member.
-  We treat it as a value too, because its Pool and its User already say which one
-  it is, and approving it returns a new value instead of changing the old one.
+  We treat it as a value too, because nothing stores a reference to it. Its Pool
+  and its User already say which one it is, and approving it returns a new value
+  instead of changing the old one.
 - *A value does not check itself.* Code can build a `TextAnswer` with an empty
   text. It is the [strategy](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/answers.py#L148-L150) that trims
   and checks the text before it builds one, so any new code that takes an answer
@@ -1245,11 +1246,12 @@ The code below is [`22e7dbf`](https://github.com/MESW-LES-2627/les-project-group
 
 **History.** In Iteration 0 the backend
 [gave each User an id of its own](https://github.com/MESW-LES-2627/les-project-group-8/blob/c793644e8399a610932c95eeda9da9e724d42832/backend/users/service.py#L17-L21),
-and every Pool belonged to
-[one Guest User](https://github.com/MESW-LES-2627/les-project-group-8/blob/b704aaf7df7d4d77984f69097ca06bcfc2af2008/backend/pools/service.py#L9-L25).
-Sign-up arrived on 3 November 2026, and since then a User has the id of their
-Account. Bets got an identity in the same week, when a Pool began to hold several
-of them ([ADR 0004](../adr/0004-pools-contain-bets.md)).
+and whoever created a Pool
+[named its Creator in the request](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6a8d6299c568fca5d5a421a1ad8dc6571208a71/backend/pools/service.py#L24-L33).
+Sign-up arrived on 3 November 2026. Since then a User has the id of their Account,
+and [the Creator is the User who is logged in](https://github.com/MESW-LES-2627/les-project-group-8/commit/b32261d56d0572fd2fb944e05407e28e30b40b2f).
+Bets got an identity in the same week, when a Pool began to hold several of them
+([ADR 0004](../adr/0004-pools-contain-bets.md)).
 
 A Pool is renamed, its deadline moves and it closes. A User changes their name. A
 Pick gets a new answer. For the rest of the app each of them is still the same
@@ -1260,9 +1262,9 @@ thing, and three facts made that hard to keep.
 - *One thing appears in many forms.* A person is an Account in Supabase Auth, a
   row in `users`, a `User` in the backend, a `UserSummary` in each Pool and the
   author of each Pick. Every request builds these objects again from the database.
-- *A mistaken identity does not look like an error.* If a request could say who
-  its User is, one person could pick for another, and the Leaderboard would still
-  look right.
+- *A mistaken identity does not look like an error.* Until sign-up arrived, any
+  request could create a Pool in the name of another User, and that Pool looked
+  like any other.
 
 ### The pattern: selection and implementation
 
@@ -1276,10 +1278,10 @@ means to be the same thing. For us that is the following.
 
 | Entity | What makes it the same thing | Where its id comes from |
 | --- | --- | --- |
-| [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/users/models.py#L6-L10) | Its Account. Each Account has exactly one User ([glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/GLOSSARY.md#L13-L14)). | Supabase Auth. [A trigger](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/003a_create_user_on_signup.sql#L21-L43) creates the User with the Account's id, and [a foreign key](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/003b_remove_guest_user.sql#L27-L32) ties the two. |
-| [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/pools/models.py#L305-L318) | Its id, whatever its name, times or Members. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/001_init.sql#L7-L8). |
-| [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/pools/models.py#L267-L276) | Its id, inside one Pool. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/20261104210948_pool_contains_bets.sql#L11-L13). |
-| [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/picks/models.py#L10-L19) | Its id. A User also has [at most one Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/20261104210948_pool_contains_bets.sql#L39-L41) on each Bet. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/001_init.sql#L24-L25). |
+| [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/users/models.py#L6-L10) | One person with an Account. Each Account has exactly one User ([glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/GLOSSARY.md#L13-L14)). | Supabase Auth. [A trigger](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/003a_create_user_on_signup.sql#L21-L43) creates the User with the Account's id, and [a foreign key](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/003b_remove_guest_user.sql#L27-L32) ties the two. |
+| [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/pools/models.py#L305-L318) | The container that its Creator made, whatever its name, times or Members. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/001_init.sql#L7-L8). |
+| [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/pools/models.py#L267-L276) | One thing to answer in one Pool, even if its statement or Outcomes are edited. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/20261104210948_pool_contains_bets.sql#L11-L13). |
+| [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/picks/models.py#L10-L19) | One User's answer to one Bet, until it is withdrawn or deleted, whatever the answer. There is [at most one](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/20261104210948_pool_contains_bets.sql#L39-L41) at a time. | [Postgres generates it](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/migrations/001_init.sql#L24-L25). |
 
 **Mapping to the implementation.**
 
@@ -1291,14 +1293,15 @@ means to be the same thing. For us that is the following.
 | Matching by attributes | [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/picks/repository.py#L131-L142) | A new answer is matched by its Bet and User. It updates the row that is there, so the Pick keeps its id. |
 | Identification from outside | [`TokenVerifier.user_id`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/shared/auth.py#L53-L66), [`login_required`](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/shared/auth.py#L69-L84) | The User who acts is loaded with the id in their access token. |
 
-**A Pick is an entity and a Membership is a value.** Both are unique for a pair,
-a Pick for its Bet and User, a Membership for its Pool and User
+**Why a Pick is an entity, and an Outcome or a Membership is not.** We ask two
+questions. Does it change while it stays the same thing, and does something else
+store a reference to it? Picks and Resolutions refer to an Outcome, but it never
+changes, because editing a Bet replaces its Outcomes. A Membership changes from
+requested to Member, but nothing stores a reference to it
 ([§5.7](#57-value-objects--describing-answers-results-and-references-without-identity)).
-What differs is who refers to them. The Resolution of a text Bet
-[judges each Pick by its id](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/pools/answers.py#L164-L167), and a
-Pick stays when its User leaves the Pool
-([ADR 0008](../adr/0008-picks-outlive-membership.md)). Nothing refers to a
-Membership, which only says where a User stands in a Pool.
+A Pick meets both. Its answer can change, and the Resolution of a text Bet
+[judges it by its id](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/pools/answers.py#L164-L167). It also stays
+when its User leaves the Pool ([ADR 0008](../adr/0008-picks-outlive-membership.md)).
 
 **Illustration:**
 
@@ -1327,12 +1330,12 @@ orange, entities in grey and dark green, and value objects in light green.*
 - *Python compares every field.* That is what `==` does on a dataclass, which is
   right for a value and wrong for an entity. The `User`
   [inside a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/picks/repository.py#L146-L155) is loaded without
-  their settings, so it can differ from the same `User` loaded at login. We compare
-  ids, but nothing in the classes makes us do it. We keep the default `==` because
+  their settings, so it can differ from the same `User` loaded by the login guard.
+  We compare ids, but nothing in the classes makes us do it. We keep the default `==` because
   tests use it to check that a refused request
   [left the whole Pool unchanged](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/tests/acceptance/test_us17_resolve_bet.py#L82-L89).
 - *A User depends on Supabase Auth.* Nobody can be a User without an Account, and
-  the app never creates one itself. Leaving Supabase Auth would mean moving every
+  the backend never creates a User itself. Leaving Supabase Auth would mean moving every
   Account without changing its id.
 
 **Alternatives.**
@@ -1340,11 +1343,12 @@ orange, entities in grey and dark green, and value objects in light green.*
 - *Identify Users by name or email.* Names are not unique, and the email belongs to
   the Account, which the glossary keeps apart from the User.
 - *Keep an id of our own for each User*, as in Iteration 0. It would not depend on
-  Supabase, but each User would have two ids, and every login would have to
+  Supabase, but each User would have two ids, and every request would have to
   translate one into the other.
 - *Identify a Pick by its Bet and User.* The pair is already unique, and it is how
-  a new answer finds its Pick. With an id, though, a judgement names an answer. With
-  the pair it would name a person.
+  a new answer finds its Pick. But [withdrawing](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/picks/repository.py#L50-L55)
+  deletes a Pick, and a User who then answers again has made a new one. With the
+  pair alone, both would look like the same Pick.
 
 ## 5.9. Facade — one door from the page server to Flask
 
