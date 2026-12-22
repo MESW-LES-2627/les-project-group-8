@@ -110,7 +110,7 @@ Besides the tests, CI does the following.
   before, after and diff images. A visual change never fails it; only a crash
   of the showcase specs does.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
-  each test in `frontend/e2e/*.story.ts` on every push to `staging` and
+  each test in the `*.story.ts` specs on every push to `staging` and
   rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.
