@@ -10,6 +10,8 @@ declare global {
 			supabase: SupabaseClient;
 			/** The logged-in Account's session (renewed if expired), or null when logged out. */
 			session: Session | null;
+			/** The logged-in Account's id, which is also its User's id if it has one; null when logged out. Unverified while Supabase is unreachable, so never grant access by it. */
+			userId: string | null;
 			/** True only when the verified session came from a password-reset link opened within the last hour. */
 			recovery: boolean;
 			/** The verified session's `session_id` JWT claim, if present. */
