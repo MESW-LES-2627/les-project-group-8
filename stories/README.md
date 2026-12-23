@@ -1,6 +1,6 @@
 # Story gallery
 
-One GIF per user story, recorded from the `*.story.ts` specs at b1a29e3f43846149b63dd8a83e6aac4464e5006f.
+One GIF per user story, recorded from the `*.story.ts` specs at 9c856d92de7d9c39e107a730316ce8ade46c1617.
 Rewritten by `.github/workflows/stories.yml` on each push to `staging` and each manual run.
 
 ## US1: Create an account
