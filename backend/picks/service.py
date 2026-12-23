@@ -1,7 +1,5 @@
 """Business rules for picks."""
 
-from dataclasses import replace
-
 from pools.answers import AnswerType
 from pools.models import Pool
 from pools.requests import parse_answer
@@ -11,7 +9,7 @@ from shared.errors import ConflictError, NotFoundError, ValidationError
 from shared.validation import normalize_uuid, require_uuid
 from users.models import User
 
-from .models import FormerMember, Pick
+from .models import FormerMember, Pick, VisiblePick
 
 
 class PickService:
@@ -20,7 +18,7 @@ class PickService:
         self._pools = pools
         self._clock = clock
 
-    def list_picks(self, pool_id, viewer_id: str | None) -> list[Pick]:
+    def list_picks(self, pool_id, viewer_id: str | None) -> list[VisiblePick]:
         """The viewer's own Picks always, and everyone's on revealed Bets (US15, US16, US48)."""
         pool = self._pools.read_pool(pool_id, viewer_id)
         return self._visible_picks(pool, viewer_id, self._clock())
@@ -68,16 +66,16 @@ class PickService:
             return []
         return self._repository.list_all_picks(_bet_ids(pool))
 
-    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
+    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[VisiblePick]:
         bets = {bet.id: bet for bet in pool.bets}
-        visible: list[Pick] = []
+        visible: list[VisiblePick] = []
         for pick in self.all_picks(pool):
             bet = bets[pick.bet_id]
             own = pick.user_id == viewer_id
             result_visible = pool.reveals_bet_to(bet, viewer_id, now)
             if not own and not result_visible:
                 continue
-            visible.append(replace(
+            visible.append(VisiblePick(
                 pick,
                 is_correct=(
                     bet.pick_correctness(pick.id, pick.answer)
