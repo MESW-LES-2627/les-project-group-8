@@ -8,8 +8,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pools.answers import ChoiceAnswer
-from pools.models import MembershipStatus, PoolChanges
+from pools.answers import AnswerType, ChoiceAnswer
+from pools.models import BetChanges, MembershipStatus, PoolChanges
 from tests.acceptance.steps import create_bet, create_pool, iso, join, sign_in, stored_pool
 
 
@@ -86,6 +86,27 @@ def test_a_bet_edit_refused_by_a_lock_that_is_gone_again_asks_to_retry(
     assert response.status_code == 409
     assert response.get_json() == {"error": "This bet changed while it was being edited. Try again."}
     assert stored_pool(client, pool, ana)["bets"][0]["options"] == bet["options"]
+
+
+@pytest.mark.no_ac("race: a Bet changes answer type between validating and saving an edit")
+def test_an_outcomes_edit_is_refused_when_the_bet_becomes_text(client, scenario, pool_repo, now, monkeypatch):
+    pool, bet, ana, _ = scenario
+    bet_id = bet["id"]
+    update_bet = pool_repo.update_bet
+
+    def switch_to_text():
+        saved = update_bet(pool["id"], bet_id, BetChanges(answer_type=AnswerType.TEXT, options=()), lambda: now)
+        assert saved is not None
+
+    happens_before(monkeypatch, pool_repo, "update_bet", switch_to_text)
+
+    response = client.patch(f"/api/bets/{bet_id}", json={"options": ["Home", "Away"]}, headers=ana)
+
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Field 'options' is not accepted for a text bet."}
+    saved_bet = stored_pool(client, pool, ana)["bets"][0]
+    assert saved_bet["answer_type"] == "text"
+    assert saved_bet["options"] == []
 
 
 @pytest.mark.parametrize(
