@@ -173,7 +173,7 @@ pnpm test
 
 The `client` project renders Svelte components in Chromium, through [Vitest browser mode](https://vitest.dev/guide/browser/) with the Playwright provider and [`vitest-browser-svelte`](https://github.com/vitest-community/vitest-browser-svelte). Run them with the unit tests (`pnpm test`); they need Chromium once (`pnpm exec playwright install chromium`), which CI installs. Each test file is `<Component>.svelte.test.ts`, next to its component.
 
-A component gets tests when it has a branch: something shown only in some cases, input validation, or a user action. `Form` has no file of its own: `BetForm` and `PoolForm` test it. Tests set the route's data by mocking `page` from `$app/state`. `src/lib/components/form-actions.mock.ts` stands in for `enhance` and `invalidateAll`, so a submit stays pending until the test finishes it as a success or a failure; the real round trip to the server is e2e's.
+A component gets tests when it has a branch: something shown only in some cases, input validation, or a user action. `Form` has no file of its own: `BetForm` and `PoolForm` test it. Tests set the route's data by mocking `page` from `$app/state`. `src/lib/components/page.mock.ts` is that mock, and `fixtures.mock.ts` beside it holds the sample User and Bets. `src/lib/components/form-actions.mock.ts` stands in for `enhance` and `invalidateAll`, so a submit stays pending until the test finishes it as a success or a failure; the real round trip to the server is e2e's.
 
 | Test file | What it checks |
 | :- | :- |

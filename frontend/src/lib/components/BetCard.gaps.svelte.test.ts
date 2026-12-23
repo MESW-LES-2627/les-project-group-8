@@ -1,31 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { Bet, Pick } from '#lib/types.ts';
+import type { Pick } from '#lib/types.ts';
 import BetCard from './BetCard.svelte';
+import { ana as user, choiceBet as bet, textBet } from './fixtures.mock.ts';
 import { finishSubmit, invalidateAll, submittedAction, submittedFormData } from './form-actions.mock.ts';
 
 // BetCard's children read `page`; an empty page hides them, so these tests see BetCard alone.
-vi.mock('$app/state', () => ({ page: { data: {}, form: null } }));
+vi.mock('$app/state', () => import('./page.mock.ts'));
 vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
 vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
 
-const bet: Bet = {
-	id: 'b1',
-	pool_id: 'p1',
-	statement: 'Who wins?',
-	answer_type: 'choice',
-	presentation: 'radio',
-	resolution: null,
-	revealed: false,
-	options: [
-		{ id: 'o1', label: 'Porto' },
-		{ id: 'o2', label: 'Benfica' }
-	],
-	created_at: ''
-};
-const user = { id: 'u1', name: 'Ana' };
 const pick: Pick = { id: 'k1', bet_id: 'b1', user_id: 'u1', user, outcome_id: 'o2', answer_text: null, created_at: '', former_member: false, results_at_reveal: false };
-const textBet: Bet = { ...bet, answer_type: 'text', options: [] };
 const answer: Pick = { ...pick, outcome_id: null, answer_text: 'Ronaldo' };
 const base = { bet, poolStatus: 'OPEN' as const, loggedIn: true, user, loginHref: '/login?next=/pools/p1' };
 
