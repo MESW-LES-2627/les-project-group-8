@@ -374,15 +374,14 @@ implementation, and `PoolService` and `PickService` only use what they receive.*
 
 **Disadvantages.**
 
+- *Nothing checks the implicit interface.* This comes from our choice of
+  implicit interfaces, not from injection. `create_app` accepts a fake that
+  lacks `create_or_replace`, and the error only appears when
+  [a Pick is saved](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L124-L136). A `Protocol` per
+  repository would let a type checker catch it, at the cost of declaring and
+  maintaining each interface.
 - *The assembly is manual.* A new collaborator changes the constructor call
   and sometimes the order. `PickService` needs `PoolService` first.
-
-**Trade-offs.**
-
-- *The interfaces are implicit.* `create_app` accepts a fake that lacks
-  `create_or_replace`, and the error only appears when
-  [a Pick is saved](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L124-L136).
-  In exchange, there is no `Protocol` to declare and maintain for each repository.
 
 **Alternatives.**
 
@@ -670,11 +669,18 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
 
 **Disadvantages.**
 
-- *A small change loads and locks the whole Pool.* Saving one Pick
+- *Most of the aggregate is loaded to change one part.* Saving one Pick
   [reads the Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L169-L205) with every
-  Bet, Outcome and Membership, although it needs one Bet and one Membership. Two
-  Users who ask to join the same Pool run one after the other, and a Pick waits
-  while another User asks to join or the Creator edits the description.
+  Bet, Outcome and Membership, although it needs one Bet and one Membership. In
+  exchange, a service can call any method of the root. Two cases load less.
+  Editing or deleting a Bet loads
+  [only that Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L153-L157), and the home
+  list builds each Pool
+  [without its Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/listing.py#L34-L56) and counts them
+  apart.
+- *Changes to one Pool wait for each other.* Two Users who ask to join the same
+  Pool run one after the other, and a Pick waits while another User asks to join
+  or the Creator edits the description.
 
 **Trade-offs.**
 
@@ -825,6 +831,9 @@ also has no repository.*
 - *Each kind of change needs its own method.* In a real collection, changing the
   loaded Pool would be enough. Here a method must write the rows, so the Pool's
   repository has 17 public methods and grows with the stories.
+- *Reading whole aggregates costs more than one query.* A Record shows the
+  results of one User, but it
+  [loads each selected Pool and all of its Picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/service.py#L66-L89).
 
 **Trade-offs.**
 
