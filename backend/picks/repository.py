@@ -117,10 +117,11 @@ class PostgresPickRepository:
         ).fetchone() is None:
             return None
         # Leaving and removal wait for this lock, so a removal that deletes the User's Picks sees this one.
+        # Two saves of the same Pick also wait here, before the clock is read, and not at the upsert.
         if execute(
             connection,
             "SELECT 1 FROM memberships WHERE pool_id = (SELECT pool_id FROM bets WHERE id = %s)"
-            " AND user_id = %s AND status = 'member' FOR SHARE",
+            " AND user_id = %s AND status = 'member' FOR NO KEY UPDATE",
             (bet_id, user_id),
         ).fetchone() is None:
             return None

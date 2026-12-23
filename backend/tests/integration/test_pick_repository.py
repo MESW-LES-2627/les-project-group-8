@@ -374,6 +374,39 @@ def test_withdraw_waits_for_a_concurrent_change(
     assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == remaining
 
 
+def test_a_second_save_of_a_pick_is_refused_if_picks_lock_while_it_waits(
+    repo, conn, observer, database_url, ana, pool_id
+):
+    bet_id, (first, second) = make_bet(observer, pool_id)
+    lock_at = NOW + timedelta(hours=1)
+    observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
+    saved = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
+    assert saved is not None
+    current_time = NOW
+
+    with psycopg.connect(database_url, options="-c statement_timeout=6000") as saving:
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            pending = executor.submit(
+                PostgresPickRepository(lambda: saving).create_or_replace,
+                bet_id, ana, ChoiceAnswer(second), lambda: current_time,
+            )
+            give_up = monotonic() + 5
+            while not observer.execute(
+                "SELECT %s = ANY(pg_blocking_pids(%s))",
+                (conn.info.backend_pid, saving.info.backend_pid),
+            ).fetchone()[0]:
+                assert not pending.done(), "the second save did not wait for the first"
+                assert monotonic() < give_up, "the second save never reached a lock"
+                sleep(0.02)
+
+            current_time = lock_at
+            conn.commit()
+            assert pending.result(timeout=5) is None
+        saving.commit()
+
+    assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == [saved]
+
+
 def test_withdraw_keeps_the_replacement_if_the_pick_locks_while_waiting(
     repo, conn, observer, database_url, ana, pool_id
 ):
