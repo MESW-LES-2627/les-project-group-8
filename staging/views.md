@@ -1,4 +1,4 @@
-Generated from `staging` at commit d5cca2f5427458426ce4debb18ec8c4503d26611 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51240221691. Do not edit: CI writes it.
+Generated from `staging` at commit 03a782dce90e2e3831bc41211d3892d4705606be by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51363800066. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -15,7 +15,7 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/5627e0e878f40a15f82ed24d9687c2c983e863fa/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/f28d66865071320194403eb277221b780d85f594/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |
@@ -91,9 +91,9 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 254 of 286 acceptance criteria have an automated test; 32 are gaps, 0 of them checked by hand.
 
-backend results: run 51239178643 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a (key 27837febfe492896b7d7365ae4ea2e71361dd2e5).
+backend results: run 51362742909 at PR head e39e53769b952409e1d8826eeb27b405dcc4d57d (key 8efc294747bbd3385e2def1a3acd46100c8c1c1a).
 
-e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a (key 27837febfe492896b7d7365ae4ea2e71361dd2e5).
+e2e results: run 51362741536 at PR head e39e53769b952409e1d8826eeb27b405dcc4d57d (key 8efc294747bbd3385e2def1a3acd46100c8c1c1a).
 
 ### Gaps
 
@@ -385,7 +385,7 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[426885b4-dabd-40a6-9b86-9336e4a88e09]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[aa704630-520c-4574-880d-26e9e9fc4679]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -397,7 +397,7 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[885764df-aa55-4428-aaf9-747253364d22]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[abb1ae95-500f-4f0d-b7f1-fccf4aa8c378]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |
@@ -418,7 +418,6 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US33 | 33.6 | `tests.acceptance.test_us33_resolve_open_ended::test_only_the_decider_can_resolve[signed-out]` | passed |
 | US33 | 33.6 | `tests.acceptance.test_us33_resolve_open_ended::test_only_the_decider_can_resolve[non-decider]` | passed |
 | US33 | 33.7 | `tests.acceptance.test_us33_resolve_open_ended::test_published_judgements_cannot_be_changed` | passed |
-| US33 | 33.7 | `tests.acceptance.test_us33_resolve_open_ended::test_concurrent_confirmation_cannot_overwrite_the_first` | passed |
 | US33 | 33.8 | `tests.acceptance.test_us33_resolve_open_ended::test_decider_can_resolve_a_bet_with_no_answers` | passed |
 | US33 | 33.8 | `pools.spec.ts › 33.1, 33.8 the Decider resolves answered and empty text Bets and readers see the judgements` | passed |
 | US34 | 34.1 | `tests.acceptance.test_us34_played_pools::test_only_closed_pools_with_a_pick_are_listed_by_name` | passed |
@@ -575,12 +574,10 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US45 | 45.2 | `deadline.spec.ts › 45.2 a deadline already past is refused with an error, and the deadline stays` | passed |
 | US45 | 45.3 | `tests.acceptance.test_us45_change_deadline::test_closing_picking_now_closes_the_pool_and_reveals_its_picks` | passed |
 | US45 | 45.3 | `tests.acceptance.test_us46_lock_picks::test_closing_early_clears_future_planned_lock_at` | passed |
-| US45 | 45.3 | `tests.acceptance.test_us46_lock_picks::test_lock_planned_while_closing_asks_to_try_again` | passed |
 | US45 | 45.3 | `deadline.spec.ts › 45.3 closing picking now makes the deadline now, closes the Pool and makes its Picks public` | passed |
 | US45 | 45.4 | `deadline.spec.ts › 45.4 cancelling the confirm step changes nothing` | passed |
 | US45 | 45.5 | `tests.acceptance.test_us45_change_deadline::test_a_closed_pools_deadline_never_changes[move the deadline]` | passed |
 | US45 | 45.5 | `tests.acceptance.test_us45_change_deadline::test_a_closed_pools_deadline_never_changes[close picking now]` | passed |
-| US45 | 45.5 | `tests.acceptance.test_us45_change_deadline::test_a_pool_closed_while_its_deadline_was_moving_stays_closed` | passed |
 | US45 | 45.5 | `tests.acceptance.test_us46_lock_picks::test_closed_pool_refuses_changing_or_clearing_lock_at` | passed |
 | US45 | 45.5 | `tests.acceptance.test_us49_edit_pool_and_approve_all::test_closed_pool_rejects_deadline_even_when_details_also_sent` | passed |
 | US45 | 45.5 | `deadline.spec.ts › 45.5 a Closed Pool’s deadline can’t change, even from a form opened before it closed` | passed |
@@ -589,7 +586,6 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US45 | 45.6 | `deadline.spec.ts › 45.6 only the Creator sees Manage pool, and the API refuses anyone else` | passed |
 | US45 | 45.7 | `tests.acceptance.test_us3_list_pools::test_pool_past_its_deadline_is_closed` | passed |
 | US45 | 45.7 | `tests.acceptance.test_us45_change_deadline::test_closing_picking_now_closes_the_pool_and_reveals_its_picks` | passed |
-| US45 | 45.7 | `tests.acceptance.test_us45_change_deadline::test_a_pool_closed_while_its_deadline_was_moving_stays_closed` | passed |
 | US45 | 45.7 | `deadline.spec.ts › 45.7 anyone sees Closed on a Pool past its deadline` | passed |
 | US46 | 46.1 | `tests.acceptance.test_us46_lock_picks::test_creator_can_schedule_a_pick_lock_when_creating_the_pool[2-201]` | passed |
 | US46 | 46.1 | `tests.acceptance.test_us46_lock_picks::test_creator_can_schedule_a_pick_lock_when_creating_the_pool[8-400]` | passed |
@@ -601,18 +597,12 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US46 | 46.2 | `tests.acceptance.test_us46_lock_picks::test_creator_can_schedule_a_pick_lock_when_creating_the_pool[8-400]` | passed |
 | US46 | 46.2 | `tests.acceptance.test_us46_lock_picks::test_lock_time_later_than_deadline_is_refused` | passed |
 | US46 | 46.2 | `tests.acceptance.test_us46_lock_picks::test_moving_deadline_earlier_than_existing_lock_time_is_refused` | passed |
-| US46 | 46.2 | `tests.acceptance.test_us46_lock_picks::test_moving_deadline_earlier_than_concurrently_set_lock_is_refused` | passed |
-| US46 | 46.2 | `tests.acceptance.test_us46_lock_picks::test_setting_lock_later_than_concurrently_moved_deadline_is_refused` | passed |
 | US46 | 46.2 | `lock-picks.spec.ts › 46.2 a lock time later than the deadline is refused with an error` | passed |
 | US46 | 46.3 | `tests.acceptance.test_us46_lock_picks::test_lock_picks_now_locks_pool_while_picks_stay_hidden_until_deadline` | passed |
 | US46 | 46.3 | `tests.acceptance.test_us46_lock_picks::test_lock_picks_now_refused_when_already_locked_or_closed` | passed |
 | US46 | 46.3 | `tests.acceptance.test_us46_lock_picks::test_only_creator_can_lock_picks_or_edit_lock_at` | passed |
-| US46 | 46.3 | `tests.acceptance.test_us46_lock_picks::test_pool_closed_while_locking_stays_closed` | passed |
-| US46 | 46.3 | `tests.acceptance.test_us46_lock_picks::test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock` | passed |
 | US46 | 46.3 | `lock-picks.spec.ts › 46.3 clicking Lock picks now and confirming locks the Pool while Picks stay hidden until the deadline` | passed |
 | US46 | 46.4 | `tests.acceptance.test_us46_lock_picks::test_locked_pool_refuses_saving_or_changing_a_pick` | passed |
-| US46 | 46.4 | `tests.acceptance.test_us46_lock_picks::test_pick_saved_while_another_request_locks_picks_is_refused` | passed |
-| US46 | 46.4 | `tests.acceptance.test_us46_lock_picks::test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again` | passed |
 | US46 | 46.4 | `lock-picks.spec.ts › 46.4 on a Locked Pool, the page shows Picks are locked and the API refuses saving or changing a Pick` | passed |
 | US46 | 46.5 | `tests.acceptance.test_us46_lock_picks::test_locked_pool_refuses_adding_bet_but_allows_deleting_moving_deadline_closing_and_resolving` | passed |
 | US46 | 46.5 | `tests.acceptance.test_us46_lock_picks::test_locked_pool_accepts_statement_and_presentation_edits_but_refuses_structural_edits` | passed |
@@ -696,7 +686,6 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US50 | 50.2 | `tests.acceptance.test_us50_edit_bet::test_pick_count_reaches_creator_only_never_who_picked_what` | passed |
 | US50 | 50.2 | `tests.acceptance.test_us50_edit_bet::test_text_bet_edit_validation_and_switching_to_choice` | passed |
 | US50 | 50.2 | `edit-bet.spec.ts › 50.2 a Bet with Picks allows editing statement and presentation only and shows Pick count without pickers` | passed |
-| US50 | 50.3 | `tests.acceptance.test_pool_races::test_a_pick_made_while_the_bet_was_being_edited_keeps_its_outcomes` | passed |
 | US50 | 50.3 | `tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[add-option]` | passed |
 | US50 | 50.3 | `tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[same-options]` | passed |
 | US50 | 50.3 | `tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[switch-to-text]` | passed |
@@ -717,8 +706,6 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US51 | 51.3 | `delete-bet.spec.ts › 51.3 cancelling leaves the Bet and its Picks in place` | passed |
 | US51 | 51.4 | `tests.acceptance.test_us51_delete_bet::test_resolved_bet_returns_conflict[choice]` | passed |
 | US51 | 51.4 | `tests.acceptance.test_us51_delete_bet::test_resolved_bet_returns_conflict[text]` | passed |
-| US51 | 51.4 | `tests.acceptance.test_us51_delete_bet::test_delete_checks_the_current_bet[resolve-409-This bet is already resolved.]` | passed |
-| US51 | 51.4 | `tests.acceptance.test_us51_delete_bet::test_delete_checks_the_current_bet[delete-404-Bet not found.]` | passed |
 | US51 | 51.4 | `delete-bet.spec.ts › 51.4 a resolved Bet has no Delete button and the API returns 409` | passed |
 | US51 | 51.5 | `tests.acceptance.test_us51_delete_bet::test_only_the_creator_may_delete` | passed |
 | US51 | 51.5 | `delete-bet.spec.ts › 51.5 the API returns 403 when a non-Creator tries to delete a Bet` | passed |
@@ -730,7 +717,6 @@ e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a
 | US52 | 52.3 | `delete-pool.spec.ts › 52.3 cancelling leaves the Pool, its Bets, Outcomes and Picks unchanged` | passed |
 | US52 | 52.4 | `tests.acceptance.test_us52_delete_pool::test_any_resolved_bet_prevents_deletion[choice]` | passed |
 | US52 | 52.4 | `tests.acceptance.test_us52_delete_pool::test_any_resolved_bet_prevents_deletion[text]` | passed |
-| US52 | 52.4 | `tests.acceptance.test_us52_delete_pool::test_deletion_refuses_a_resolution_written_after_the_pool_was_read` | passed |
 | US52 | 52.4 | `delete-pool.spec.ts › 52.4 one resolved Bet hides Delete pool and the deletion action returns 409` | passed |
 | US52 | 52.5 | `tests.acceptance.test_us52_delete_pool::test_only_the_creator_may_delete_an_unlisted_pool` | passed |
 | US52 | 52.5 | `delete-pool.spec.ts › 52.5 a non-Creator cannot delete the Pool and the deletion action returns 403` | passed |

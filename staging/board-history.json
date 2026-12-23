@@ -640,16 +640,21 @@
       "title": "Lock the Pool when it is read, so its rules run only once",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/782",
       "joined": "2026-12-22T21:20:15Z",
-      "first_in_progress": null,
-      "first_done": null,
+      "first_in_progress": "2026-12-23T14:47:12Z",
+      "first_done": "2026-12-23T15:04:45Z",
       "first_assigned": {
         "at": "2026-12-22T21:19:25Z",
         "login": "Joaolfc0"
       },
-      "prs": [],
+      "prs": [
+        {
+          "number": 791,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/791"
+        }
+      ],
       "estimate": null,
       "opened": "2026-12-22T21:19:24Z",
-      "closed": null,
+      "closed": "2026-12-23T15:04:42Z",
       "status_at_t": null
     }
   ]

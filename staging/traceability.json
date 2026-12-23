@@ -2891,7 +2891,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[426885b4-dabd-40a6-9b86-9336e4a88e09]",
+              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[aa704630-520c-4574-880d-26e9e9fc4679]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us31_leaderboard.py"
             },
@@ -3042,7 +3042,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[885764df-aa55-4428-aaf9-747253364d22]",
+              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[abb1ae95-500f-4f0d-b7f1-fccf4aa8c378]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us32_record_across_pools.py"
             },
@@ -3235,12 +3235,6 @@
             {
               "suite": "backend",
               "name": "tests.acceptance.test_us33_resolve_open_ended::test_published_judgements_cannot_be_changed",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us33_resolve_open_ended.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us33_resolve_open_ended::test_concurrent_confirmation_cannot_overwrite_the_first",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us33_resolve_open_ended.py"
             }
@@ -4906,12 +4900,6 @@
               "file": "backend/tests/acceptance/test_us46_lock_picks.py"
             },
             {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_lock_planned_while_closing_asks_to_try_again",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
               "suite": "e2e",
               "name": "deadline.spec.ts \u203a 45.3 closing picking now makes the deadline now, closes the Pool and makes its Picks public",
               "result": "passed",
@@ -4948,12 +4936,6 @@
             {
               "suite": "backend",
               "name": "tests.acceptance.test_us45_change_deadline::test_a_closed_pools_deadline_never_changes[close picking now]",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us45_change_deadline.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us45_change_deadline::test_a_pool_closed_while_its_deadline_was_moving_stays_closed",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us45_change_deadline.py"
             },
@@ -5018,12 +5000,6 @@
             {
               "suite": "backend",
               "name": "tests.acceptance.test_us45_change_deadline::test_closing_picking_now_closes_the_pool_and_reveals_its_picks",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us45_change_deadline.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us45_change_deadline::test_a_pool_closed_while_its_deadline_was_moving_stays_closed",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us45_change_deadline.py"
             },
@@ -5126,18 +5102,6 @@
               "file": "backend/tests/acceptance/test_us46_lock_picks.py"
             },
             {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_moving_deadline_earlier_than_concurrently_set_lock_is_refused",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_setting_lock_later_than_concurrently_moved_deadline_is_refused",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
               "suite": "e2e",
               "name": "lock-picks.spec.ts \u203a 46.2 a lock time later than the deadline is refused with an error",
               "result": "passed",
@@ -5170,18 +5134,6 @@
               "file": "backend/tests/acceptance/test_us46_lock_picks.py"
             },
             {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_pool_closed_while_locking_stays_closed",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_pool_already_locked_while_locking_returns_409_and_keeps_original_lock",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
               "suite": "e2e",
               "name": "lock-picks.spec.ts \u203a 46.3 clicking Lock picks now and confirming locks the Pool while Picks stay hidden until the deadline",
               "result": "passed",
@@ -5198,18 +5150,6 @@
             {
               "suite": "backend",
               "name": "tests.acceptance.test_us46_lock_picks::test_locked_pool_refuses_saving_or_changing_a_pick",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_pick_saved_while_another_request_locks_picks_is_refused",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us46_lock_picks.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us46_lock_picks::test_pick_saved_while_the_lock_moves_and_moves_back_asks_to_try_again",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us46_lock_picks.py"
             },
@@ -5969,12 +5909,6 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_pool_races::test_a_pick_made_while_the_bet_was_being_edited_keeps_its_outcomes",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_pool_races.py"
-            },
-            {
-              "suite": "backend",
               "name": "tests.acceptance.test_us50_edit_bet::test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks[add-option]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us50_edit_bet.py"
@@ -6158,18 +6092,6 @@
               "file": "backend/tests/acceptance/test_us51_delete_bet.py"
             },
             {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us51_delete_bet::test_delete_checks_the_current_bet[resolve-409-This bet is already resolved.]",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us51_delete_bet.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us51_delete_bet::test_delete_checks_the_current_bet[delete-404-Bet not found.]",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us51_delete_bet.py"
-            },
-            {
               "suite": "e2e",
               "name": "delete-bet.spec.ts \u203a 51.4 a resolved Bet has no Delete button and the API returns 409",
               "result": "passed",
@@ -6288,12 +6210,6 @@
             {
               "suite": "backend",
               "name": "tests.acceptance.test_us52_delete_pool::test_any_resolved_bet_prevents_deletion[text]",
-              "result": "passed",
-              "file": "backend/tests/acceptance/test_us52_delete_pool.py"
-            },
-            {
-              "suite": "backend",
-              "name": "tests.acceptance.test_us52_delete_pool::test_deletion_refuses_a_resolution_written_after_the_pool_was_read",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us52_delete_pool.py"
             },
@@ -7179,15 +7095,15 @@
   "errors": [],
   "junit": {
     "backend": {
-      "key": "27837febfe492896b7d7365ae4ea2e71361dd2e5",
-      "run_id": "51239178643",
-      "head_sha": "763d1d6c4344042c1a90ac32ea8d024bf6e33b4a",
+      "key": "8efc294747bbd3385e2def1a3acd46100c8c1c1a",
+      "run_id": "51362742909",
+      "head_sha": "e39e53769b952409e1d8826eeb27b405dcc4d57d",
       "event": "pull_request"
     },
     "e2e": {
-      "key": "27837febfe492896b7d7365ae4ea2e71361dd2e5",
-      "run_id": "51239178685",
-      "head_sha": "763d1d6c4344042c1a90ac32ea8d024bf6e33b4a",
+      "key": "8efc294747bbd3385e2def1a3acd46100c8c1c1a",
+      "run_id": "51362741536",
+      "head_sha": "e39e53769b952409e1d8826eeb27b405dcc4d57d",
       "event": "pull_request"
     }
   }
