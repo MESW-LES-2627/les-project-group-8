@@ -629,9 +629,8 @@ should not change the Pool that the other Members are using.
 aggregate, and reads the clock only then. Nobody else can change the Pool until
 the transaction ends, so no other request can make the root's decision false
 before it is saved ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)).
-The lock does not stop time, so a deadline can still pass between the clock read
-and the commit. Saving or withdrawing a Pick shares the lock, and every other
-change takes it alone.
+Saving or withdrawing a Pick shares the lock, and every other change takes it
+alone.
 
 **Mapping to the implementation.**
 
@@ -700,8 +699,7 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
   join the same Pool run one after the other, and a Pick waits while another User
   asks to join or the Creator edits the description. Each one holds one of the
   [4 connections](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/db.py#L21-L30) of its
-  process while it waits. A request that only reads waits for no lock, but it
-  needs a free connection too.
+  process while it waits. A request that only reads waits for no lock.
 - *Nothing warns us when a use case forgets the lock.* `get_pool` also reads
   without one, for requests that change nothing, and a new use case that calls it
   that way would bring the races back with no error. The
