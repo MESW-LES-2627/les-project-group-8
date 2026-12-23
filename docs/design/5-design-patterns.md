@@ -519,7 +519,7 @@ In the running backend it is the only module that imports a concrete
 repository, and the only caller of the two functions that read the environment.
 That is configuration, done once. Use happens in the services, routes and
 guards, which call `self._repository` or `self._clock()` without knowing what
-they hold. Injection stops before the domain. The services read the clock and pass the
+they hold. The clock stops before the domain. The services read it and pass the
 instant to the Pool, as [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L134-L135)
 does with [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/models.py#L575-L577), so the Pool holds no
 clock and judges its rules against the time it receives. In Python the
