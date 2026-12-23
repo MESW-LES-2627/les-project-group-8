@@ -4,7 +4,7 @@
 write spanning several rows (a Bet and its Outcomes) is saved whole or not at all."""
 
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 
 from psycopg import Connection
@@ -342,8 +342,8 @@ class PostgresPoolRepository:
     def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
         return self._write_resolution(pool_id, bet_id, "winning_outcome_id", winning_outcome_id)
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, "text_judgements", Jsonb(judgements))
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: Mapping[str, bool]) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, "text_judgements", Jsonb(dict(judgements)))
 
     def _write_resolution(self, pool_id: str, bet_id: str, column: str, value: object) -> Bet | None:
         row = execute(

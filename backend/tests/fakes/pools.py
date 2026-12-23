@@ -6,6 +6,7 @@ and a Pool that was read before it stays as it was.
 
 import re
 import uuid
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime, timezone
 
@@ -321,8 +322,8 @@ class FakePoolRepository:
                 return True
         return False
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: dict[str, bool]) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, TextResolution(judgements.copy()))
+    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: Mapping[str, bool]) -> Bet | None:
+        return self._write_resolution(pool_id, bet_id, TextResolution(judgements))
 
     def _write_resolution(self, pool_id: str, bet_id: str, resolution: Resolution) -> Bet | None:
         for pool in self.pools:

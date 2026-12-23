@@ -10,9 +10,10 @@ strategy here and an entry in `_STRATEGIES`.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from shared.errors import ValidationError
@@ -78,7 +79,10 @@ class ChoiceResolution:
 class TextResolution:
     """Resolution of an open-ended Bet: correctness by Pick ID."""
 
-    judgements: dict[str, bool]
+    judgements: Mapping[str, bool]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "judgements", MappingProxyType(dict(self.judgements)))
 
 
 Resolution = ChoiceResolution | TextResolution
