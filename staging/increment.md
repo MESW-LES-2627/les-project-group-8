@@ -13,7 +13,7 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/f28d66865071320194403eb277221b780d85f594/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/ee36ec780199c334e9893602c3ed8e0090c493b2/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |

@@ -2891,7 +2891,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[aa704630-520c-4574-880d-26e9e9fc4679]",
+              "name": "tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[4283de50-de8f-4cba-8017-6b1b45a39b87]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us31_leaderboard.py"
             },
@@ -3042,7 +3042,7 @@
           "tests": [
             {
               "suite": "backend",
-              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[abb1ae95-500f-4f0d-b7f1-fccf4aa8c378]",
+              "name": "tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[036f8566-90fe-4c66-93b4-096af8bcc661]",
               "result": "passed",
               "file": "backend/tests/acceptance/test_us32_record_across_pools.py"
             },
@@ -7096,9 +7096,9 @@
   "junit": {
     "backend": {
       "key": "8efc294747bbd3385e2def1a3acd46100c8c1c1a",
-      "run_id": "51362742909",
-      "head_sha": "e39e53769b952409e1d8826eeb27b405dcc4d57d",
-      "event": "pull_request"
+      "run_id": "51363800353",
+      "head_sha": "03a782dce90e2e3831bc41211d3892d4705606be",
+      "event": "push"
     },
     "e2e": {
       "key": "8efc294747bbd3385e2def1a3acd46100c8c1c1a",
