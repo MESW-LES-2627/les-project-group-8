@@ -81,6 +81,8 @@ class FakePickRepository:
             return None
         if clock() >= (pool.lock_at or pool.deadline) or bet.resolution is not None or not _fits(bet, answer):
             return None
+        if pool.memberships.membership_of(user_id) != MembershipStatus.MEMBER:
+            return None
         key = (bet_id, user_id)
         existing = self.picks.get(key)
         pick = (

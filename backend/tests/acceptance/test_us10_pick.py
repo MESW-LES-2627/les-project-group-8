@@ -301,7 +301,7 @@ def test_pick_on_a_bet_edited_while_saving_is_a_conflict(
     create_or_replace = pick_repo.create_or_replace
 
     def edited_first(bet_id, user_id, answer, clock):
-        pool_repo.update_bet(pool["id"], bet_id, BetChanges(options=("C", "D")), clock())
+        pool_repo.update_bet(pool["id"], bet_id, BetChanges(options=("C", "D")), clock)
         return create_or_replace(bet_id, user_id, answer, clock)
 
     monkeypatch.setattr(pick_repo, "create_or_replace", edited_first)

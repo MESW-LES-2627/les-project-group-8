@@ -157,9 +157,14 @@ same `PATCH`.
 `POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
 before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
 each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
-now, and `lock_at <= deadline`). The Pick write locks the Pool row and then the Bet `FOR SHARE`.
-Only then does it read the clock and check the lock, or with none the deadline, so a lock set
-while it waited refuses the Pick. It also checks the answer as described below.
+now, and `lock_at <= deadline`). The Pick write locks the Pool row, the Bet and the User's
+membership row `FOR SHARE`, so no Pick is saved for a User who is no longer a Member. Only then
+does it read the clock and check the lock, or with none the deadline, so a lock set while it
+waited refuses the Pick. It also checks the answer as described below. Adding a Bet and asking to
+join check the clock after taking the shared Pool lock. Single and bulk approval also lock the
+pending Membership rows they can update before reading the clock. A Bet edit locks the Pool and Bet, confirms the
+answer type used to validate changes to its shape, and checks its clock. A locked Pool still allows
+statement and presentation edits until the deadline.
 
 **Pick visibility and the reveal** (US48) are one Pool-level setting: `always`,
 `at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or

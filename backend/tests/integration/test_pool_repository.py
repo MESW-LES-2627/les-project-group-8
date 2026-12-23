@@ -24,7 +24,8 @@ from pools.models import (
 )
 from pools import repository
 from pools.repository import PostgresPoolRepository
-from tests.integration.conftest import make_bet, make_pool
+from shared.clock import system_clock
+from tests.integration.conftest import add_member, make_bet, make_pool
 
 LATER = datetime.now(timezone.utc) + timedelta(days=30)
 
@@ -79,13 +80,6 @@ def test_create_pool_saves_it_with_its_creator_as_member_and_its_decider(repo, c
     assert pool.lock_at == lock_at
     assert repo.get_pool(pool.id) == pool
     assert observer.execute("SELECT name FROM pools WHERE id = %s", (pool.id,)).fetchone() == ("World Cup",)
-
-
-def add_member(observer, pool_id: str, user_id: str, status: str = "member", created_at: str = "now()") -> None:
-    observer.execute(
-        f"INSERT INTO memberships (pool_id, user_id, status, created_at) VALUES (%s, %s, %s, {created_at})",
-        (pool_id, user_id, status),
-    )
 
 
 def add_pick(observer, bet_id: str, user_id: str, outcome_id: str) -> None:
@@ -166,7 +160,8 @@ def test_get_pick_counts_counts_each_bet_for_its_creator_only(repo, observer, ma
 def test_create_bet_saves_its_outcomes_in_order(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
 
-    bet = repo.create_bet(pool_id, NewBet("Who wins?", ("Brazil", "Spain", "Japan"), BetPresentation.DROPDOWN))
+    new_bet = NewBet("Who wins?", ("Brazil", "Spain", "Japan"), BetPresentation.DROPDOWN)
+    bet = repo.create_bet(pool_id, new_bet, system_clock)
     conn.commit()
 
     assert (bet.pool_id, bet.statement, bet.presentation, bet.resolution) == (
@@ -181,12 +176,57 @@ def test_create_bet_saves_its_outcomes_in_order(repo, conn, observer, ana):
 def test_create_bet_with_a_text_answer_saves_no_outcomes(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
 
-    bet = repo.create_bet(pool_id, NewBet("Top scorer?", (), answer_type=AnswerType.TEXT))
+    bet = repo.create_bet(pool_id, NewBet("Top scorer?", (), answer_type=AnswerType.TEXT), system_clock)
     conn.commit()
 
     assert bet.options == ()
     assert observer.execute("SELECT answer_type FROM bets WHERE id = %s", (bet.id,)).fetchone() == ("text",)
     assert count(observer, "outcomes", "bet_id", bet.id) == 0
+
+
+@pytest.mark.parametrize("column", ["lock_at", "deadline"])
+def test_open_only_writes_save_nothing_once_the_pool_locks_or_closes(repo, conn, observer, make_account, ana, column):
+    bruno, carla = make_account("Bruno"), make_account("Carla")
+    pool_id = make_pool(observer, ana)
+    add_member(observer, pool_id, bruno, "requested")
+    now = datetime.now(timezone.utc)
+    observer.execute(f"UPDATE pools SET {column} = %s WHERE id = %s", (now, pool_id))
+    request = Membership(UserSummary(carla, ""), MembershipStatus.REQUESTED, now)
+
+    refused = [
+        repo.create_bet(pool_id, NewBet("Who wins?", ("Brazil", "Spain")), lambda: now),
+        repo.add_join_request(pool_id, request, lambda: now),
+        repo.approve_join_request(pool_id, bruno, lambda: now),
+        repo.approve_all_join_requests(pool_id, lambda: now),
+    ]
+    conn.commit()
+
+    assert refused == [None, None, None, None]
+    assert count(observer, "bets", "pool_id", pool_id) == 0
+    assert saved_memberships(observer, pool_id) == {(ana, "member"), (bruno, "requested")}
+
+
+def test_create_bet_waits_for_a_lock_being_saved_and_then_saves_nothing(repo, conn, observer, database_url, ana):
+    pool_id = make_pool(observer, ana)
+    # The request arrives while the Pool is open, a second before the lock.
+    current_time = datetime.now(timezone.utc)
+    lock_at = current_time + timedelta(seconds=1)
+    with psycopg.connect(database_url, prepare_threshold=None) as locking:
+        locked = PostgresPoolRepository(lambda: locking).update_pool(
+            pool_id, PoolChanges(lock_at=lock_at, require_unlocked=True), lock_at
+        )
+        assert locked is not None
+        with ThreadPoolExecutor(1) as worker:
+            created = worker.submit(
+                repo.create_bet, pool_id, NewBet("Who wins?", ("Brazil", "Spain")), lambda: current_time
+            )
+            wait_until_blocked(observer, conn)
+            current_time = lock_at
+            locking.commit()
+            assert created.result(timeout=5) is None
+    conn.commit()
+
+    assert count(observer, "bets", "pool_id", pool_id) == 0
 
 
 def test_resolve_bet_saves_the_winning_outcome_once(repo, conn, observer, ana):
@@ -349,7 +389,7 @@ def test_update_bet_saves_only_the_fields_it_sets_and_replaces_the_outcomes(repo
     bet_id, _ = make_bet(observer, pool_id)
     now = datetime.now(timezone.utc)
 
-    saved = repo.update_bet(pool_id, bet_id, BetChanges(options=("Home", "Away")), now)
+    saved = repo.update_bet(pool_id, bet_id, BetChanges(options=("Home", "Away")), lambda: now)
     conn.commit()
 
     assert (saved.statement, saved.presentation, saved.answer_type) == (
@@ -359,7 +399,7 @@ def test_update_bet_saves_only_the_fields_it_sets_and_replaces_the_outcomes(repo
     assert [option.label for option in saved.options] == ["Home", "Away"]
 
     restyled = repo.update_bet(
-        pool_id, bet_id, BetChanges(statement="Who wins the derby?", presentation=BetPresentation.DROPDOWN), now
+        pool_id, bet_id, BetChanges(statement="Who wins the derby?", presentation=BetPresentation.DROPDOWN), lambda: now
     )
     conn.commit()
 
@@ -377,11 +417,16 @@ def test_update_bet_to_a_text_answer_deletes_its_outcomes(repo, conn, observer, 
     bet_id, _ = make_bet(observer, pool_id)
     now = datetime.now(timezone.utc)
 
-    text = repo.update_bet(pool_id, bet_id, BetChanges(answer_type=AnswerType.TEXT, options=()), now)
+    text = repo.update_bet(pool_id, bet_id, BetChanges(answer_type=AnswerType.TEXT, options=()), lambda: now)
     conn.commit()
 
     assert (text.answer_type, text.options) == (AnswerType.TEXT, ())
     assert observer.execute("SELECT answer_type FROM bets WHERE id = %s", (bet_id,)).fetchone() == ("text",)
+    assert saved_outcomes(observer, bet_id) == []
+
+    stale_outcomes = BetChanges(options=("Home", "Away"), expected_answer_type=AnswerType.CHOICE)
+    assert repo.update_bet(pool_id, bet_id, stale_outcomes, lambda: now) is None
+    conn.commit()
     assert saved_outcomes(observer, bet_id) == []
 
 
@@ -392,9 +437,9 @@ def test_update_bet_saves_nothing_once_the_deadline_passed_or_the_bet_is_resolve
     observer.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (resolved_winner, resolved_id))
     now = datetime.now(timezone.utc)
 
-    assert repo.update_bet(pool_id, bet_id, BetChanges(statement="Late"), now + timedelta(days=2)) is None
-    assert repo.update_bet(pool_id, resolved_id, BetChanges(statement="Late"), now) is None
-    assert repo.update_bet(make_pool(observer, ana), bet_id, BetChanges(statement="Elsewhere"), now) is None
+    assert repo.update_bet(pool_id, bet_id, BetChanges(statement="Late"), lambda: now + timedelta(days=2)) is None
+    assert repo.update_bet(pool_id, resolved_id, BetChanges(statement="Late"), lambda: now) is None
+    assert repo.update_bet(make_pool(observer, ana), bet_id, BetChanges(statement="Elsewhere"), lambda: now) is None
     conn.commit()
 
     assert observer.execute("SELECT statement FROM bets WHERE pool_id = %s", (pool_id,)).fetchall() == [
@@ -408,8 +453,9 @@ def test_update_bet_keeps_structure_once_the_pool_locks(repo, conn, observer, an
     now = datetime.now(timezone.utc)
     observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (now, pool_id))
 
-    refused = repo.update_bet(pool_id, bet_id, BetChanges(options=("C", "D")), now)
-    saved = repo.update_bet(pool_id, bet_id, BetChanges(statement="Edited", presentation=BetPresentation.DROPDOWN), now)
+    refused = repo.update_bet(pool_id, bet_id, BetChanges(options=("C", "D")), lambda: now)
+    restyle = BetChanges(statement="Edited", presentation=BetPresentation.DROPDOWN)
+    saved = repo.update_bet(pool_id, bet_id, restyle, lambda: now)
     conn.commit()
 
     assert refused is None
@@ -423,9 +469,9 @@ def test_update_bet_with_picks_saves_the_statement_but_never_the_outcomes(repo, 
     add_pick(observer, bet_id, ana, first)
     now = datetime.now(timezone.utc)
 
-    assert repo.update_bet(pool_id, bet_id, BetChanges(options=("C", "D")), now) is None
-    assert repo.update_bet(pool_id, bet_id, BetChanges(answer_type=AnswerType.CHOICE), now) is None
-    saved = repo.update_bet(pool_id, bet_id, BetChanges(statement="Edited"), now)
+    assert repo.update_bet(pool_id, bet_id, BetChanges(options=("C", "D")), lambda: now) is None
+    assert repo.update_bet(pool_id, bet_id, BetChanges(answer_type=AnswerType.CHOICE), lambda: now) is None
+    saved = repo.update_bet(pool_id, bet_id, BetChanges(statement="Edited"), lambda: now)
     conn.commit()
 
     assert saved.statement == "Edited"
@@ -442,7 +488,7 @@ def test_update_bet_waits_for_a_pick_being_saved_and_then_keeps_its_outcomes(rep
     with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as picking:
         # Another request saves a Pick and has not committed yet.
         picking.execute("INSERT INTO picks (bet_id, user_id, outcome_id) VALUES (%s, %s, %s)", (bet_id, ana, first))
-        pending = executor.submit(repo.update_bet, pool_id, bet_id, BetChanges(options=("C", "D")), now)
+        pending = executor.submit(repo.update_bet, pool_id, bet_id, BetChanges(options=("C", "D")), lambda: now)
         give_up = monotonic() + 5
         while not observer.execute(
             "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
@@ -794,13 +840,14 @@ def test_update_pool_refuses_a_deadline_earlier_than_the_stored_lock(repo, conn,
 def test_add_join_request_saves_one_pending_request(repo, conn, observer, make_account, ana):
     bruno = make_account("Bruno")
     pool_id = make_pool(observer, ana)
-    request = Membership(UserSummary(bruno, ""), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
+    now = datetime.now(timezone.utc)
+    request = Membership(UserSummary(bruno, ""), MembershipStatus.REQUESTED, now)
 
-    saved = repo.add_join_request(pool_id, request)
+    saved = repo.add_join_request(pool_id, request, lambda: now)
     conn.commit()
 
     assert (saved.user, saved.status) == (UserSummary(bruno, "Bruno"), MembershipStatus.REQUESTED)
-    assert repo.add_join_request(pool_id, request) is None
+    assert repo.add_join_request(pool_id, request, lambda: now) is None
     assert saved_memberships(observer, pool_id) == {(ana, "member"), (bruno, "requested")}
 
 
@@ -809,13 +856,46 @@ def test_approve_join_request_approves_only_a_pending_request(repo, conn, observ
     pool_id = make_pool(observer, ana)
     add_member(observer, pool_id, bruno, "requested")
 
-    approved = repo.approve_join_request(pool_id, bruno)
+    now = datetime.now(timezone.utc)
+
+    approved = repo.approve_join_request(pool_id, bruno, lambda: now)
     conn.commit()
 
     assert (approved.user, approved.status) == (UserSummary(bruno, "Bruno"), MembershipStatus.MEMBER)
-    assert repo.approve_join_request(pool_id, bruno) is None
-    assert repo.approve_join_request(pool_id, carla) is None
+    assert repo.approve_join_request(pool_id, bruno, lambda: now) is None
+    assert repo.approve_join_request(pool_id, carla, lambda: now) is None
     assert saved_memberships(observer, pool_id) == {(ana, "member"), (bruno, "member")}
+
+
+@pytest.mark.parametrize("approve_all", [False, True])
+def test_approval_checks_the_clock_while_holding_the_pending_request(
+    repo, conn, observer, make_account, ana, approve_all,
+):
+    pool_id = make_pool(observer, ana)
+    bruno = make_account("Bruno")
+    observer.execute(
+        "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')",
+        (pool_id, bruno),
+    )
+
+    def at_deadline():
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            observer.execute(
+                "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s FOR NO KEY UPDATE NOWAIT",
+                (pool_id, bruno),
+            )
+        return LATER
+
+    if approve_all:
+        result = repo.approve_all_join_requests(pool_id, at_deadline)
+    else:
+        result = repo.approve_join_request(pool_id, bruno, at_deadline)
+    assert result is None
+    conn.commit()
+    assert observer.execute(
+        "SELECT status FROM memberships WHERE pool_id = %s AND user_id = %s",
+        (pool_id, bruno),
+    ).fetchone() == ("requested",)
 
 
 def test_approve_all_join_requests_approves_only_this_pools_requests_oldest_first(
@@ -827,7 +907,7 @@ def test_approve_all_join_requests_approves_only_this_pools_requests_oldest_firs
     add_member(observer, pool_id, bruno, "requested", "now() + interval '1 minute'")
     add_member(observer, other_pool_id, dani, "requested")
 
-    approved = repo.approve_all_join_requests(pool_id)
+    approved = repo.approve_all_join_requests(pool_id, system_clock)
     conn.commit()
 
     assert [(item.user, item.status) for item in approved] == [

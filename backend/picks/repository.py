@@ -96,7 +96,7 @@ class PostgresPickRepository:
         return pick is not None and bool(self.delete_user_picks((bet_id,), user_id))
 
     def _accepts_picks(self, pool_id: str, clock: Clock) -> bool:
-        """Whether the Pool is open right now. Call it once the Pool and the Bet are locked."""
+        """Whether the Pool is open right now. Call it once the rows it depends on are locked."""
         return execute(
             self._get_connection(),
             "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
@@ -104,7 +104,7 @@ class PostgresPickRepository:
         ).fetchone() is not None
 
     def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, clock: Clock) -> Pick | None:
-        """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
+        """Save the Pick only while its Pool accepts Picks, its User is a Member and the answer fits its Bet."""
         connection = self._get_connection()
         answer_type, outcome_id, answer_text = _answer_columns(answer)
         # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
@@ -120,6 +120,14 @@ class PostgresPickRepository:
             connection,
             "SELECT 1 FROM bets WHERE id = %s AND answer_type = %s AND NOT resolved FOR SHARE",
             (bet_id, answer_type),
+        ).fetchone() is None:
+            return None
+        # Leaving and removal wait for this lock, so a removal that deletes the User's Picks sees this one.
+        if execute(
+            connection,
+            "SELECT 1 FROM memberships WHERE pool_id = (SELECT pool_id FROM bets WHERE id = %s)"
+            " AND user_id = %s AND status = 'member' FOR SHARE",
+            (bet_id, user_id),
         ).fetchone() is None:
             return None
         # The Creator can lock Picks while this request waits, even if the Pool was open when it arrived.

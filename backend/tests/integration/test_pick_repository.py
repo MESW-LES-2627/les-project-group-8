@@ -10,9 +10,9 @@ import pytest
 
 from picks.repository import PostgresPickRepository
 from pools.answers import AnswerType, ChoiceAnswer, TextAnswer
-from pools.models import BetChanges
+from pools.models import BetChanges, MembershipStatus
 from pools.repository import PostgresPoolRepository
-from tests.integration.conftest import make_bet, make_pool
+from tests.integration.conftest import add_member, make_bet, make_pool
 from users.models import User
 
 # Before every test Pool's default deadline, a day from now.
@@ -146,7 +146,7 @@ def test_create_waits_for_a_bet_edit_and_then_saves_nothing(
     bet_id, outcomes = make_bet(observer, pool_id, options=0 if answer_type == "text" else 2, answer_type=answer_type)
     # The Pick request checked its answer against the Bet before the edit changed it.
     stale = answer(outcomes)
-    PostgresPoolRepository(lambda: conn).update_bet(pool_id, bet_id, changes, datetime.now(timezone.utc))
+    PostgresPoolRepository(lambda: conn).update_bet(pool_id, bet_id, changes, clock)
 
     with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as picking:
         pending = executor.submit(PostgresPickRepository(lambda: picking).create_or_replace, bet_id, ana, stale, clock)
@@ -166,6 +166,48 @@ def test_create_waits_for_a_bet_edit_and_then_saves_nothing(
     assert saved_answers(observer, bet_id) == set()
 
 
+@pytest.mark.parametrize("status", [None, "requested"], ids=["not a member", "request pending"])
+def test_create_saves_nothing_for_a_user_who_is_not_a_member(repo, conn, observer, make_account, pool_id, status):
+    bruno = make_account("Bruno")
+    if status is not None:
+        add_member(observer, pool_id, bruno, status)
+    bet_id, (first, _) = make_bet(observer, pool_id)
+
+    assert repo.create_or_replace(bet_id, bruno, ChoiceAnswer(first), clock) is None
+    conn.commit()
+
+    assert saved_answers(observer, bet_id) == set()
+
+
+def test_removing_a_member_waits_for_their_pick_and_then_deletes_it(
+    conn, observer, database_url, make_account, pool_id
+):
+    bruno = make_account("Bruno")
+    add_member(observer, pool_id, bruno)
+    bet_id, (first, _) = make_bet(observer, pool_id)
+    assert PostgresPickRepository(lambda: conn).create_or_replace(bet_id, bruno, ChoiceAnswer(first), clock) is not None
+
+    with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as removing:
+        pending = executor.submit(
+            PostgresPoolRepository(lambda: removing).delete_membership, pool_id, bruno, MembershipStatus.MEMBER
+        )
+        give_up = monotonic() + 5
+        while not observer.execute(
+            "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
+            (conn.info.backend_pid,),
+        ).fetchone():
+            assert not pending.done(), "the removal did not wait for the Pick"
+            assert monotonic() < give_up, "the removal never reached the membership's lock"
+            sleep(0.02)
+        conn.commit()
+
+        assert pending.result(timeout=5)
+        assert PostgresPickRepository(lambda: removing).delete_user_picks((bet_id,), bruno) == 1
+        removing.commit()
+
+    assert saved_answers(observer, bet_id) == set()
+
+
 def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(
     repo, observer, make_account, ana, pool_id
 ):
@@ -173,6 +215,7 @@ def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(
     bet_id, (first, second) = make_bet(observer, pool_id)
     other_bet_id, (other, _) = make_bet(observer, pool_id)
     elsewhere_id, (elsewhere, _) = make_bet(observer, pool_id)
+    add_member(observer, pool_id, bruno)
     repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
     repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other), clock)
     repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
@@ -191,6 +234,7 @@ def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(
 
 def test_list_user_picks_returns_only_that_users_picks(repo, observer, make_account, ana, pool_id):
     bruno = make_account("Bruno")
+    add_member(observer, pool_id, bruno)
     bet_id, (first, second) = make_bet(observer, pool_id)
     repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
     mine = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
@@ -202,6 +246,7 @@ def test_pool_ids_with_picks_names_each_pool_once(repo, observer, make_account, 
     bruno = make_account("Bruno")
     other_pool_id = make_pool(observer, ana)
     unplayed_pool_id = make_pool(observer, ana)
+    add_member(observer, unplayed_pool_id, bruno)
     for _ in range(2):
         bet_id, (first, _) = make_bet(observer, pool_id)
         repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
@@ -217,8 +262,10 @@ def test_pool_ids_with_picks_names_each_pool_once(repo, observer, make_account, 
 def test_text_pick_ids_for_resolution_counts_every_pick_on_the_bet(repo, observer, make_account, ana, pool_id):
     bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
     other_bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
+    bruno = make_account("Bruno")
+    add_member(observer, pool_id, bruno)
     messi = repo.create_or_replace(bet_id, ana, TextAnswer("Messi"), clock)
-    ronaldo = repo.create_or_replace(bet_id, make_account("Bruno"), TextAnswer("Ronaldo"), clock)
+    ronaldo = repo.create_or_replace(bet_id, bruno, TextAnswer("Ronaldo"), clock)
     repo.create_or_replace(other_bet_id, ana, TextAnswer("Pelé"), clock)
 
     assert repo.text_pick_ids_for_resolution(bet_id) == ({messi.id, ronaldo.id}, 2)
@@ -237,6 +284,7 @@ def test_delete_user_picks_deletes_only_that_users_picks_on_the_bets(
     bet_id, (first, second) = make_bet(observer, pool_id)
     other_bet_id, (other, _) = make_bet(observer, pool_id)
     kept_bet_id, (kept, _) = make_bet(observer, pool_id)
+    add_member(observer, pool_id, bruno)
     repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
     repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
     repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other), clock)
@@ -261,10 +309,12 @@ def test_withdraw_scopes_the_delete_to_its_pool_bet_and_user(repo, conn, observe
     bet_id, (first, second) = make_bet(observer, pool_id)
     other_bet, (other, _) = make_bet(observer, pool_id)
     other_pool = make_pool(observer, ana)
+    add_member(observer, pool_id, bruno)
     mine = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
     theirs = repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
     other_pick = repo.create_or_replace(other_bet, ana, ChoiceAnswer(other), clock)
     conn.commit()
+    observer.execute("DELETE FROM memberships WHERE pool_id = %s AND user_id = %s", (pool_id, bruno))
 
     assert repo.withdraw_pick(other_pool, bet_id, ana, lambda: NOW) is None
     assert repo.withdraw_pick(pool_id, bet_id, bruno, lambda: NOW) is None

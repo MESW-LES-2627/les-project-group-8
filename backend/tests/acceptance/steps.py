@@ -16,7 +16,7 @@ from users.models import User
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
-# When seed_pick saves its Picks: before any Pool a test creates locks or closes.
+# When seeded Members and Picks are saved: before any Pool a test creates locks or closes.
 SEEDED_AT = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 # The required fields of the OpenAPI `Pool` schema, plus the workflow fields for the Creator.
@@ -169,8 +169,8 @@ def leaderboard(client, pool_repo, pool) -> list:
 def make_member(pool_repo, pool: dict, user) -> None:
     """Make `user` a Member straight in the fake, skipping the Join request; nothing if they are one."""
     asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
-    if pool_repo.add_join_request(pool["id"], asked) is not None:
-        pool_repo.approve_join_request(pool["id"], user.id)
+    if pool_repo.add_join_request(pool["id"], asked, lambda: SEEDED_AT) is not None:
+        pool_repo.approve_join_request(pool["id"], user.id, lambda: SEEDED_AT)
 
 
 def record(user, wins, losses, rank=1, former_member=False) -> dict:
