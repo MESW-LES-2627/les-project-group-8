@@ -1496,10 +1496,6 @@ tests that also changed the stored Bet before the save, which was then refused. 
 [returns a resolved copy](https://github.com/MESW-LES-2627/les-project-group-8/commit/409466d8a3169cd5a6f7b57be460ef7094e9d975), and
 `Pool` and `Bet` are [immutable again](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ffcf4a7c35f329b9aa1efeffc35c42bb9d740d3).
 
-Freezing `Bet` protects its fields. A text Resolution also owns a read-only copy
-of its judgements, so a change to the original dictionary cannot change a Bet
-that was already built.
-
 The rules of one request combine. When the Creator edits a Pool, the result depends on
 who is asking, on the phase of the Pool, on the new deadline against the Pick lock, and
 on which Bets are already revealed. Two needs make this harder.
