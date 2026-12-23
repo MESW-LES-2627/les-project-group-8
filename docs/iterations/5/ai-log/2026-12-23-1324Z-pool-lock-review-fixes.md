@@ -1,7 +1,8 @@
 # Fix the Pool locking review findings
 
-- **Who:** Denis Dunaev (`denisdpt`).
-- **Tools:** Codex (GPT-6), Git, GitHub CLI with `gh stack`, pytest and Import Linter.
+- **Who:** Denis Dunaev (`denisdpt`), and João Cerqueira for the review of the branch.
+- **Tools:** Codex (GPT-6), Git, GitHub CLI with `gh stack`, pytest and Import Linter. Claude Code (Claude Opus 5.6) for the review.
 - **Outcome:** Addressed the [PR #791 review](https://github.com/MESW-LES-2627/les-project-group-8/pull/791#pullrequestreview-6480047575) on a follow-up branch targeting `joao/lock-pool-on-read`.
-- **Delegated:** Stop locked lookups when the lock statement finds no Pool. Reject edits to resolved Bets in the Bet state and cover the lock-miss, Outcomes edit and Member removal scenarios in regression tests.
-- **How we checked:** All 474 local acceptance and marker tests passed. Import Linter kept all seven contracts, and `git diff --check` passed. The PostgreSQL cases use the throwaway Supabase stack in Backend CI.
+- **Delegated:** Stop locked lookups when the lock statement finds no Pool. Reject edits to resolved Bets in the Bet state and cover the lock-miss, Outcomes edit and Member removal scenarios in regression tests. The review then removed the check for resolved Bets, with its test.
+- **What we decided ourselves, and why:** João kept the Pool without that check, as in [#791](https://github.com/MESW-LES-2627/les-project-group-8/pull/791). A Bet is resolved only after the deadline and a Closed Pool never reopens, so the API cannot create a resolved Bet in an open Pool. US47 would allow it, but features are frozen, so the check belongs to that story.
+- **How we checked:** All 474 local acceptance and marker tests passed. Import Linter kept all seven contracts, and `git diff --check` passed. The PostgreSQL cases use the throwaway Supabase stack in Backend CI. After the check was removed, 473 acceptance and marker tests and 112 integration tests passed against a throwaway Postgres. The 4 tests that need Supabase's REST API were skipped. The new tests fail without the protection they cover. The Member removal test needs both locks taken out, the Pool's and the membership's, because either one is enough to make the removal wait.

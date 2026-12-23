@@ -125,19 +125,6 @@ def test_creator_edits_every_field_of_open_bet_with_no_picks(client, open_pool_w
     assert choice_body["pick_count"] == 0
 
 
-@pytest.mark.no_ac("US47 can resolve a Bet while its Pool stays open")
-def test_creator_cannot_edit_a_resolved_bet_in_an_open_pool(client, open_pool_with_bet, pool_repo):
-    _, bet, (_, ana_headers), _ = open_pool_with_bet
-    pool_repo.resolve_bet(bet["id"], bet["options"][0]["id"])
-
-    response = client.patch(
-        f"/api/bets/{bet['id']}", json={"statement": "Who wins the derby?"}, headers=ana_headers
-    )
-
-    assert response.status_code == 409
-    assert response.get_json() == {"error": "Closed bets cannot be edited."}
-
-
 @pytest.mark.ac("50.2")
 def test_creator_edits_statement_and_presentation_when_bet_has_picks(client, open_pool_with_bet):
     # Given my Bet with Picks
