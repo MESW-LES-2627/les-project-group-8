@@ -449,10 +449,11 @@ goal. Our layers are Presentation (his user interface), Application, Domain and
 Infrastructure, and they divide the inside of each business module of
 [§3](3-architecture.md#3-high-level-architecture).
 
-*Infrastructure sits above the Domain.* The Domain may not depend on
-Infrastructure, so Infrastructure cannot be a layer below it. The
+*Infrastructure sits above the Domain.* Evans lets a layer depend only on the ones
+below it. The
 [repositories import the model](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L16-L38)
-to build Pools from rows, and the services call a repository that
+to build Pools from rows, and the Domain imports nothing from them, so
+Infrastructure is the higher of the two. The services call a repository that
 [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/app.py#L31-L71) gives them and never import it
 ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)).
 Evans accepts related patterns, such as Hexagonal Architecture, to the degree
@@ -474,9 +475,9 @@ the Pool [a function that finds them](https://github.com/MESW-LES-2627/les-proje
 | Layer | Concrete implementation | Responsibility | Imports |
 | --- | --- | --- | --- |
 | Presentation | Blueprints such as [`create_picks_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/routes.py#L14-L55), the [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/serializers.py#L11-L68) and the [error handlers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/error_handlers.py#L12-L46) | Turn a request into a service call, and a result or an error into JSON and a status code. | Application, Domain |
-| Application | [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/users/service.py#L13-L15), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L18-L21), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L16-L20), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/resolutions/service.py#L12-L16), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/service.py#L15-L20) and [`pools.requests`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/requests.py#L1-L7) | Run a use case. [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L103-L115) locks and loads the Pool, asks it and saves the answer. `requests` checks the shape of a JSON body. | Domain, and the services of other modules |
+| Application | [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/users/service.py#L13-L15), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L18-L21), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L16-L20), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/resolutions/service.py#L12-L16), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/service.py#L15-L20), [`pools.requests`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/requests.py#L1-L7) and [`PoolLock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/locks.py#L6-L18) | Run a use case. [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L103-L115) locks and loads the Pool, asks it and saves the answer. `requests` checks the shape of a JSON body, and `PoolLock` names the lock a use case needs. | Domain, and the services of other modules |
 | Domain | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L274-L286), [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L222-L231), the [states](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/states.py#L34-L81), the [answer strategies](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/answers.py#L114-L142), [`Pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/models.py#L10-L19), [`User`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/users/models.py#L6-L10) and the [scoring model](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/models.py#L12-L114) | Decide who may act, what each phase allows, which answers are valid, and the scores and ranks. | Other domain modules, and the [exceptions](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/errors.py#L1-L21) and text checks in `shared` |
-| Infrastructure | [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/users/repository.py#L20-L22), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L71-L73), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L19-L21) and [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/db.py#L38-L72) | Run the SQL, lock rows, map them to domain objects and give each request one transaction. | Domain, and the lock that a service asks for ([`PoolLock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/locks.py#L6-L18)). `shared/db.py` also imports Flask, to end the transaction with the request. |
+| Infrastructure | [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/users/repository.py#L20-L22), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L71-L73), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L19-L21) and [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/db.py#L38-L72) | Run the SQL, lock rows, map them to domain objects and give each request one transaction. | Domain, and `PoolLock` from Application, to turn it into SQL. `shared/db.py` also imports Flask, to end the transaction with the request. |
 
 A module has only the layers it needs. Resolutions and Scores have no
 repository. Both read through the other services, and Resolutions also saves
@@ -509,7 +510,8 @@ turns the refusal into a status code. The lock on the User's membership
   timestamp formatting of the API got one helper, only Presentation changed
   ([`e239808`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e239808902c687b3eadc6cddfc5909b48c247109)).
 - *A rule of the Pool runs once, in the Domain.* The Pool is locked before it is
-  read, so what it answers is still true when Infrastructure saves it. Until
+  read, so no other request can make its answer false before Infrastructure
+  saves it. Until
   [`b195b03`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b195b034a5567e1fe556f3320d350d11a571e18e), the repositories repeated many of these rules in SQL, and
   changing one meant changing both places.
 - *One rule serves several views.* Home and the Pool page return different
@@ -625,9 +627,11 @@ should not change the Pool that the other Members are using.
 *We lock the same boundary.* A request that writes in a Pool
 [locks its row](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L136-L141) before it reads the
 aggregate, and reads the clock only then. Nobody else can change the Pool until
-the transaction ends, so what the root decides is still true when it is saved
-([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)). Saving or
-withdrawing a Pick shares the lock, and every other change takes it alone.
+the transaction ends, so no other request can make the root's decision false
+before it is saved ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)).
+The lock does not stop time, so a deadline can still pass between the clock read
+and the commit. Saving or withdrawing a Pick shares the lock, and every other
+change takes it alone.
 
 **Mapping to the implementation.**
 
@@ -646,7 +650,7 @@ what the database also guarantees by itself.
 | Invariant | Checked by the root | Also kept by the database |
 | --- | --- | --- |
 | Only the Creator adds and edits Bets. A new Bet or new Outcomes need the Pool open, and Outcomes are never replaced once the Bet has Picks | [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L355-L359), [`bet_changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L361-L378) | Nothing |
-| Only Members make and withdraw Picks, one per Bet, while the Pool is open and the Bet unresolved | [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L555-L568), [`require_pick_withdrawal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L570-L578) | [Keys](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/20261104210948_pool_contains_bets.sql#L41-L46) allow one Pick per Bet and User and tie it to an Outcome of its Bet. |
+| Only Members make and withdraw Picks, while the Pool is open and the Bet unresolved | [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L555-L568), [`require_pick_withdrawal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L570-L578) | [Keys](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/20261104210948_pool_contains_bets.sql#L41-L46) tie a Pick to an Outcome of its Bet. They alone keep one Pick per Bet and User, which the root does not check. |
 | Only the Decider resolves a Bet, once and after the deadline | [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L580-L595) | A [key](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/20261104210948_pool_contains_bets.sql#L49-L52) ties the winning Outcome to its Bet. |
 | A resolved Bet, or a Pool with one, is never deleted | [`require_bet_deletion`, `require_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L380-L390) | Nothing |
 | Only the Creator edits the Pool, a Closed Pool never reopens, the Pick lock is never after the deadline, and a revealed Bet is never hidden again | [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L392-L427) | A [constraint](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/20261215120000_pool_pick_lock.sql#L6-L8) keeps the Pick lock no later than the deadline. |
@@ -673,9 +677,9 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
   and a use case such as
   [`PoolService.create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L73-L76) only
   locks, asks and saves. Before §6.2 the rules were spread over four services.
-- *Members do not wait for each other.* A Pick is one row per Bet and User, and
-  saving it never writes the Pool. Its lock on the Pool is shared, so the Picks of
-  two Members never block each other. Only two Picks of the same User wait, on
+- *The Picks of two Members do not wait for each other.* A Pick is one row per Bet
+  and User, and saving it never writes the Pool. Its lock on the Pool is shared.
+  Two Picks of the same User do wait, on
   [their membership row](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L56-L66).
 - *New rules had a place to go.* From Join requests (US35) to withdrawing a
   Pick (US56), the Pool stories of Iteration 4 added rules to the root, and
@@ -693,9 +697,11 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
   change is saved whole or not at all.
 - *Changes to one Pool wait for each other.* Evans warns that cautious locking
   makes users interfere with each other for no reason. Here two Users who ask to
-  join the same Pool run one after the other, and a Pick waits while the Creator
-  edits the description. Each one holds a database connection while it waits. A
-  request that only reads never waits.
+  join the same Pool run one after the other, and a Pick waits while another User
+  asks to join or the Creator edits the description. Each one holds one of the
+  [4 connections](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/db.py#L21-L30) of its
+  process while it waits. A request that only reads waits for no lock, but it
+  needs a free connection too.
 - *Nothing warns us when a use case forgets the lock.* `get_pool` also reads
   without one, for requests that change nothing, and a new use case that calls it
   that way would bring the races back with no error. The
@@ -731,15 +737,16 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
   like the others. But each Pick would change the Pool, and Members would wait
   for each other.
 - *A lock only at the write, which checks the rules again*, as we did until
-  [`b195b03`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b195b034a5567e1fe556f3320d350d11a571e18e). Two Join requests did not wait for each other, but the rules
-  existed twice. Five writes lacked their check until 22 December
-  ([`74fa036`](https://github.com/MESW-LES-2627/les-project-group-8/commit/74fa03676691c59602c86519e198be6a162de304),
-  [`7874735`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7874735eeed0fcd43cfbc2fcc823e4f06905025e)), and two races stayed
+  [`b195b03`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b195b034a5567e1fe556f3320d350d11a571e18e). Join requests did not wait for each other, and
+  Picks did not wait for them, but the rules existed twice. Five writes lacked
+  their check until 22 December
+  ([`74fa036`](https://github.com/MESW-LES-2627/les-project-group-8/commit/74fa03676691c59602c86519e198be6a162de304)), and two races stayed
   open. A text Pick saved while its Bet was resolved got no judgement, and
   deleting a former Member's Picks could also delete one they made after coming
   back. The lock closed both, and [two tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/tests/integration/test_concurrent_requests.py#L106-L154)
   reproduce them.
-- *A version number on the Pool*, compared by every write. No request would wait.
+- *A version number on the Pool*, compared by every write. No request would wait
+  before it decides.
   But any change to the Pool, such as a new description, would refuse a Join
   request being saved at that moment, or make it start again. The rules that
   depend on Picks would still need a lock, because a Pick does not change the
@@ -1304,7 +1311,7 @@ decision that it does not, and none of its 36 public methods changes it.
 
 | In Evans | Here | How it works |
 | --- | --- | --- |
-| Functions that decide | [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L392-L427), [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L509-L520), [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L555-L557), [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L580-L595) | They check the rules and return what to save, such as a `PoolChanges` or a `Membership`, or they raise. |
+| Functions that decide | [`changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L392-L427), [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L355-L359), [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L555-L557), [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L580-L595) | They check the rules and return what to save, such as a `PoolChanges` or a `NewBet`, or they raise. |
 | Functions that only check | [`require_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L387-L390), [`leave`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L548-L553) | They raise when a rule forbids the change. The command needs only ids, so they return nothing. |
 | Compositions of calculations | [`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/models.py#L28-L37), [`leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/models.py#L47-L54), [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/models.py#L98-L109) | Each one builds new objects from its arguments. |
 | No observable side effects | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L221-L231) and [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L273-L286) are frozen | Python refuses to assign to their fields. The time comes in as `now` ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)), so a function does not read the clock. |
@@ -1316,8 +1323,8 @@ a function that reads them, so its result also depends on the database, but it s
 changes nothing.
 
 The service locks the Pool before it reads it
-([§5.5](#55-aggregates--deciding-which-objects-must-change-together)), so what a function
-answered is still true when the command runs.
+([§5.5](#55-aggregates--deciding-which-objects-must-change-together)), so no other request
+can make a function's answer false before the command runs.
 
 **Illustration:**
 
