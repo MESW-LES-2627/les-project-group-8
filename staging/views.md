@@ -1,4 +1,4 @@
-Generated from `staging` at commit 9c856d92de7d9c39e107a730316ce8ade46c1617 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51233132696. Do not edit: CI writes it.
+Generated from `staging` at commit d5cca2f5427458426ce4debb18ec8c4503d26611 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51240221691. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -15,7 +15,7 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/8249ffdf3b9c35e37ec2c5644bda61531f6cc6c6/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/5627e0e878f40a15f82ed24d9687c2c983e863fa/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |
@@ -91,9 +91,9 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 254 of 286 acceptance criteria have an automated test; 32 are gaps, 0 of them checked by hand.
 
-backend results: run 51233132610 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef305e2db7101f7794614eeb93e7ee541c84720d).
+backend results: run 51239178643 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a (key 27837febfe492896b7d7365ae4ea2e71361dd2e5).
 
-e2e results: run 51233132696 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef305e2db7101f7794614eeb93e7ee541c84720d).
+e2e results: run 51239178685 at PR head 763d1d6c4344042c1a90ac32ea8d024bf6e33b4a (key 27837febfe492896b7d7365ae4ea2e71361dd2e5).
 
 ### Gaps
 
@@ -385,7 +385,7 @@ e2e results: run 51233132696 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef
 | US31 | 31.3 | `leaderboard.spec.ts › 24.1, 31.1, 31.2, 31.3 after the deadline, a User sees every Record, ranked by wins then fewer losses, with ties sharing a rank` | passed |
 | US31 | 31.4 | `tests.acceptance.test_us31_leaderboard::test_pool_without_picks_has_empty_leaderboard` | passed |
 | US31 | 31.4 | `leaderboard.spec.ts › 31.4 after the deadline, a Pool with no Picks shows an empty Leaderboard` | passed |
-| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[2d25cb2f-f2c1-40fc-8deb-8429e9ded4b0]` | passed |
+| US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[426885b4-dabd-40a6-9b86-9336e4a88e09]` | passed |
 | US31 | 31.5 | `tests.acceptance.test_us31_leaderboard::test_unknown_pool_returns_404[invalid]` | passed |
 | US31 | 31.6 | `tests.acceptance.test_us31_leaderboard::test_open_pool_has_empty_leaderboard` | passed |
 | US31 | 31.6 | `leaderboard.spec.ts › 31.6 before the deadline, a Pool with Picks shows no Leaderboard` | passed |
@@ -397,7 +397,7 @@ e2e results: run 51233132696 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef
 | US32 | 32.4 | `tests.acceptance.test_us32_record_across_pools::test_pool_listed_twice_is_counted_once` | passed |
 | US32 | 32.5 | `tests.acceptance.test_us32_record_across_pools::test_removing_a_pool_leaves_only_the_selected_record` | passed |
 | US32 | 32.5 | `record.spec.ts › 32.1, 32.5 choosing Pools narrows the Record to them, and Back to all covers every Pool again` | passed |
-| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[8be53bbf-f3c6-4434-b08a-b2c753c8dcf2]` | passed |
+| US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[885764df-aa55-4428-aaf9-747253364d22]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_unknown_pool_is_rejected[invalid]` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_open_pool_is_rejected_with_an_explanation` | passed |
 | US32 | 32.7 | `tests.acceptance.test_us32_record_across_pools::test_one_open_pool_rejects_the_whole_selection` | passed |
@@ -414,7 +414,6 @@ e2e results: run 51233132696 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef
 | US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[foreign]` | passed |
 | US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[non-boolean]` | passed |
 | US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_invalid_judgements_leave_bet_and_records_unchanged[empty]` | passed |
-| US33 | 33.4 | `tests.acceptance.test_us33_resolve_open_ended::test_capped_pick_response_does_not_allow_partial_resolution` | passed |
 | US33 | 33.5 | `tests.acceptance.test_us33_resolve_open_ended::test_decider_cannot_resolve_before_the_deadline` | passed |
 | US33 | 33.6 | `tests.acceptance.test_us33_resolve_open_ended::test_only_the_decider_can_resolve[signed-out]` | passed |
 | US33 | 33.6 | `tests.acceptance.test_us33_resolve_open_ended::test_only_the_decider_can_resolve[non-decider]` | passed |
