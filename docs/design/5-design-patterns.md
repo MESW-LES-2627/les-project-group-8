@@ -98,23 +98,20 @@ when an edit changes its type. The Pool's checks only use the Bet.*
 
 - *Indirection.* `Pool.answer` does not show what a valid answer is, so a reader
   follows the Bet into `answers.py`.
-- *Two places choose.* The repository for stored Bets, and `new_bet` and
-  `Bet.changes_from` for a type that no Bet holds yet. Both use the same registry,
-  so they cannot disagree.
-- *The strategy doubles as the Bet's type.* `Bet.answer_type` is read from it,
-  so it also plays the type role of a Type Object. We keep it because it is one
-  source of truth, so a Bet's type and its rules cannot disagree, and changing
-  the type (US50) is changing the strategy.
-- *Storage and JSON still branch on the type*
+
+**Trade-offs.**
+
+- *Code outside the domain rules still branches on the type.* Storage does
   ([`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/repository.py#L532-L537),
-  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/picks/repository.py#L150-L158),
-  [`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/serializers.py#L132-L137)).
-  We keep the strategy to the domain, since one that knew columns or JSON would tie
-  it to the schema and to HTTP
+  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/picks/repository.py#L150-L158)),
+  and so do the JSON
+  ([`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/serializers.py#L132-L137))
+  and two services, to
+  [save a Resolution](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/service.py#L236-L244) and to
+  [list the visible Picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/picks/service.py#L82-L85).
+  In exchange, the strategies know nothing of columns or JSON, so the domain does
+  not depend on the schema or on HTTP
   ([§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)).
-  Whether a Pick is correct is not a strategy rule either. Each Resolution
-  value object judges a Pick from its own data
-  ([§6.5](6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness)).
 
 **Alternatives.**
 
@@ -209,18 +206,15 @@ Pool and for the Pool list, and the Bet derives its own from its Resolution.*
 
 **Disadvantages.**
 
-- *Mostly checks.* Nine of the eleven operations only allow or refuse, and the
-  work stays in the Pool, the same in every phase that allows it. A table from
-  phase and action to error would hold those nine. The classes earn their
-  place where the phase changes the result, in `close_picking` and the count.
 - *A new action edits every state.* Join requests added `require_join` to the
   interface and to each phase
   ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)).
-- *The order of the checks stays in the actions.* `Pool.resolve` asks the
-  Bet's state before the Pool's, which decides the error when both refuse.
-- *Not everything in time is a phase.* Pick visibility (US48) depends on a
-  setting of each Pool and on each Bet's deadline, so it stays in
-  `Pool.bet_revealed`. The scores module also tests the deadline itself.
+
+**Trade-offs.**
+
+- *Most operations are only checks.* Nine of the eleven only allow or refuse, so
+  the classes are more than those nine need. In exchange, the two whose result
+  changes with the phase, `close_picking` and the count, need no branches.
 
 **Alternatives.**
 
@@ -529,38 +523,23 @@ turns the refusal into a status code. The lock on the User's membership
 
 **Disadvantages.**
 
-- *The services know about locks.* A use case that writes names the lock it needs
-  when it loads the Pool, as [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L73-L76) does. The
-  SQL stays in the repository, but a storage concern now has a name in the
-  Application layer ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)).
-- *Some rules are also constraints in the database.* A sign-up creates its User
-  through a database trigger, without passing through Flask, so a
-  [constraint](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/003a_create_user_on_signup.sql#L9-L12)
-  also limits the name. Changing such a rule means changing both places.
-- *The HTTP status decides the commit.* Each request runs in one transaction,
-  committed when the response is under 400
-  ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)). We chose this so
-  that writes across repositories are saved whole or not at all, without a
-  unit-of-work object in the services. In exchange, one part of Infrastructure
-  knows Flask.
-- *One field crosses every layer.* The Pick lock of US46 changed six files in
+- *One story crosses every layer.* The Pick lock of US46 changed six files in
   `pools` and added a migration
   ([`2775f5b`](https://github.com/MESW-LES-2627/les-project-group-8/commit/2775f5b0d16ad581add746c6454548da13cb0971)). Each
   part has a known place, but there is no shorter path.
-- *The API's field names reach past Presentation.* The services receive the
-  JSON body and read it, most of them through `pools.requests`, and the home
-  list's query string is read in
-  [`listing.py`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/listing.py#L102-L113). The Pool takes typed
-  values, but its messages still
-  [name the field at fault](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L636-L638), because
-  the API returns them as they are.
-- *The layers do not place a rule by themselves.* The first split left much of
-  the business logic in the services until §6.2, and an import check cannot see
-  that, so we look for it in review. The User's name limit is in
-  [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/users/service.py#L30-L36), because `User` is
-  plain data, and the [serializers](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/serializers.py#L46-L48)
-  choose the fields that only the Creator gets. The domain contract also lists
-  its modules by name, so a new one must be added to it.
+
+**Trade-offs.**
+
+- *The services name the lock they need*, as
+  [`create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L73-L76) does. A storage
+  concern has a name in the Application layer, although its SQL stays in the
+  repository. In exchange, the rules of the Pool run once, in the Domain
+  ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)).
+- *The HTTP status decides the commit.* Each request runs in one transaction,
+  committed when the response is under 400, so one part of Infrastructure knows
+  Flask. In exchange, writes across repositories are saved whole or not at all,
+  without a unit-of-work object in the services
+  ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)).
 
 **Alternatives.**
 
@@ -622,7 +601,11 @@ them. Two rules also depend on Picks, and there the service passes the fact in,
 [whether the Bet has Picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L83-L84) or
 [which ones to judge](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/resolutions/service.py#L23-L25). A Pick is
 its own aggregate because each Member writes only their own, and saving it
-should not change the Pool that the other Members are using.
+should not change the Pool that the other Members are using. Evans allows only
+references to a root, and a Pick refers to a Bet. ADR 0004 gives each User one
+Pick per Bet, so the Bet's id is part of what identifies a Pick. The code still
+asks the Pool, which
+[finds the Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L559-L568) among its own.
 
 *We lock the same boundary.* A request that writes in a Pool
 [locks its row](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L136-L141) before it reads the
@@ -686,25 +669,6 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
 
 **Disadvantages.**
 
-- *One transaction can span two aggregates.* Removing a Member and deleting
-  their Picks
-  ([`remove_member`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L27-L34)) changes both,
-  and deleting a Bet or a Pool deletes its Picks by
-  [cascade](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/20261104210948_pool_contains_bets.sql#L42-L44).
-  Evans would update the second one asynchronously. We commit the whole request
-  instead ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)), so each
-  change is saved whole or not at all.
-- *Changes to one Pool wait for each other.* Evans warns that cautious locking
-  makes users interfere with each other for no reason. Here two Users who ask to
-  join the same Pool run one after the other, and a Pick waits while another User
-  asks to join or the Creator edits the description. Each one holds one of the
-  [4 connections](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/db.py#L21-L30) of its
-  process while it waits. A request that only reads waits for no lock.
-- *Nothing warns us when a use case forgets the lock.* `get_pool` also reads
-  without one, for requests that change nothing, and a new use case that calls it
-  that way would bring the races back with no error. The
-  [tests with two connections](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/tests/integration/test_concurrent_requests.py#L157-L255)
-  cover the use cases of today, so a new one needs its own.
 - *Most of the aggregate is loaded to change one part.* Saving one Pick
   [reads the Pool](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L169-L205) with every
   Bet, Outcome and Membership, although it needs one Bet and one Membership. In
@@ -714,16 +678,27 @@ shows a Pick that waits while the Creator locks Picks, and is then refused.
   list builds each Pool
   [without its Bets](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/listing.py#L34-L56) and counts them
   apart.
-- *The root grows with every rule.* `Pool` has 41 methods. The pattern needs
-  one root, not one class, so the membership queries are in `Memberships`
+- *Changes to one Pool wait for each other.* Two Users who ask to join the same
+  Pool run one after the other, and a Pick waits while another User asks to join
+  or the Creator edits the description.
+
+**Trade-offs.**
+
+- *One transaction can span two aggregates.* Removing a Member and deleting
+  their Picks
+  ([`remove_member`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L27-L34)) changes both,
+  and deleting a Bet or a Pool deletes its Picks by
+  [cascade](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/migrations/20261104210948_pool_contains_bets.sql#L42-L44).
+  Evans would update the second one asynchronously. We commit the whole request
+  instead ([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)), so each
+  change is saved whole or not at all.
+- *Every change passes through the root.* `Pool` has 41 methods, because no other
+  object may change what is inside. In exchange, one place decides. The pattern
+  needs one root, not one class, so the membership queries are in `Memberships`
   ([§6.7](6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)),
   and the phase and answer rules in the states
   ([§5.2](#52-state--what-a-pool-and-a-bet-allow-in-each-phase)) and strategies
   ([§5.1](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)).
-- *A Pick refers to a Bet, not to the root.* Evans allows only references to
-  the root. ADR 0004 gives each User one Pick per Bet, so the Bet's id is part
-  of what identifies a Pick. The code still asks the Pool, which
-  [finds the Bet](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L559-L568) among its own.
 
 **Alternatives.**
 
@@ -809,7 +784,7 @@ roots chosen in §5.5 already say which repositories we need.
 | A well-known global interface | The methods that a repository and its fake share | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/app.py#L44-L56) passes the repository to its service ([§5.3](#53-dependency-injection--choosing-each-services-collaborators-in-one-place)), so nothing is global. The interface is implicit, as is usual in Python. An [import contract](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/.importlinter#L57-L66) makes the other modules go through the service. |
 | Methods that add and remove | [`create_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L207-L225), [`delete_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L252-L254), [`create_or_replace`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L68-L81) | The service makes one call, and the repository writes the rows it needs. The repository never commits, because the transaction belongs to the [request](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/shared/db.py#L38-L72) (ADR 0012). |
 | Selection by meaningful criteria | [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L153-L157), [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L75-L94), [`list_all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L23-L30), [`pool_ids_with_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L32-L39) | The criteria use the words of the glossary, such as the Pool that owns a Bet or the Pools a User is a Member of. |
-| Fully instantiated objects | [`_to_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L358-L379), [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L402-L416), [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L419-L424), [`_to_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L84-L93) | Rows become a Pool with its Bets, Outcomes, Resolutions and Memberships, or a Pick with its answer. No service sees a row. Two reads return only part of a Pool, as the disadvantages explain. |
+| Fully instantiated objects | [`_to_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L358-L379), [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L402-L416), [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L419-L424), [`_to_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L84-L93) | Rows become a Pool with its Bets, Outcomes, Resolutions and Memberships, or a Pick with its answer. No service sees a row. Two reads return only part of a Pool, as the trade-offs explain. |
 | Application logic that delegates | [`PoolService.create_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/service.py#L73-L76), [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/service.py#L103-L115) | A service loads through the repository, asks the model and saves through the repository. |
 
 **Illustration:**
@@ -853,34 +828,23 @@ also has no repository.*
 
 **Disadvantages.**
 
-- *Every method is written twice.* The acceptance tests run on the fakes, the
-  integration tests run on Postgres, and nothing compares the two. When both
-  have the same fault, both suites can pass. Until
-  [`37c3cdb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/37c3cdb16fcc12cd7748f0a8344d9fec2d08d461), both compared
-  the Pick lock with the time a request arrived, so a request that had waited
-  could still save a Pick after the lock.
 - *Each kind of change needs its own method.* In a real collection, changing the
   loaded Pool would be enough. Here a method must write the rows, so the Pool's
   repository has 17 public methods and grows with the stories.
-- *A rule is in a query too.* Evans uses repositories to keep the rules in the
-  model. The home list
-  [filters unlisted Pools in SQL](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L92-L95),
-  a rule that [`Pool.readable_by`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/models.py#L487-L492)
-  has too, so that we do not load every Pool to show a few.
-- *The locks break the illusion of a collection.* `get_pool` takes the lock that
-  a request needs, and
-  [`lock_member`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/picks/repository.py#L56-L66) only makes another
-  request wait. In [the fakes](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/tests/fakes/picks.py#L50-L51)
-  a lock does nothing, so only the integration tests can show that one is missing.
-- *Two reads return part of a Pool.*
-  [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L153-L157) loads one
-  Bet, and [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L382-L391) loads
-  no Bets and only the viewer's Membership, because their callers need no more.
-  Nothing stops new code from asking such a Pool about what was not loaded. A
-  Pool from the list would always answer that it can be deleted.
 - *Reading whole aggregates costs more than one query.* A Record shows the
   results of one User, but it
   [loads each selected Pool and all of its Picks](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/scores/service.py#L66-L89).
+
+**Trade-offs.**
+
+- *Two reads return part of a Pool.*
+  [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L153-L157) loads one
+  Bet, and [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L382-L391) loads
+  no Bets and only the viewer's Membership. Such a Pool answers wrongly about what
+  was not loaded, so
+  [`PoolListItem`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/listing.py#L34-L56) finds the phase
+  from the counts of Bets. In exchange, the home list does not load every Bet of
+  every Pool.
 
 **Alternatives.**
 
@@ -958,6 +922,14 @@ they are entities
 ([§5.8](#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing)). We also
 leave out classes that only carry the fields of a request, such as `PoolInput`.
 
+Two values are close to entities. An `Outcome` has an id, because a Pick and a
+Resolution must say which one they mean. We never follow one through a change,
+and editing the Outcomes of a Bet
+[replaces them all](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L410-L418). A
+`Membership` moves from requested to Member, but nothing stores a reference to
+it. Its Pool and its User already say which one it is, and approving it returns
+a new value.
+
 **Illustration:**
 
 ![Class diagram. The entities Pool, Bet and Pick hold value objects. A Pool holds its Decider as a UserSummary and its Memberships, a Bet holds its Outcomes and at most one Resolution, and a Pick holds one answer. The Pool returns NewBet and PoolChanges for the repository to save. A Score is counted from Picks, with the result that their Bet gives, and a LeaderboardEntry holds one Score.](../diagrams/3/value-objects.svg)
@@ -985,18 +957,6 @@ grey. A filled diamond means that the entity holds the value.*
 
 **Disadvantages.**
 
-- *Two values are close to entities.* An `Outcome` has an id, because a Pick and
-  a Resolution must say which one they mean. We still treat it as a value because
-  we never follow one through a change. Editing the Outcomes of a Bet
-  [replaces them all](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/repository.py#L410-L418), and only
-  while the Bet has no Picks. A `Membership` does move from requested to Member.
-  We treat it as a value too, because nothing stores a reference to it. Its Pool
-  and its User already say which one it is, and approving it returns a new value
-  instead of changing the old one.
-- *A value does not check itself.* Code can build a `TextAnswer` with an empty
-  text. It is the [strategy](https://github.com/MESW-LES-2627/les-project-group-8/blob/21897c63b000aa5e70b4356d22e8e9fc7ee457ca/backend/pools/answers.py#L148-L150) that trims
-  and checks the text before it builds one, so any new code that takes an answer
-  must go through it.
 - *The same fields are in several classes.* A Pool's name, description, deadline,
   listing, Pick lock, visibility and reveal time are in `Pool`, `PoolInput`,
   `NewPool` and `PoolChanges`. Each class means something different, from what
@@ -1106,16 +1066,15 @@ orange, entities in grey and dark green, and value objects in light green.*
 
 **Disadvantages.**
 
-- *Python compares every field.* That is what `==` does on a dataclass, which is
-  right for a value and wrong for an entity. The `User`
-  [inside a Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/picks/repository.py#L146-L155) is loaded without
-  their settings, so it can differ from the same `User` loaded by the login guard.
-  We compare ids, but nothing in the classes makes us do it. We keep the default `==` because
-  tests use it to check that a refused request
-  [left the whole Pool unchanged](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/tests/acceptance/test_us17_resolve_bet.py#L82-L89).
 - *A User depends on Supabase Auth.* Nobody can be a User without an Account, and
   the backend never creates a User itself. Leaving Supabase Auth would mean moving every
   Account without changing its id.
+
+**Trade-offs.**
+
+- *`==` compares every field.* Python does this for every dataclass, so we compare
+  entities by id. In exchange, a test can check with one `==` that a refused request
+  [left the whole Pool unchanged](https://github.com/MESW-LES-2627/les-project-group-8/blob/22e7dbfb61da7dbf8dd7e7088ccd0fab94a2d5c3/backend/tests/acceptance/test_us17_resolve_bet.py#L82-L89).
 
 **Alternatives.**
 
@@ -1219,19 +1178,14 @@ The User search runs in the browser, so it goes through a route of our own.*
 - *One file knows the whole API.* Every story that adds an endpoint edits it. The
   types it uses, in [`lib/types.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/types.ts), are written
   by hand to match the [OpenAPI file](../openapi.yaml), and no tool compares the two.
+
+**Trade-offs.**
+
 - *A renamed field reaches the pages.* Fowler leaves it to each team to translate the
   external vocabulary or to use it as it is [2]. We use it as it is, because frontend
   and backend share one [glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/GLOSSARY.md), and a story that changes the
   API [agrees on its types first](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/docs/agents/issue-tracker.md#L76). Turning
-  `lock_at` into `lockAt` would add a second set of types and no new meaning. The cost
-  is that renaming a field in the API also changes the pages and components that read
-  it.
-- *The gateway itself is tested only end to end.* Route tests replace its operations,
-  so they never run its paths or its connection. Fowler advises some tests that
-  replace only the connection [2]. We
-  [cover `lib/server` with the end-to-end tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/docs/testing.md#L51)
-  instead, which run against a real Flask but find a wrong path later than a unit
-  test would.
+  `lock_at` into `lockAt` would add a second set of types and no new meaning.
 - *Pages still read HTTP statuses.* `ApiError` keeps the status, and clients compare
   it with 401, 403 or 404. Errors named after the domain would hide the numbers, but
   each page would still need its own answer. One asks the visitor to log in, and
@@ -1352,17 +1306,14 @@ in orange and the service in blue.*
 
 **Disadvantages.**
 
-- *A function cannot tell that its Pool is out of date.* It decides from the object it
-  gets. If a service read the Pool without the lock, the answer would look the same, and
-  the command would save it.
+- *Every input is a parameter.* Of the Pool's 36 public methods, 23 receive `now`, and
+  `resolve` takes five arguments.
+
+**Trade-offs.**
+
 - *Our commands return data.* Evans wants a command to return no domain information. Most
   of ours return the saved object, so that a response can show what Postgres created, such
   as the id of a Pick.
-- *Some names promise more than they do.* `leave` and `remove` only check that a Member
-  may leave or be removed. If a service forgot the command, nothing would change and no
-  error would say so.
-- *Every input is a parameter.* Of the Pool's 36 public methods, 23 receive `now`, and
-  `resolve` takes five arguments.
 
 **Alternatives.**
 

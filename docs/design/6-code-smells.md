@@ -165,7 +165,7 @@ ranked.
 
 Two things stay outside the objects. The service still sets `former_member` on
 a `LeaderboardEntry`, because it depends on the Pool's memberships. Code
-outside the Bet still branches on its answer type, as the disadvantages of
+outside the Bet still branches on its answer type, as the trade-offs of
 [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) list.
 
 ## 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
