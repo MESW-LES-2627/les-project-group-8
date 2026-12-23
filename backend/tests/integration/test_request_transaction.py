@@ -12,7 +12,8 @@ from psycopg_pool import ConnectionPool
 from app import create_app
 from shared.auth import TokenVerifier
 from shared.db import create_connection_pool, use_request_transaction
-from shared.errors import ValidationError, register_error_handlers
+from shared.error_handlers import register_error_handlers
+from shared.errors import ValidationError
 from tests.acceptance.steps import (
     SIGNING_KEY,
     bearer,

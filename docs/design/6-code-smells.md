@@ -520,8 +520,9 @@ as a `dict` and read it themselves, in
 This is [Divergent Change](https://refactoring.guru/smells/divergent-change):
 `pools/models.py` changes when a rule of the Pool changes and also when the
 API renames a field or changes the shape of a body.
+That breaks the isolation of the domain that
 [§5.4](5-design-patterns.md#54-layered-architecture--separating-business-rules-from-http-and-storage)
-already says so: "Renaming a request field changes the model".
+asks for.
 
 ### Design consequences
 
