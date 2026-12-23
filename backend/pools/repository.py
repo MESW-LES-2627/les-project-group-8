@@ -135,8 +135,8 @@ class PostgresPoolRepository:
 
     def get_pool(self, pool_id: str, lock: PoolLock | None = None) -> Pool | None:
         """The Pool, locked first if the request is going to write."""
-        if lock is not None:
-            self._lock_pool("id = %s", (pool_id,), lock)
+        if lock is not None and not self._lock_pool("id = %s", (pool_id,), lock):
+            return None
         pools = self._pools("p.id = %s", (pool_id,))
         return pools[0] if pools else None
 
@@ -152,7 +152,8 @@ class PostgresPoolRepository:
 
     def get_pool_for_bet(self, bet_id: str, lock: PoolLock) -> Pool | None:
         """Lock the owning Pool and return it with only the requested Bet loaded."""
-        self._lock_pool("id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), lock)
+        if not self._lock_pool("id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), lock):
+            return None
         pools = self._pools("p.id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), only_bet_id=bet_id)
         return pools[0] if pools else None
 
@@ -162,9 +163,12 @@ class PostgresPoolRepository:
             return []
         return self._pools("p.id = ANY(%s::uuid[])", (list(pool_ids),))
 
-    def _lock_pool(self, condition: str, params: tuple, lock: PoolLock) -> None:
-        """A statement of its own, so the ones that read the Pool see what was committed while this one waited."""
-        execute(self._get_connection(), f"SELECT 1 FROM pools WHERE {condition} {_LOCK_CLAUSES[lock]}", params)
+    def _lock_pool(self, condition: str, params: tuple, lock: PoolLock) -> bool:
+        """Whether a Pool was locked. A separate read sees changes committed while the lock was awaited."""
+        row = execute(
+            self._get_connection(), f"SELECT 1 FROM pools WHERE {condition} {_LOCK_CLAUSES[lock]}", params
+        ).fetchone()
+        return row is not None
 
     def _pools(self, condition: str, params: tuple, only_bet_id: str | None = None) -> list[Pool]:
         """The Pools matching `condition`, each with its Members and its Bets (only `only_bet_id`, if given)."""

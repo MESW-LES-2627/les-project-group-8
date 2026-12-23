@@ -192,6 +192,10 @@ REFUSALS = [
      lambda r, s: r.picks.save_pick(s.pool_id, s.bet_id, {"outcome_id": s.outcome_ids[0]}, s.bruno),
      lambda r, s: r.pools.update_bet(s.bet_id, {"options": ["Home", "Away"]}, s.ana),
      ConflictError("Outcomes and answer type cannot be changed once a bet has picks.")),
+    ("replace the Outcomes, once the Bet becomes text",
+     lambda r, s: r.pools.update_bet(s.bet_id, {"answer_type": "text"}, s.ana),
+     lambda r, s: r.pools.update_bet(s.bet_id, {"options": ["Home", "Away"]}, s.ana),
+     ValidationError("Field 'options' is not accepted for a text bet.")),
     ("delete a Bet, once resolved",
      lambda r, s: r.resolutions.resolve_bet(s.closed_pool_id, s.closed_bet_id, {"winning_outcome_id": s.winner}, s.ana),
      lambda r, s: r.pools.delete_bet(s.closed_bet_id, s.ana),
@@ -271,6 +275,18 @@ def test_a_request_waits_for_a_change_and_is_refused_by_the_changed_pool(
     # Then it waits, and gets the reason the changed Pool gives
     with pytest.raises(type(refusal), match=f"^{re.escape(str(refusal))}$"):
         answer_after(first, second, observer, lambda: ask(second, scenario))
+
+
+def test_removing_a_member_waits_for_their_pick_and_deletes_it(requests, scenario, observer):
+    picking, removing = requests
+    s = scenario
+    picking.picks.save_pick(s.pool_id, s.bet_id, {"outcome_id": s.outcome_ids[0]}, s.bruno)
+
+    answer_after(
+        picking, removing, observer, lambda: removing.picks.remove_member(s.pool_id, s.bruno.id, "delete", s.ana)
+    )
+
+    assert saved_answers(observer, s.bet_id) == []
 
 
 def test_two_join_requests_sent_at_once_return_the_same_one(requests, scenario, observer):

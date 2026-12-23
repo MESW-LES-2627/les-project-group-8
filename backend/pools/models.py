@@ -365,14 +365,15 @@ class Pool:
 
         The checks run in this order because it decides the status code of a
         request that breaks several rules: 404, 403, 409, then 400 for a value.
-        The body's shape was checked before, when it was read. A resolved Bet
-        needs no check of its own: only a Closed Pool has one, and it refuses first.
+        The body's shape was checked before, when it was read. A Resolution
+        rules out editing even if the Pool is open (ADR 0016).
         """
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
         self._require_editor(by)
         self.state(now).require_bet_edit(fields.changes_structure)
+        bet.state.require_edit()
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
         return bet.changes_from(fields)

@@ -207,6 +207,9 @@ class BetState(ABC):
     can_delete: bool
 
     @abstractmethod
+    def require_edit(self) -> None: ...
+
+    @abstractmethod
     def require_pick(self) -> None: ...
 
     @abstractmethod
@@ -223,6 +226,9 @@ class BetState(ABC):
 class UnresolvedBetState(BetState):
     can_delete = True
 
+    def require_edit(self) -> None:
+        pass
+
     def require_pick(self) -> None:
         pass
 
@@ -235,6 +241,9 @@ class UnresolvedBetState(BetState):
 
 class ResolvedBetState(BetState):
     can_delete = False
+
+    def require_edit(self) -> None:
+        raise BetClosed()
 
     def require_pick(self) -> None:
         raise ValidationError("Picks are closed for this bet.")
