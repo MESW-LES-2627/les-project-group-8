@@ -1,6 +1,6 @@
 # 5. Design patterns
 
-[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates) · [5.7. Value Objects](#57-value-objects--describing-answers-results-and-references-without-identity) · [5.8. Entities](#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing) · [5.9. Facade](#59-facade--one-door-from-the-page-server-to-flask) · [5.10. Side-Effect-Free Functions](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)
+[5.1. Strategy](#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) · [5.2. State](#52-state--what-a-pool-and-a-bet-allow-in-each-phase) · [5.3. Dependency Injection](#53-dependency-injection--choosing-each-services-collaborators-in-one-place) · [5.4. Layered Architecture](#54-layered-architecture--separating-business-rules-from-http-and-storage) · [5.5. Aggregates](#55-aggregates--deciding-which-objects-must-change-together) · [5.6. Repositories](#56-repositories--keeping-the-database-behind-collections-of-aggregates) · [5.7. Value Objects](#57-value-objects--describing-answers-results-and-references-without-identity) · [5.8. Entities](#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing) · [5.9. Gateway](#59-gateway--one-door-from-the-page-server-to-flask) · [5.10. Side-Effect-Free Functions](#510-side-effect-free-functions--the-pool-decides-the-repository-writes)
 
 Each section describes the pattern at the commit cited there, then compares
 it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026) as the Iteration 4 snapshot.
@@ -1111,179 +1111,134 @@ orange, entities in grey and dark green, and value objects in light green.*
   deletes a Pick, and a User who then answers again has made a new one. With the
   pair alone, both would look like the same Pick.
 
-## 5.9. Facade — one door from the page server to Flask
+## 5.9. Gateway — one door from the page server to Flask
 
-Every call the frontend makes to Flask goes through one module,
-[`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts), which
-[§3](3-architecture.md#3-high-level-architecture) lists as the one caller of Flask's REST
-API. We show when it was introduced and how the page server uses it at
-[`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1216dd20903a68d2ab64da1c2e38ce4f80585c3) (`staging`, 11 December 2026), the Iteration 4
-snapshot.
+The code below is [`b5374ef`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b5374ef20b5a8b91c0e1ff021de11d177abb2e90) (22 December 2026).
+
+Sources:
+
+1. Martin Fowler, [Gateway](https://martinfowler.com/eaaCatalog/gateway.html), catalog of *Patterns of Enterprise Application Architecture*, 5 March 2003.
+2. Martin Fowler, [Gateway](https://martinfowler.com/articles/gateway-pattern.html), 10 August 2021: sections "How it Works", "When to Use It", "Further Reading", "Example: Simple Function (TypeScript)" and "Example: Using a replaceable connection (TypeScript)".
+3. Refactoring.Guru, [Facade](https://refactoring.guru/design-patterns/facade).
 
 ### Problem in context
 
-The SvelteKit page server calls Flask for the browser, which
-[never calls the backend directly](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/env.ts#L4-L9).
-Each call needs the same handling:
+**History.** The module
+[began on 21 October 2026](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L24-L71)
+with two operations, and
+[the access token](https://github.com/MESW-LES-2627/les-project-group-8/commit/e916c58ec5c97ff742b06cf8f43329bf5ae35349) came with
+sign-up on 3 November. The Iteration 4 version of this report called it a Facade.
+The alternatives below say why we changed the name.
 
-- the base URL, read when the request is made, so that `vite build` works
-  without it;
-- JSON headers, and the logged-in Account's access token as a bearer token,
-  which Flask verifies ([ADR 0001](../adr/0001-verify-supabase-tokens-locally.md));
-- a time limit, so that a slow backend does not hold the page;
-- Flask's errors: a failed connection, a body that is not JSON, and the
-  `{error}` envelope with its status code;
-- the path and method of each endpoint, with ids encoded in the URL.
+[The browser never calls Flask](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/env.ts#L4-L6). The SvelteKit
+page server calls it over HTTP, and every call has to deal with the same details.
 
-By Iteration 4, seven route files made 25 different calls. Writing that
-handling in each load function and form action would tie every route to how
-Flask is reached, and a change to it, such as sending the token, would touch
-every route.
+- *How to reach Flask.* The base URL, the JSON headers, and a time limit so that a
+  slow backend does not hold the page.
+- *Who is asking.* The access token of the logged-in Account, which Flask verifies
+  ([ADR 0001](../adr/0001-verify-supabase-tokens-locally.md)).
+- *What went wrong.* Flask may be out of reach, or it may refuse the request with a
+  status and an `{error}` message.
+- *Where each operation is.* Its path, its method, and the ids encoded in the URL.
+
+Nine route files need data from Flask. If each handled these details, a change in
+how Flask is called could touch all nine.
 
 ### The pattern: selection and implementation
 
-**Pattern and rationale.** We applied
-[Facade](https://refactoring.guru/design-patterns/facade). A facade gives a
-simple interface to a complex subsystem and offers only what its clients
-need. Here the subsystem is Flask's REST API together with the platform's
-`fetch`, and the clients are the page server's routes. The routes call
-operations named for what they need, such as `requestToJoin(poolId, token)`.
-Only the facade knows paths, headers and Flask's error format. The subsystem
-does not know the facade exists: Flask answers any HTTP client.
+**Pattern and rationale.** We use a Gateway, which encapsulates access to an
+external system [1]. Fowler describes it as a single point that the rest of the code
+talks to. Its interface is in our own terms, and it translates them to the terms of
+the external system [2]. When that system is remote, he adds a connection, a
+separate part that takes care of the remote call [2].
 
-The facade is a TypeScript module, not a class. A module is loaded once and
-its exports are its interface, so it plays the single facade object that
-refactoring.guru says is enough in most cases. Nothing in the pattern needs
-subclasses.
+Flask is our own code, but for the frontend it is an external system, a separate
+application that it reaches only over HTTP. Fowler counts libraries, databases and
+files as external systems too [2]. He defines a Gateway as an object [1], and also
+shows one that is a function [2]. Ours is a TypeScript module,
+[`lib/server/api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts), and its exported
+functions are the interface.
 
-**When it was introduced.** The facade is as old as the frontend.
-[`95c83cd`](https://github.com/MESW-LES-2627/les-project-group-8/commit/95c83cd9a7d38a1ae37c631aff38bad4b761a514) (21 Oct, Iteration 0) added
-[`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L24-L60),
-`ApiError` and [two operations](https://github.com/MESW-LES-2627/les-project-group-8/blob/95c83cd9a7d38a1ae37c631aff38bad4b761a514/frontend/src/lib/server/api.ts#L62-L71),
-`listPools` and `createPool`. No route file has ever called `fetch` itself.
-Later changes to how Flask is called went into `request` alone:
+**Mapping to the implementation.**
 
-- [`e916c58`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e916c58ec5c97ff742b06cf8f43329bf5ae35349) (3 Nov, Iteration 1) added the bearer
-  token, and [`ce1bbec`](https://github.com/MESW-LES-2627/les-project-group-8/commit/ce1bbec23d70160de49fa3c2064562376d14515f) the same day narrowed
-  `request`'s options to a method, a JSON body and the token.
-- [`35b4ccc`](https://github.com/MESW-LES-2627/les-project-group-8/commit/35b4ccc15db89eb38277379d08355edb451358e9) (19 Nov, Iteration 2) logged every failed
-  call to Flask, to debug an issue on Cloudflare Workers, and
-  [`bb1ece8`](https://github.com/MESW-LES-2627/les-project-group-8/commit/bb1ece8d0236c3b88a57242a0a4b3c95c334428c) (3 Dec, Iteration 4) removed the logging.
-  Neither touched a route.
-
-The operations grew with the stories: 2 at the end of Iteration 0, then 7,
-9 and 11 at the end of Iterations 1 to 3, and 25 at `b1216dd`.
-
-**Mapping to the implementation at `b1216dd`.**
-
-| Element of the pattern | Concrete implementation | What it does here |
+| In Fowler | Here | How it works |
 | --- | --- | --- |
-| Facade | The 25 exported operations of [`api.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L85-L282), from `listPools` to `savePick` | Each operation names what a route needs and makes one request, with its path, method and body. For example, [`requestToJoin`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L105-L108) is a `POST` to the Pool's requests. |
-| The facade's own work, hidden from its clients | [`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L27-L83), [`apiBase`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L19-L25) and [`poolPath`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L103) | Reads the base URL, sets the JSON headers and the bearer token, stops after 15 seconds, and turns a failed connection or Flask's `{error}` envelope into an [`ApiError`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L6-L17) with the status code. |
-| Complex subsystem | Flask's REST API under `/api`, and `fetch`, `Headers`, `AbortSignal` and `URLSearchParams` | Does not know the facade. Flask checks the token and answers whoever calls it. |
-| Client | Seven route files, such as [`pools/[id]/+page.server.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L5-L20), and the helper [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/membership.ts#L24-L48) | They import operations and `ApiError`, nothing else. [The only `fetch` call](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/api.ts#L52-L62) in `frontend/src` is inside `request`. |
-| All client code talks to the subsystem through the facade | A convention, which §3 records | Nothing in the code stops a route from calling `fetch`, but no route file ever has. |
-| Additional facade | Not used | One module covers all five backend modules (see the alternatives). |
+| Gateway [1], [2] | The [31 operations](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L93-L328), from `listPools` to `withdrawPick` | Each one is named for what a page needs and makes one request. [`requestToJoin`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L117-L120) becomes a `POST` to the Pool's requests. |
+| Translating the result [2] | [`listPicks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L299-L309), [`ApiError`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L9-L25) | `listPicks` returns the list without the object that Flask wraps it in. A refusal becomes an `ApiError`. Its `noUser` says that the Account has no User, which Flask tells only in the text of the message. |
+| Connection [2] | [`request`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L43-L91) and [`apiBase`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/api.ts#L27-L33), private to the module | They set the URL, the headers, the token and the 15-second limit, call `fetch`, and read the answer. Unlike Fowler's connection, ours also turns a refusal into an `ApiError`, and a test cannot replace it. |
+| External system [2] | Flask's REST API | It does not know the gateway exists. |
+| Clients [2] | Nine route files, and helpers such as [`submitFormAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/server/form-action.ts#L15-L44) | They import operations and `ApiError`, and none of them calls Flask directly. That is a convention, and nothing in the code enforces it. |
 
-![The Facade at b1216dd. The Pool page, six more route files and membership.ts are clients. They call the operations of lib/server/api.ts and catch its ApiError. The module calls fetch with JSON, the bearer token and a 15-second limit, and fetch reaches Flask's REST API. Four route test files replace the module's operations.](../diagrams/3/facade.svg)
+**What stays out of the gateway.** Fowler asks for only translation in a gateway, and
+for any logic built on it to stay in its clients [2]. We split the work that way. The
+gateway says that Flask refused a call, and the page decides what to show.
 
-*Figure: The Facade at `b1216dd`. Clients are in blue, the facade in dark
-green, and the subsystem in orange.*
-[PlantUML source](../diagrams/3/facade.puml)
+**Illustration:**
+
+![The Gateway in the frontend. The Pool page, eight more route files and helpers such as submitFormAction are clients. They call the operations of lib/server/api.ts and catch its ApiError. The operations use the connection, made of request and apiBase, which sends HTTP requests to Flask's REST API. The User search in the browser calls the app's own /users route, which is one of the clients.](../diagrams/3/gateway.svg)
+
+*Clients are in blue, the gateway and its connection in green, and Flask in orange.
+The User search runs in the browser, so it goes through a route of our own.*
+[PlantUML source](../diagrams/3/gateway.puml)
 
 ### Consequences and alternatives
 
-**What became easier?**
+**Advantages.**
 
-- *A change to how Flask is called happens in one place.* Sending the token
-  (`e916c58`) and adding and removing the logging (`35b4ccc`, `bb1ece8`)
-  changed `request` and no route.
-- *Routes read in the domain's terms.* A route calls `requestToJoin`,
-  `approveJoinRequest` or `closePicking`, and knows no path or method. If
-  Flask moves an endpoint, one operation changes.
-- *Route tests replace the facade, not HTTP.* Four route test files mock
-  `api.ts`. The
-  [Pool page's test](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/page.server.test.ts#L7-L15)
-  replaces six operations, and
-  [makes `getPool` fail with a 401](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/page.server.test.ts#L66-L68)
-  to check an expired session. No route test builds an HTTP response.
-- *Only the facade knows how Flask words its errors.* A 403 from Flask means
-  either that the token's Account has no User or that a business rule
-  refused the request, and only the message tells them apart. At `b1216dd`
-  the routes told them apart themselves:
-  [`membershipAction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/server/membership.ts#L41-L43)
-  and [the Pool page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L238-L240)
-  compared the message with a copy of Flask's text, and
-  [the account page](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/routes/account/+page.server.ts#L37-L39)
-  treated every 403 as no User. [`942632f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/942632f67ee17e8f918cca09243a3e8632c4b86a) moved the comparison
-  into the facade as [`ApiError.noUser`](https://github.com/MESW-LES-2627/les-project-group-8/blob/942632f67ee17e8f918cca09243a3e8632c4b86a/frontend/src/lib/server/api.ts#L6-L25).
-  Every route now asks the same question, and if Flask rewords the message,
-  only the facade changes.
+- *How Flask is called is written once.* Since the end of Iteration 3 the gateway
+  went from 11 operations to 31. In that time `request` only gained the `DELETE`
+  method and [lost some debug logging](https://github.com/MESW-LES-2627/les-project-group-8/commit/bb1ece8d0236c3b88a57242a0a4b3c95c334428c).
+- *Pages read in the terms of the domain.* The Pool page
+  [asks to join, cancels a request or leaves](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L222-L227),
+  and knows no path or method.
+- *Route tests need no HTTP.* Six test files replace the operations. The one for the
+  Pool page
+  [makes `getPool` fail with a 401](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/routes/pools/%5Bid%5D/page.server.test.ts#L90-L97)
+  to check an expired session.
 
-**What the pattern costs here.**
+**Disadvantages.**
 
-- *The facade grows with every endpoint.* It holds 25 operations in 282
-  lines and depends on every backend module. refactoring.guru warns that a
-  facade can become a god object coupled to everything. A new endpoint is
-  also written more than once: the Flask route, its operation in `api.ts`,
-  and its types in
-  [`lib/types.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/types.ts), written by hand
-  to match the
-  [OpenAPI file](../openapi.yaml).
-  The backend's API tests check Flask's responses against the OpenAPI, but
-  [only the Contract Task](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/agents/issue-tracker.md#L54-L55)
-  keeps `lib/types.ts` in step, by hand.
-- *The facade hides how to call Flask, not what Flask's answers mean.*
-  `ApiError` keeps the HTTP status, so the routes still decide what a 401, a
-  403 or a 404 means for the page. There are 28 such checks in seven files,
-  and `membershipAction` gathers them for the eight membership actions.
-  Turning the statuses into domain errors inside the facade would remove
-  them from the routes. But each route answers differently: one sends the
-  visitor to log in, another shows a 404 page, another a form error.
-  And `ApiError.noUser` still depends on the wording of Flask's message,
-  because Flask's error body has no code; for now,
-  [the backend's acceptance tests pin that wording](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/tests/acceptance/test_us5_see_who_i_am.py#L72).
+- *One file knows the whole API.* Every story that adds an endpoint edits it. The
+  types it uses, in [`lib/types.ts`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/frontend/src/lib/types.ts), are written
+  by hand to match the [OpenAPI file](../openapi.yaml), and no tool compares the two.
+- *A renamed field reaches the pages.* Fowler leaves it to each team to translate the
+  external vocabulary or to use it as it is [2]. We use it as it is, because frontend
+  and backend share one [glossary](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/GLOSSARY.md), and a story that changes the
+  API [agrees on its types first](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/docs/agents/issue-tracker.md#L76). Turning
+  `lock_at` into `lockAt` would add a second set of types and no new meaning. The cost
+  is that renaming a field in the API also changes the pages and components that read
+  it.
+- *The gateway itself is tested only end to end.* Route tests replace its operations,
+  so they never run its paths or its connection. Fowler advises some tests that
+  replace only the connection [2]. We
+  [cover `lib/server` with the end-to-end tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b5374ef20b5a8b91c0e1ff021de11d177abb2e90/docs/testing.md#L51)
+  instead, which run against a real Flask but find a wrong path later than a unit
+  test would.
+- *Pages still read HTTP statuses.* `ApiError` keeps the status, and clients compare
+  it with 401, 403 or 404. Errors named after the domain would hide the numbers, but
+  each page would still need its own answer. One asks the visitor to log in, and
+  another shows a 404 page. What forms have in common is in `submitFormAction`
+  ([§6.10](6-code-smells.md#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)).
 
 **Alternatives.**
 
-- *Call `fetch` in each route.* The base URL, the token, the time limit and
-  Flask's error format would be repeated in seven files, and route tests
-  would have to fake HTTP responses.
-- *Export only `request`.* The shared handling stays, but every route would
-  know each endpoint's path and method. That is a helper, not a facade.
-- *One facade per backend module*, which refactoring.guru calls additional
-  facades. The files would be smaller, but the Pool page alone uses 13
-  operations from four backend modules, so it would import from four
-  facades.
-- *Generate the client from the OpenAPI file.* Paths and types would follow
-  the documented API. This needs a build step, and the OpenAPI file, which
-  no tool derives from Flask today, would have to match Flask exactly.
-
-### Iteration 4 — 14 new operations through the same door
-
-Iteration 4 added 14 operations, more than the 11 of all earlier iterations
-together. `request` changed only to drop the logging (`bb1ece8`).
-
-| Story | Operations added |
-| --- | --- |
-| US35, Join requests and leaving a Pool ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)) | `requestToJoin`, `cancelJoinRequest`, `listJoinRequests`, `approveJoinRequest`, `rejectJoinRequest`, `leavePool` |
-| US38, removing Members ([`8ad4506`](https://github.com/MESW-LES-2627/les-project-group-8/commit/8ad450679ee8b0f8bc7a67b7eac3fa2010603c87)) | `removeMember`, `listFormerMembers`, `deleteFormerMemberPicks` |
-| US45, managing a Pool ([`e36f6cf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e36f6cfb163e5259a3e0b99e95a68af74bf23c20)) | `updatePool`, `closePicking` |
-| US49, approving all Join requests ([`5ccfdfa`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ccfdfa70722a8a120828ed733b8eb827a60a20f)) | `approveAllJoinRequests` |
-| US34, the Record page ([`cfb75fb`](https://github.com/MESW-LES-2627/les-project-group-8/commit/cfb75fb48f16c63af5942599e9cd16be2f229e9b)) | `listPlayedPools` |
-| US51, deleting a Bet ([`5ee8ec2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/5ee8ec25f2cc52ac5d0408e5a88e7187f3e7d77b)) | `deleteBet` |
-
-From Iteration 4, each story is split into one Task per layer, and
-[the frontend Task fakes the API calls in its own tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/docs/agents/issue-tracker.md#L52-L56),
-so it never waits for the backend
-([`35bab49`](https://github.com/MESW-LES-2627/les-project-group-8/commit/35bab4967c12b4263808d1b914ec805d113ff0fc)). The calls it fakes are the facade's
-operations, so the frontend can be built against an operation before Flask
-has the endpoint.
-
-**What comes next.**
-[ADR 0012](../adr/0012-flask-reaches-postgres-directly.md) changes how Flask
-reaches Postgres, not its REST API, so the facade and the routes stay as
-they are.
+- *Call `fetch` in each route.* There would be no module to maintain, which is enough
+  for one or two calls. With nine route files, the token, the time limit and the
+  error format would be repeated, and route tests would have to fake HTTP responses.
+- *A Facade.* It also puts a simple interface in front of something complex [3]. But
+  it works with a subsystem of many objects [3], and each of our operations makes a
+  single request. Fowler adds that a Facade is usually written by the author of the
+  service for general use, and a Gateway by the client for its own use [2]. Ours is
+  the second case.
+- *An Adapter.* Fowler calls it the closest of the Gang of Four patterns [2]. But an
+  Adapter matches two interfaces that already exist, and we defined the interface of
+  the gateway while wrapping Flask.
+- *One gateway per backend module.* The files would be smaller. But the Pool page
+  imports 14 operations from all five modules, so it would import five gateways, and
+  they would still share one connection.
+- *Generate the client from the OpenAPI file.* Paths and types would always match that
+  file. It needs a build step, and the file is written by hand too, so a mistake in
+  it would reach the client.
 
 ## 5.10. Side-Effect-Free Functions — the Pool decides, the repository writes
 
