@@ -17,6 +17,17 @@ class Pick:
     answer: Answer
     created_at: datetime
     user: User
+
+
+@dataclass(frozen=True)
+class VisiblePick:
+    """A Pick as one viewer sees it, with what the Pool lets them know about it.
+
+    `is_correct` is the published judgement of a text Pick (US33), and
+    `results_at_reveal` says that a result exists but is still hidden (US48).
+    """
+
+    pick: Pick
     is_correct: bool | None = None
     former_member: bool = False
     results_at_reveal: bool = False

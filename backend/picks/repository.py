@@ -3,12 +3,10 @@
 `get_connection` returns the request's connection; Flask commits or rolls back its transaction."""
 
 from collections.abc import Callable
-from datetime import datetime
 
 from psycopg import Connection
 
-from pools.answers import Answer, AnswerType, ChoiceAnswer, TextAnswer
-from shared.clock import Clock
+from pools.answers import Answer, ChoiceAnswer, TextAnswer
 from shared.db import execute
 from users.models import User
 
@@ -22,18 +20,12 @@ class PostgresPickRepository:
     def __init__(self, get_connection: Callable[[], Connection]):
         self._get_connection = get_connection
 
-    def list_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> list[Pick]:
-        return self._picks_for(bet_ids, " AND p.user_id = %s", (user_id,))
-
     def list_all_picks(self, bet_ids: tuple[str, ...]) -> list[Pick]:
-        return self._picks_for(bet_ids)
-
-    def _picks_for(self, bet_ids: tuple[str, ...], condition: str = "", params: tuple = ()) -> list[Pick]:
         rows = execute(
             self._get_connection(),
             f"SELECT {_PICK_COLUMNS} FROM picks p JOIN users u ON u.id = p.user_id"
-            f" WHERE p.bet_id = ANY(%s::uuid[]){condition} ORDER BY p.created_at, p.id",
-            (list(bet_ids), *params),
+            " WHERE p.bet_id = ANY(%s::uuid[]) ORDER BY p.created_at, p.id",
+            (list(bet_ids),),
         ).fetchall()
         return [_to_pick(row) for row in rows]
 
@@ -46,13 +38,13 @@ class PostgresPickRepository:
         ).fetchall()
         return {str(row["pool_id"]) for row in rows}
 
-    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
-        """The ids of the Bet's text Picks, and how many Picks it has in all."""
+    def text_pick_ids_for_resolution(self, bet_id: str) -> set[str]:
+        """The ids of the Bet's text Picks."""
         rows = execute(
             self._get_connection(),
-            "SELECT id, answer_text FROM picks WHERE bet_id = %s", (bet_id,)
+            "SELECT id FROM picks WHERE bet_id = %s AND answer_text IS NOT NULL", (bet_id,)
         ).fetchall()
-        return {str(row["id"]) for row in rows if row["answer_text"] is not None}, len(rows)
+        return {str(row["id"]) for row in rows}
 
     def delete_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> int:
         """Deletes the User's Picks on these Bets; returns how many there were."""
@@ -61,78 +53,32 @@ class PostgresPickRepository:
             "DELETE FROM picks WHERE bet_id = ANY(%s::uuid[]) AND user_id = %s", (list(bet_ids), user_id)
         ).rowcount
 
-    def withdraw_pick(self, pool_id: str, bet_id: str, user_id: str, clock: Clock) -> bool | None:
-        """Delete the User's Pick. False if absent, None if a guard prevents withdrawal."""
-        connection = self._get_connection()
-        # Match Pool deletion and Bet editing's lock order. These locks keep the Pool's timing
-        # and the Bet stable, and the membership lock makes leaving and removal wait.
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = %s FOR SHARE",
-            (pool_id,),
-        ).fetchone() is None:
-            return None
-        if execute(
-            connection,
-            "SELECT 1 FROM bets WHERE pool_id = %s AND id = %s AND NOT resolved FOR SHARE",
-            (pool_id, bet_id),
-        ).fetchone() is None:
-            return None
-        if execute(
-            connection,
-            "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s AND status = 'member' FOR SHARE",
-            (pool_id, user_id),
-        ).fetchone() is None:
-            return None
-        # A concurrent replacement can hold this Pick's row while sharing the Pool and Bet locks.
-        pick = execute(
-            connection,
-            "SELECT 1 FROM picks WHERE bet_id = %s AND user_id = %s FOR UPDATE",
-            (bet_id, user_id),
-        ).fetchone()
-        # Read the clock after waiting for all locks. The Pick lock can take effect while
-        # this request waits, even if the Bet was open when it arrived.
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
-            (pool_id, clock()),
-        ).fetchone() is None:
-            return None
-        return pick is not None and bool(self.delete_user_picks((bet_id,), user_id))
+    def lock_member(self, pool_id: str, user_id: str) -> None:
+        """Make this User's other saves and withdrawals in the Pool wait until the request's transaction ends.
 
-    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer, now: datetime) -> Pick | None:
-        """Save the Pick only while its Pool accepts Picks and the answer still fits its Bet."""
-        connection = self._get_connection()
-        answer_type, outcome_id, answer_text = _answer_columns(answer)
-        # Match Pool deletion's lock order. The shared locks also wait for a change to the lock
-        # time, deadline, answer type, or Resolution, and keep both rows stable until commit.
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = (SELECT pool_id FROM bets WHERE id = %s)"
-            " AND %s < COALESCE(lock_at, deadline) FOR SHARE",
-            (bet_id, now),
-        ).fetchone() is None:
-            return None
-        if execute(
-            connection,
-            "SELECT 1 FROM bets WHERE id = %s AND answer_type = %s AND NOT resolved FOR SHARE",
-            (bet_id, answer_type),
-        ).fetchone() is None:
-            return None
-        # A statement of its own sees Outcomes an edit replaced while the Bet lock was awaited.
+        They share the Pool's lock, so without this one they would wait for each other only at the write,
+        after the clock was read. Call it with the Pool locked and before the clock is read.
+        """
+        execute(
+            self._get_connection(),
+            "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s FOR NO KEY UPDATE",
+            (pool_id, user_id),
+        )
+
+    def create_or_replace(self, bet_id: str, user_id: str, answer: Answer) -> Pick:
+        """Save the User's Pick on the Bet, in place of the one they had."""
+        outcome_id, answer_text = _answer_columns(answer)
         row = execute(
-            connection,
+            self._get_connection(),
             "WITH p AS ("
-            " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text)"
-            " SELECT %s, %s, %s, %s"
-            " WHERE %s::uuid IS NULL OR EXISTS (SELECT 1 FROM outcomes WHERE id = %s AND bet_id = %s)"
+            " INSERT INTO picks (bet_id, user_id, outcome_id, answer_text) VALUES (%s, %s, %s, %s)"
             " ON CONFLICT (bet_id, user_id) DO UPDATE"
             " SET outcome_id = EXCLUDED.outcome_id, answer_text = EXCLUDED.answer_text"
             " RETURNING *)"
             f" SELECT {_PICK_COLUMNS} FROM p JOIN users u ON u.id = p.user_id",
-            (bet_id, user_id, outcome_id, answer_text, outcome_id, outcome_id, bet_id),
+            (bet_id, user_id, outcome_id, answer_text),
         ).fetchone()
-        return _to_pick(row) if row else None
+        return _to_pick(row)
 
 
 def _to_pick(row: dict) -> Pick:
@@ -147,12 +93,11 @@ def _to_pick(row: dict) -> Pick:
     )
 
 
-def _answer_columns(answer: Answer) -> tuple[str, str | None, str | None]:
-    """(answer_type, outcome_id, answer_text): both columns are always written, so replacing a Pick
-    clears the other one."""
+def _answer_columns(answer: Answer) -> tuple[str | None, str | None]:
+    """(outcome_id, answer_text): both columns are always written, so replacing a Pick clears the other one."""
     match answer:
         case ChoiceAnswer(outcome_id):
-            return AnswerType.CHOICE.value, outcome_id, None
+            return outcome_id, None
         case TextAnswer(text):
-            return AnswerType.TEXT.value, None, text
+            return None, text
     raise TypeError(f"Unknown answer: {answer!r}")

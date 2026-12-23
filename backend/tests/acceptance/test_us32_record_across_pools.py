@@ -73,7 +73,7 @@ def test_only_resolved_answered_picks_count(client, pool_repo, pick_repo, pools_
     for _ in range(2):
         seed_pick(client, pool_repo, pick_repo, ana, pool, headers)
     unanswered = create_bet(client, pool["id"], headers)
-    pool_repo.resolve_bet(pool["id"], unanswered["id"], unanswered["options"][0]["id"])
+    pool_repo.resolve_bet(unanswered["id"], unanswered["options"][0]["id"])
     close(pool_repo, pool)
 
     response = record_response(client, ana, pool)

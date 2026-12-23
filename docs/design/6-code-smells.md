@@ -305,13 +305,17 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 
 ### Implementation status
 
-Implemented. [Bet](../../backend/pools/models.py) delegates to its
-[AnswerStrategy](../../backend/pools/answers.py). Choice Picks are compared
-with the winning Outcome. Text Picks use the judgement for their Pick ID
-and return `None` if it is missing. [Scoring](../../backend/scores/models.py)
-calls the rule only for revealed Bets, while the
-[Pick response](../../backend/picks/service.py) includes `is_correct` only
-for text Picks whose result the viewer can see.
+Implemented in
+[`7343eaa`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7343eaa15767c64a9eeee9389420cee4b0b0431b),
+with one change to the plan above. The rule moved to the Resolution, not to
+`AnswerStrategy`, because neither rule uses the strategy, only the
+Resolution's data. [`ChoiceResolution.judge` and `TextResolution.judge`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L83-L101)
+decide whether a Pick is correct, and
+[`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/scores/models.py#L28-L39)
+asks the Resolution instead of reading `pick.is_correct`.
+[`PickService._all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/picks/service.py#L87-L101)
+uses the same method, and still sets `is_correct` only on text Picks, so the
+Pick response is unchanged.
 
 ## 6.6. Feature Envy — the routes decide which 403 means an Account has no User
 
@@ -343,7 +347,7 @@ catalog's treatment moves them.
 ### Design consequences
 
 The page server's knowledge of Flask's answers is meant to sit in the
-facade ([§5.9](5-design-patterns.md#59-facade--one-door-from-the-page-server-to-flask)), but this
+gateway ([§5.9](5-design-patterns.md#59-gateway--one-door-from-the-page-server-to-flask)), but this
 part of it was copied into three places. If Flask rewords the message, each
 copy has to change. A missed one turns the redirect to `/no-user` into a
 form error, and no frontend test covers that redirect, so nothing would
@@ -391,8 +395,7 @@ lists it among the copies that drifted.
 
 [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L156-L376)
 has 10 fields and 30 methods (220 lines).
-[§5.5](5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together) counted
-29 at `b1216dd`; US54 added `awaiting_resolution_count`
+It had 29 at `b1216dd`, and US54 added `awaiting_resolution_count`
 ([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef)).
 The methods span four distinct responsibilities:
 
@@ -516,8 +519,9 @@ as a `dict` and read it themselves, in
 This is [Divergent Change](https://refactoring.guru/smells/divergent-change):
 `pools/models.py` changes when a rule of the Pool changes and also when the
 API renames a field or changes the shape of a body.
+That breaks the isolation of the domain that
 [§5.4](5-design-patterns.md#54-layered-architecture--separating-business-rules-from-http-and-storage)
-already says so: "Renaming a request field changes the model".
+asks for.
 
 ### Design consequences
 

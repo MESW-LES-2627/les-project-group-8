@@ -1,5 +1,6 @@
 """US40: Search Pools by name, with an optional regex mode."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -31,8 +32,8 @@ def names(client, params, headers=None):
 
 def close(pool_repo, name):
     """Moves the Pool `name` past its deadline (the list's Closed filter)."""
-    pool = next(pool for pool in pool_repo.pools if pool.name == name)
-    pool.deadline = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    pool_repo.pools = [replace(pool, deadline=passed) if pool.name == name else pool for pool in pool_repo.pools]
 
 
 @pytest.mark.ac("40.1")

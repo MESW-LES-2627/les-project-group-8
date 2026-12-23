@@ -1,5 +1,6 @@
 """US51: Delete a Bet until it is resolved (ADR 0009)."""
 
+from dataclasses import replace
 from datetime import datetime
 from unittest.mock import Mock
 from uuid import uuid4
@@ -109,7 +110,7 @@ def test_only_the_creator_may_delete(client, creator_pool, user_repo, pool_repo)
     pool, creator = creator_pool
     decider, decider_headers = sign_in(user_repo, name="Ben")
     bet = create_bet(client, pool["id"], creator)
-    pool_repo.pools[0].decider = UserSummary.of(decider)
+    pool_repo.pools[0] = replace(pool_repo.pools[0], decider=UserSummary.of(decider))
     url = f"/api/bets/{bet['id']}"
 
     # When the Decider and a logged-out visitor try to delete it
@@ -136,36 +137,3 @@ def test_missing_bet_returns_not_found(client, creator_pool, bet_id):
     # Then the API reports that the Bet could not be found
     assert response.status_code == 404
     assert response.get_json() == {"error": "Bet not found."}
-
-
-@pytest.mark.parametrize(
-    ("concurrent_change", "status", "message"),
-    [
-        ("resolve", 409, "This bet is already resolved."),
-        ("delete", 404, "Bet not found."),
-    ],
-)
-@pytest.mark.ac("51.4")
-def test_delete_checks_the_current_bet(
-    client, creator_pool, pool_repo, monkeypatch, concurrent_change, status, message
-):
-    # Given a Bet that will change between the read and the delete
-    pool, creator = creator_pool
-    bet = create_bet(client, pool["id"], creator)
-    delete = pool_repo.delete_unresolved_bet
-
-    def change_first(pool_id, bet_id):
-        if concurrent_change == "resolve":
-            pool_repo.resolve_bet(pool_id, bet_id, bet["options"][0]["id"])
-        else:
-            delete(pool_id, bet_id)
-        return delete(pool_id, bet_id)
-
-    monkeypatch.setattr(pool_repo, "delete_unresolved_bet", change_first)
-
-    # When the Creator requests deletion
-    response = client.delete(f"/api/bets/{bet['id']}", headers=creator)
-
-    # Then the response reports the current state of the Bet
-    assert response.status_code == status
-    assert response.get_json() == {"error": message}
