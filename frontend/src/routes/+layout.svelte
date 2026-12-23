@@ -283,11 +283,11 @@
 						{#if data.loggedIn}
 							<div class="flex items-center justify-between gap-3">
 								{#if data.user}
-									<a href={recordHref(data.user.id)} class="text-sm font-semibold text-[var(--text)]">
+									<a href={recordHref(data.user.id)} class="min-w-0 text-sm font-semibold break-words text-[var(--text)]">
 										{data.user.name}
 									</a>
 								{/if}
-								<form method="POST" action="/logout">
+								<form method="POST" action="/logout" class="shrink-0">
 									<button
 										type="submit"
 										class="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--text)]"
