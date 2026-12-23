@@ -40,7 +40,7 @@ async function open(page: Page, path: string): Promise<void> {
 async function pick(page: Page, group: string, choice: string): Promise<void> {
 	const link = page.getByRole('navigation', { name: group }).getByRole('link', { name: choice, exact: true });
 	await link.click();
-	// The choice is marked current once the new list renders; `shown` counts without retrying.
+	// A tab is marked current as soon as it is clicked: wait for a Pool of the new list before calling `shown`.
 	await expect(link).toHaveAttribute('aria-current', /^(page|true)$/);
 }
 
@@ -187,6 +187,53 @@ test('status and role chips filter client-side with URL sync and browser history
 	await expect(ana.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Closed', exact: true })).toHaveAttribute('aria-current', 'true');
 	await expect(ana.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Created by me', exact: true })).toHaveAttribute('aria-current', 'true');
 	expect(await shown(ana, all)).toEqual([names.anaClosed]);
+});
+
+test('a slow tab switch or page shows its target tab and a progress bar at once; a search shows no bar (#524)', { annotation: { type: 'no-ac', description: 'guards the feedback while a page loads (#524), which no story has an AC for' } }, async ({ page }) => {
+	await logInAsNewUser(page);
+	const name = unique('Slow pool');
+	await createPool(page, name, '', { listed: true });
+	await open(page, '/');
+
+	// Holds every page load until `release`.
+	let release = () => {};
+	let held = Promise.resolve();
+	const hold = () => (held = new Promise((resolve) => (release = resolve)));
+	await page.route('**/*__data.json*', async (route) => {
+		await held;
+		await route.continue();
+	});
+
+	const progress = page.getByRole('progressbar', { name: 'Loading page' });
+	const explore = page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' });
+	const mine = page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'My Pools' });
+	await expect(progress).toHaveCount(0);
+
+	hold();
+	await explore.click();
+	await expect(explore).toHaveAttribute('aria-current', 'page');
+	await expect(mine).not.toHaveAttribute('aria-current');
+	await expect(progress).toBeVisible();
+	await expect(page).toHaveURL('/');
+	release();
+	await expect(page).toHaveURL('/?tab=explore');
+	await expect(progress).toHaveCount(0);
+	await expect(explore).toHaveAttribute('aria-current', 'page');
+
+	hold();
+	const request = page.waitForRequest(/__data\.json.*name=/);
+	await page.getByRole('searchbox', { name: 'Search pools by name' }).fill(name);
+	await request;
+	await expect(progress).toHaveCount(0);
+	release();
+	await expect(page).toHaveURL(/name=Slow/);
+
+	hold();
+	await page.getByRole('region', { name: 'Pools list' }).getByRole('link', { name }).click();
+	await expect(progress).toBeVisible();
+	release();
+	await expect(page).toHaveURL(/\/pools\//);
+	await expect(progress).toHaveCount(0);
 });
 
 test('both lists default to Pools accepting Picks before newer closed Pools', { annotation: { type: 'no-ac', description: 'checks the default sort, which no story has an AC for' } }, async ({ page }) => {
