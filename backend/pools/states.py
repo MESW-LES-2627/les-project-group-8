@@ -1,9 +1,13 @@
 """Behavior that depends on a Pool's deadline or a Bet's Resolution."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
+from datetime import datetime
 from enum import Enum
 
 from shared.errors import ConflictError, ValidationError
+
+from .changes import PoolChanges
 
 
 class PoolStatus(str, Enum):
@@ -62,6 +66,17 @@ class PoolState(ABC):
         """The Pick lock is set, moved or cleared only before the deadline (US46, ADR 0009)."""
 
     @abstractmethod
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        """Return the deadline moved to `now`, or refuse (US45, ADR 0009)."""
+
+    @abstractmethod
+    def awaiting_resolution_count(self, unresolved_count: Callable[[], int]) -> int:
+        """How many Bets wait for their Resolution in this phase (US54).
+
+        `unresolved_count` is called only when the phase counts them, so an open Pool reads no Bets.
+        """
+
+    @abstractmethod
     def require_lock_now(self) -> None:
         """Lock picks now applies only while the Pool is open (US46, ADR 0009)."""
 
@@ -92,6 +107,15 @@ class OpenPoolState(PoolState):
 
     def require_lock_change(self) -> None:
         pass
+
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        # A planned Pick lock would fall after the new deadline, so it is cleared.
+        if lock_at is not None:
+            return PoolChanges(deadline=now, lock_at=None)
+        return PoolChanges(deadline=now)
+
+    def awaiting_resolution_count(self, unresolved_count: Callable[[], int]) -> int:
+        return 0
 
     def require_lock_now(self) -> None:
         pass
@@ -125,6 +149,13 @@ class LockedPoolState(PoolState):
     def require_lock_change(self) -> None:
         pass
 
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        # The lock has already passed, so it stays before the new deadline.
+        return PoolChanges(deadline=now)
+
+    def awaiting_resolution_count(self, unresolved_count: Callable[[], int]) -> int:
+        return 0
+
     def require_lock_now(self) -> None:
         raise ConflictError("Picks are already locked for this pool.")
 
@@ -155,6 +186,12 @@ class ClosedPoolState(PoolState):
 
     def require_lock_change(self) -> None:
         raise PoolClosed()
+
+    def close_picking(self, lock_at: datetime | None, now: datetime) -> PoolChanges:
+        raise PoolClosed()
+
+    def awaiting_resolution_count(self, unresolved_count: Callable[[], int]) -> int:
+        return unresolved_count()
 
     def require_lock_now(self) -> None:
         raise PoolClosed()
@@ -215,3 +252,14 @@ CLOSED_POOL = ClosedPoolState()
 RESOLVED_POOL = ResolvedPoolState()
 UNRESOLVED_BET = UnresolvedBetState()
 RESOLVED_BET = ResolvedBetState()
+
+
+def pool_state_at(
+    now: datetime, deadline: datetime, lock_at: datetime | None, all_bets_resolved: Callable[[], bool]
+) -> PoolState:
+    """The one rule for a Pool's phase. `all_bets_resolved` is called only after the deadline."""
+    if now >= deadline:
+        return RESOLVED_POOL if all_bets_resolved() else CLOSED_POOL
+    if lock_at is not None and now >= lock_at:
+        return LOCKED_POOL
+    return OPEN_POOL

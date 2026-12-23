@@ -14,42 +14,31 @@ from users.models import User
 
 # ChoiceResolution and TextResolution are also imported from here by other modules.
 from .answers import (
-    CHOICE_ANSWER,
     Answer,
     AnswerInput,
     AnswerStrategy,
     AnswerType,
+    BetPresentation,
     ChoiceResolution,
     Resolution,
     ResolutionInput,
     TextResolution,
+    answer_strategy_for,
 )
+# UNSET and PoolChanges are also imported from here by other modules.
+from .changes import UNSET, PoolChanges, _UnsetType
 from .states import (
-    CLOSED_POOL,
-    LOCKED_POOL,
-    OPEN_POOL,
     RESOLVED_BET,
-    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
     PoolStatus,
+    pool_state_at,
 )
 
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
 MAX_STATEMENT_LENGTH = 500
-MIN_OPTIONS = 2
-MAX_OPTIONS = 10
-MAX_OPTION_LENGTH = 100
-OPTIONS_RULE = f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
-
-
-class BetPresentation(str, Enum):
-    """How a Bet renders its options."""
-
-    RADIO = "radio"
-    DROPDOWN = "dropdown"
 
 
 class PickVisibility(str, Enum):
@@ -144,13 +133,6 @@ class Outcome:
     label: str
 
 
-class _UnsetType:
-    """Sentinel for an omitted nullable patch field, distinct from an explicit None."""
-
-
-UNSET = _UnsetType()
-
-
 @dataclass(frozen=True)
 class PoolInput:
     """A Pool's fields as a request sends them, checked only for type; None when left out.
@@ -181,25 +163,6 @@ class NewPool:
     lock_at: datetime | None = None
     pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
     reveal_at: datetime | None = None
-
-
-@dataclass(frozen=True)
-class PoolChanges:
-    """What the Creator changes in a Pool, for the repository to save.
-
-    None keeps the current value for non-nullable fields; `lock_at` and
-    `reveal_at` use `UNSET` to keep their value and `None` to clear them
-    (US46, US48).
-    """
-
-    name: str | None = None
-    description: str | None = None
-    listed: bool | None = None
-    deadline: datetime | None = None
-    lock_at: datetime | None | _UnsetType = UNSET
-    require_unlocked: bool = False
-    pick_visibility: PickVisibility | None = None
-    reveal_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -271,8 +234,9 @@ class Bet:
     statement: str
     options: tuple[Outcome, ...]
     created_at: datetime
-    presentation: BetPresentation = BetPresentation.RADIO
-    answer_strategy: AnswerStrategy = CHOICE_ANSWER
+    # No defaults: whoever builds a Bet chooses both, so a text Bet never gets the choice rules by omission.
+    presentation: BetPresentation
+    answer_strategy: AnswerStrategy
     resolution: Resolution | None = None
 
     @property
@@ -283,11 +247,24 @@ class Bet:
         """Read this Bet's answer from `fields`, or raise ValidationError."""
         return self.answer_strategy.parse_answer(fields, self)
 
+    def changes_from(self, fields: BetChangesInput) -> BetChanges:
+        """Return what `fields` changes in this Bet, checked with the rules of a new Bet, or raise ValidationError (US50)."""
+        statement = None
+        if fields.statement is not None:
+            statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+        if fields.answer_type is not None and fields.answer_type != self.answer_type:
+            # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
+            strategy = answer_strategy_for(fields.answer_type)
+            options, presentation = strategy.parse_shape(fields.options, fields.presentation)
+        else:
+            options, presentation = self.answer_strategy.parse_shape_changes(fields.options, fields.presentation)
+        return BetChanges(
+            statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
+        )
+
     def pick_correctness(self, pick_id: str, answer: Answer) -> bool | None:
-        """Read the Pick's result from this Bet's Resolution, if available."""
-        if self.resolution is None:
-            return None
-        return self.answer_strategy.pick_correctness(pick_id, answer, self.resolution)
+        """How this Bet's Resolution judges the Pick; None if there is none or it gives no judgement."""
+        return None if self.resolution is None else self.resolution.judge(pick_id, answer)
 
     @property
     def state(self) -> BetState:
@@ -359,7 +336,7 @@ class Pool:
 
     def is_resolved(self, now: datetime) -> bool:
         """Closed, with at least one Bet, and every Bet with a Resolution (US54)."""
-        return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+        return self.status(now) is PoolStatus.RESOLVED
 
     def all_bets_revealed(self, now: datetime) -> bool:
         return bool(self.bets) and all(self.bet_revealed(bet, now) for bet in self.bets)
@@ -369,20 +346,17 @@ class Pool:
         return self.is_resolved(now) and self.all_bets_revealed(now)
 
     def state(self, now: datetime) -> PoolState:
-        if self.is_past_deadline(now):
-            return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
-        if self.lock_at is not None and now >= self.lock_at:
-            return LOCKED_POOL
-        return OPEN_POOL
+        return pool_state_at(now, self.deadline, self.lock_at, self._all_bets_resolved)
+
+    def _all_bets_resolved(self) -> bool:
+        return bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.is_past_deadline(now):
-            return 0
-        return sum(1 for bet in self.bets if bet.resolution is None)
+        """How many Bets are closed and unresolved (US54)."""
+        return self.state(now).awaiting_resolution_count(lambda: sum(1 for bet in self.bets if bet.resolution is None))
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
@@ -410,7 +384,7 @@ class Pool:
         self.state(now).require_bet_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
-        return _bet_changes(fields, current_type=bet.answer_type)
+        return bet.changes_from(fields)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
         self.memberships.require_creator(by, "Only the pool's creator can delete its bets.")
@@ -491,13 +465,10 @@ class Pool:
         """Return the deadline moved to `now`, for the repository to save (US45).
 
         No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
-        If a future Pick lock was planned, clear it so `lock_at <= deadline` still holds.
+        The Pool's state decides what closing changes, and an Open Pool also clears a planned Pick lock.
         """
         self._require_editor(by)
-        self.state(now).require_deadline_change()
-        if self.lock_at is not None and self.lock_at > now:
-            return PoolChanges(deadline=now, lock_at=None)
-        return PoolChanges(deadline=now)
+        return self.state(now).close_picking(self.lock_at, now)
 
     def lock_picks(self, by: User, now: datetime) -> PoolChanges:
         """Return `lock_at` moved to `now`, for the repository to save (US46).
@@ -693,48 +664,5 @@ def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
 
 def new_bet(fields: BetInput) -> NewBet:
     statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    options, presentation = _answer_fields(fields.answer_type, fields.options, fields.presentation)
+    options, presentation = answer_strategy_for(fields.answer_type).parse_shape(fields.options, fields.presentation)
     return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
-
-
-def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChanges:
-    """The changes in `fields` to a Bet of `current_type`, checked with the rules of a new Bet (US50)."""
-    statement = None
-    if fields.statement is not None:
-        statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = fields.answer_type or current_type
-    if answer_type != current_type:
-        # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
-        options, presentation = _answer_fields(answer_type, fields.options, fields.presentation)
-    elif answer_type == AnswerType.TEXT:
-        _answer_fields(answer_type, fields.options, fields.presentation)
-        options, presentation = None, None
-    else:
-        options = _options(fields.options) if fields.options is not None else None
-        presentation = fields.presentation
-    return BetChanges(
-        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
-    )
-
-
-def _answer_fields(
-    answer_type: AnswerType, options: tuple[str, ...] | None, presentation: BetPresentation | None
-) -> tuple[tuple[str, ...], BetPresentation]:
-    """The Outcomes and presentation of a Bet of `answer_type`; a text Bet takes neither."""
-    if answer_type == AnswerType.TEXT:
-        for field, value in (("options", options), ("presentation", presentation)):
-            if value is not None:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return (), BetPresentation.RADIO
-    return _options(options), presentation or BetPresentation.RADIO
-
-
-def _options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
-    if raw is None or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS or not all(option.strip() for option in raw):
-        raise ValidationError(OPTIONS_RULE)
-    options = tuple(option.strip() for option in raw)
-    if any(len(option) > MAX_OPTION_LENGTH for option in options):
-        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
-    if len({option.casefold() for option in options}) != len(options):
-        raise ValidationError(OPTIONS_RULE)
-    return options
