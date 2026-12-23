@@ -1,8 +1,6 @@
 """Every test gets a fresh app wired to in-memory fake repositories (no Supabase needed),
 a token verifier that trusts the test signing key and a clock the test can set."""
 
-from datetime import datetime, timezone
-
 import pytest
 
 from app import create_app
@@ -33,13 +31,6 @@ def pick_repo(user_repo, pool_repo):
 @pytest.fixture
 def clock():
     return FakeClock()
-
-
-@pytest.fixture
-def now(clock):
-    """The current time to the second, at which the app's clock is stopped."""
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
-    return clock.now
 
 
 @pytest.fixture

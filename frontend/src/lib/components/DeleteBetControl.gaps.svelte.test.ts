@@ -9,7 +9,6 @@ vi.mock('$app/state', () => import('./page.mock.ts'));
 vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
 vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
 
-
 describe('DeleteBetControl gaps', () => {
 	beforeEach(() => {
 		page.data = { user: creator, pool: { creator, status: 'OPEN' } };
