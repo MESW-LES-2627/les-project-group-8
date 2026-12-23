@@ -140,7 +140,7 @@ deadline. Bets and Outcomes stay in `pools/`; each Bet owns its statement,
 2–10 ordered options and radio/dropdown presentation. Pool reads include its Bets.
 
 **A request that writes in a Pool locks it first** ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)).
-`PoolService.get_pool()` takes the `PoolLock` the request needs. The repository locks the Pool's
+`PoolService.get_pool()` takes the `PoolLock` the request needs, or `None` when it only reads. The argument has no default, so no caller can forget it. The repository locks the Pool's
 row in a statement of its own and reads the Pool in the next ones, so it sees what was committed
 while it waited. Only then does the service read the clock and ask the model, once. Saving or
 withdrawing a Pick shares the lock (`FOR SHARE`), so Members don't wait for each other. Every

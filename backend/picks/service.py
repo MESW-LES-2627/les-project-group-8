@@ -21,7 +21,7 @@ class PickService:
 
     def list_picks(self, pool_id, viewer_id: str | None) -> list[VisiblePick]:
         """The viewer's own Picks always, and everyone's on revealed Bets (US15, US16, US48)."""
-        pool = self._pools.read_pool(pool_id, viewer_id)
+        pool = self._pools.read_pool(pool_id, viewer_id, lock=None)
         return self._visible_picks(pool, viewer_id, self._clock())
 
     def remove_member(self, pool_id, user_id, picks: str, creator: User) -> None:
@@ -35,7 +35,7 @@ class PickService:
 
     def former_members(self, pool_id, creator: User) -> list[FormerMember]:
         """The Users with Picks here who are no longer Members, by name, for the Creator (US38)."""
-        pool = self._pools.get_pool(pool_id)
+        pool = self._pools.get_pool(pool_id, lock=None)
         pool.require_member_manager(creator)
         if not pool.bets:
             return []

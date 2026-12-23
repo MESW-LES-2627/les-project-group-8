@@ -36,8 +36,8 @@ class PoolService:
         now = self._clock()
         return [item for item in items if query.matches(item.pool, viewer_id, now)]
 
-    def get_pool(self, pool_id, lock: PoolLock | None = None) -> Pool:
-        """The Pool. A request that is going to write names the lock it needs."""
+    def get_pool(self, pool_id, lock: PoolLock | None) -> Pool:
+        """The Pool. The caller names the lock it needs, or None when it only reads."""
         pool = self._repository.get_pool(require_uuid(pool_id, "Pool not found."), lock)
         if pool is None:
             raise NotFoundError("Pool not found.")
@@ -52,7 +52,7 @@ class PoolService:
         """The Pools among `pool_ids` the viewer may read; the rest are left out, as if unknown (US37)."""
         return [pool for pool in self._repository.get_pools(pool_ids) if pool.readable_by(viewer_id)]
 
-    def read_pool(self, pool_id, viewer_id: str | None, lock: PoolLock | None = None) -> Pool:
+    def read_pool(self, pool_id, viewer_id: str | None, lock: PoolLock | None) -> Pool:
         """The Pool, for a viewer allowed to read all of it; to anyone else it is unknown (US37)."""
         pool = self.get_pool(pool_id, lock)
         if not pool.readable_by(viewer_id):
@@ -133,7 +133,7 @@ class PoolService:
         self._repository.delete_membership(pool.id, user.id)
 
     def list_requests(self, pool_id, user: User) -> tuple[Membership, ...]:
-        return self.get_pool(pool_id).pending_requests(by=user)
+        return self.get_pool(pool_id, lock=None).pending_requests(by=user)
 
     def approve_request(self, pool_id, user_id, creator: User) -> Membership:
         pool = self.get_pool(pool_id, PoolLock.EXCLUSIVE)

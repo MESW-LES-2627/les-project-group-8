@@ -20,7 +20,7 @@ class ScoreService:
         self._clock = clock
 
     def get_leaderboard(self, pool_id: str, viewer_id: str | None = None) -> list[LeaderboardEntry]:
-        pool = self._pools.read_pool(pool_id, viewer_id)
+        pool = self._pools.read_pool(pool_id, viewer_id, lock=None)
         now = self._clock()
         if not pool.is_past_deadline(now):
             return []  # AC 31.6: empty while the Pool is open
@@ -73,7 +73,7 @@ class ScoreService:
             raise ValidationError("Select at least one pool.")
         selected: dict[str, Pool] = {}
         for pool_id in pool_ids:
-            pool = self._pools.read_pool(pool_id, viewer_id)
+            pool = self._pools.read_pool(pool_id, viewer_id, lock=None)
             selected.setdefault(pool.id, pool)
         scores_by_pool = []
         now = self._clock()
