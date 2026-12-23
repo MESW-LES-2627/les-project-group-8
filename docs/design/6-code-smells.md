@@ -70,6 +70,10 @@ and the comment goes. The callers stop reading `pool.state()` and only decide
 what an open Pool means for them, by handling that error: own Picks, an empty
 list or 409.
 
+The cost is that every caller has to handle the error. One that forgets answers
+409 instead of leaking Picks. The tests for US16, US31 and US32 cover the three
+endpoints.
+
 For a comment that states a rule, the catalog's treatment is
 [Introduce Assertion](https://refactoring.guru/introduce-assertion). Its page
 prefers an exception when a user's action can cause the condition and the code
@@ -126,29 +130,27 @@ do something.
 
 ### Possible refactoring
 
-1. [Extract Method](https://refactoring.guru/extract-method) on each guard block
-   in the services, then [Move Method](https://refactoring.guru/move-method)
-   onto the aggregate: `Pool.add_bet(new_bet, by)`, `Pool.answer(bet_id, raw)`
-   and `Pool.resolve(bet_id, raw, by, pick_ids)`, plus `Pool.reveal(picks)`,
-   which takes over the deadline check of
-   [§6.1](#61-comments--the-deadline-rule-on-list_all_picks). Each checks the
-   State itself and delegates to the Bet. The Bet holds the answer strategy of
-   [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type),
-   chosen once when the repository builds it, instead of `PickService`
-   choosing it on every call. The methods return what the repository saves.
-2. Move Method for the counting and ranking in `ScoreService` into the scores
-   models, so a Leaderboard is built already ranked.
+1. [Extract Method](https://refactoring.guru/extract-method) on the checks in each
+   service, then [Move Method](https://refactoring.guru/move-method) onto the Pool, as
+   `Pool.add_bet`, `Pool.answer` and `Pool.resolve`. The deadline check of
+   [§6.1](#61-comments--the-deadline-rule-on-list_all_picks) moves the same
+   way, to `Pool.reveal`.
+2. The Bet holds its answer strategy
+   ([§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
+   so a service no longer chooses it.
+3. Move Method for the counting and ranking, from `ScoreService` to the scores
+   models.
 
-Expected result: services load, call one domain method and save; no caller
-mentions a State or a Strategy. Risks: when a request breaks several rules,
-the order of the checks decides between 400, 403 and 409, so it must not
-change. Resolving a text Bet needs that Bet's Pick ids from `picks`, so the
-service fetches them before calling `Pool.resolve`; checking that the response
-was not truncated stays in `PickService`. For the Bet to build answers,
-`ChoiceAnswer` and `TextAnswer` move from `picks` to `pools`, which avoids a
-`pools` ↔ `picks` cycle. The acceptance
-tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
-`tests/fakes/pools.py` builds Bets differently.
+A service then makes one call to the Pool instead of repeating a sequence of
+checks.
+
+There are two trade-offs. The answer classes move from `picks` to `pools`,
+because otherwise each module would depend on the other. The Pool also does not
+know the Picks, so the service still fetches their ids to resolve a text Bet.
+
+The order of the checks must not change, because it decides between 400, 403
+and 409 when a request breaks several rules. The acceptance tests for
+US10–US20, US29 and US33 pin that order.
 
 ### Implementation status
 
@@ -157,18 +159,13 @@ Implemented, as a series of pull requests
 [`c19396f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd),
 [`4d1524d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/4d1524d31e288f06cdbbd2c5e8dd40ef27047590)
 and [`81cea7d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/81cea7d828b989ebabc506389b2c8e29dce9e271)).
-The Bet holds its answer strategy ([§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
-`Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
-no service calls a State guard, and `Pool.reveal` guards the Picks that
-`picks_after_deadline` returns
-([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). The scores models
-count a Pool's Scores and build its Leaderboard already ranked, so a
-`LeaderboardEntry` gets its rank when it is created.
+`Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, and no
+service calls a State guard. The scores models build a Leaderboard already
+ranked.
 
-Two things stay outside the objects. A Pick or a `LeaderboardEntry` gets
-`former_member` from its service after it is built, because it depends on the
-Pool's memberships. Code outside the Bet still branches on its answer type, as
-the disadvantages of
+Two things stay outside the objects. The service still sets `former_member` on
+a `LeaderboardEntry`, because it depends on the Pool's memberships. Code
+outside the Bet still branches on its answer type, as the disadvantages of
 [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) list.
 
 ## 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
@@ -256,7 +253,9 @@ request and its error handling to `loadPicks()`. Extract the session cleanup
 shared with `readPool()` and the default page data shared by the failure and
 preview branches. Keep the pending Join request count and the order in which
 requests start in `load()`. Preserve the anonymous retry in `readPool()` after
-a `401` and the Picks fetch's handling of `403`. The
+a `401` and the Picks fetch's handling of `403`. The risk is treating the two
+`401`s as the same case. The Pool fetch retries as a visitor and the Picks fetch
+does not, so only the session cleanup can be shared. The
 [US37 preview test](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/e2e/visibility.spec.ts#L47)
 covers what the visitor sees. A focused loader test could verify that the
 preview starts none of the three requests and that a `401` on either fetch
@@ -304,8 +303,9 @@ rules in the existing
 which already parses answers and Resolutions. `Bet` can expose the operation
 and delegate with the Pick ID, answer and Resolution. The strategy keeps the
 rules that vary by answer type together. Scoring and Pick annotation use the
-same rule, while storage and serialization retain their existing roles.
-Preserve the Pick response and the Reveal check,
+same rule, while storage and serialization retain their existing roles. The
+trade-off is that the strategy would still read the Resolution's data, so part
+of the envy would only move. Preserve the Pick response and the Reveal check,
 and keep `False` distinct from `None`. The
 [US33 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us33_resolve_open_ended.py#L45)
 check published judgements and Record totals. The
