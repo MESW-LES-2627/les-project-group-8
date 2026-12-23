@@ -305,13 +305,17 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 
 ### Implementation status
 
-Implemented. [Bet](../../backend/pools/models.py) delegates to its
-[AnswerStrategy](../../backend/pools/answers.py). Choice Picks are compared
-with the winning Outcome. Text Picks use the judgement for their Pick ID
-and return `None` if it is missing. [Scoring](../../backend/scores/models.py)
-calls the rule only for revealed Bets, while the
-[Pick response](../../backend/picks/service.py) includes `is_correct` only
-for text Picks whose result the viewer can see.
+Implemented in
+[`7343eaa`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7343eaa15767c64a9eeee9389420cee4b0b0431b),
+with one change to the plan above. The rule moved to the Resolution, not to
+`AnswerStrategy`, because neither rule uses the strategy, only the
+Resolution's data. [`ChoiceResolution.judge` and `TextResolution.judge`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L83-L101)
+decide whether a Pick is correct, and
+[`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/scores/models.py#L28-L39)
+asks the Resolution instead of reading `pick.is_correct`.
+[`PickService._all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/picks/service.py#L87-L101)
+uses the same method, and still sets `is_correct` only on text Picks, so the
+Pick response is unchanged.
 
 ## 6.6. Feature Envy — the routes decide which 403 means an Account has no User
 

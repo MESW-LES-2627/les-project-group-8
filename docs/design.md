@@ -36,8 +36,7 @@ design decision for each.
 
 ## [5. Design patterns](design/5-design-patterns.md)
 
-Ten patterns, each described at the commit it cites and compared with the
-Iteration 4 snapshot.
+Ten patterns, each described at the commit it cites.
 
 - [5.1. Strategy](design/5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type):
   validating a Pick's answer by the Bet's answer type.
