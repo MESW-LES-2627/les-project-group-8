@@ -5,8 +5,6 @@ from uuid import uuid4
 
 import pytest
 
-from pools.models import PoolChanges
-
 from tests.acceptance.steps import (
     bearer,
     create_bet,
@@ -162,33 +160,3 @@ def test_withdrawn_pick_counts_in_neither_the_record_nor_the_leaderboard(client,
     user_record = client.get(f"/api/users/{member.id}/record", query_string={"pool": pool["id"]})
     assert user_record.status_code == 200
     assert (user_record.get_json()["wins"], user_record.get_json()["losses"]) == (0, 0)
-
-
-@pytest.mark.no_ac("race guard: a lock during the withdrawal keeps the Pick")
-def test_withdraw_is_refused_when_the_creator_locks_before_the_delete(
-    client, user_repo, pick_repo, pool_repo, clock, monkeypatch,
-):
-    # Given a saved Pick, and a Creator who locks Picks while the withdrawal is under way
-    clock.now = datetime.now(timezone.utc)
-    _, headers = sign_in(user_repo)
-    pool = create_pool(client, headers)
-    bet = create_bet(client, pool["id"], headers)
-    path = f"/api/pools/{pool['id']}/bets/{bet['id']}/picks"
-    saved = client.post(path, headers=headers, json=pick_payload(bet["options"][0]["id"]))
-    assert saved.status_code == 201
-    withdraw = pick_repo.withdraw_pick
-
-    def lock_first(pool_id, bet_id, user_id, at):
-        clock.now += timedelta(seconds=1)
-        assert pool_repo.update_pool(pool_id, PoolChanges(lock_at=clock.now), clock.now) is not None
-        return withdraw(pool_id, bet_id, user_id, at)
-
-    monkeypatch.setattr(pick_repo, "withdraw_pick", lock_first)
-
-    # When the Member withdraws
-    refused = client.delete(f"{path}/me", headers=headers)
-
-    # Then the lock wins, and the Pick is kept
-    assert refused.status_code == 409
-    assert refused.get_json() == {"error": "Picks are locked for this pool."}
-    assert client.get(f"/api/pools/{pool['id']}/picks", headers=headers).get_json()["picks"] == [saved.get_json()]

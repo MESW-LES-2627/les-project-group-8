@@ -1,11 +1,12 @@
 """Business rules for picks."""
 
 from pools.answers import AnswerType
+from pools.locks import PoolLock
 from pools.models import Pool
 from pools.requests import parse_answer
 from pools.service import PoolService
 from shared.clock import Clock
-from shared.errors import ConflictError, NotFoundError, ValidationError
+from shared.errors import NotFoundError, ValidationError
 from shared.validation import normalize_uuid, require_uuid
 from users.models import User
 
@@ -27,7 +28,7 @@ class PickService:
         """The Creator ends a membership, keeping the User's Picks (ADR 0008) or deleting them (US38)."""
         if picks not in ("keep", "delete"):
             raise ValidationError("Query parameter 'picks' must be 'keep' or 'delete'.")
-        pool = self._pools.get_pool(pool_id)
+        pool = self._pools.get_pool(pool_id, PoolLock.EXCLUSIVE)
         self._pools.remove_member(pool, str(user_id), creator)
         if picks == "delete" and pool.bets:
             self._repository.delete_user_picks(_bet_ids(pool), str(user_id))
@@ -47,7 +48,7 @@ class PickService:
 
     def delete_former_member_picks(self, pool_id, user_id, creator: User) -> None:
         """The Creator deletes a former Member's Picks, at any time, even after Resolutions (US38)."""
-        pool = self._pools.get_pool(pool_id)
+        pool = self._pools.get_pool(pool_id, PoolLock.EXCLUSIVE)
         pool.require_member_manager(creator)
         normalized_user_id = normalize_uuid(user_id)
         deleted = 0
@@ -92,41 +93,26 @@ class PickService:
         return self._repository.text_pick_ids_for_resolution(bet_id)
 
     def withdraw_pick(self, pool_id, bet_id, user: User) -> None:
-        pool = self._pools.get_pool(pool_id)
+        pool = self._pools.get_pool(pool_id, PoolLock.SHARED)
+        self._repository.lock_member(pool.id, user.id)
         bet_id = require_uuid(bet_id, "Bet not found.")
         pool.require_pick_withdrawal(bet_id, by=user, now=self._clock())
-
-        deleted = self._repository.withdraw_pick(pool.id, bet_id, user.id, self._clock)
-        if deleted is None:
-            current = self._pools.get_pool(pool.id)
-            current.require_pick_withdrawal(bet_id, by=user, now=self._clock())
-            # The Pool can reopen after a concurrent lock refused the withdrawal.
-            raise ConflictError("This pool changed while your pick was being withdrawn. Try again.")
-        if not deleted:
+        if not self._repository.delete_user_picks((bet_id,), user.id):
             raise NotFoundError("Pick not found.")
 
     def save_pick(self, pool_id, bet_id, payload, user: User) -> Pick:
         fields = parse_answer(payload)
 
         try:
-            pool = self._pools.get_pool(pool_id)
+            pool = self._pools.get_pool(pool_id, PoolLock.SHARED)
         except NotFoundError:
             raise ValidationError("Field 'pool_id' must be the id of an existing pool.")
 
+        self._repository.lock_member(pool.id, user.id)
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
         answer = pool.answer(bet_id, fields, by=user, now=self._clock())
-        saved = self._repository.create_or_replace(bet_id, user.id, answer, self._clock)
-        if saved is not None:
-            return saved
-
-        current = self._pools.get_pool(pool_id)
-        bet = current.pickable_bet(bet_id, by=user, now=self._clock())
-        try:
-            bet.parse_answer(fields)
-        except ValidationError as error:
-            raise ConflictError("This bet changed while your pick was being saved. Try again.") from error
-        raise ConflictError("This pool changed while your pick was being saved. Try again.")
+        return self._repository.create_or_replace(bet_id, user.id, answer)
 
 
 def _bet_ids(pool: Pool) -> tuple[str, ...]:

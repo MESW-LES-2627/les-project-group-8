@@ -37,7 +37,7 @@ def test_unresolved_and_unpicked_bets_do_not_change_record(client, pool_repo, pi
     for winner in (0, 1, None):
         seed_pick(client, pool_repo, pick_repo, user, pool, headers, winner=winner)
     unpicked = create_bet(client, pool["id"], headers)
-    pool_repo.resolve_bet(pool["id"], unpicked["id"], unpicked["options"][0]["id"])
+    pool_repo.resolve_bet(unpicked["id"], unpicked["options"][0]["id"])
     assert leaderboard(client, pool_repo, pool) == [record(user, 1, 1)]
 
 
