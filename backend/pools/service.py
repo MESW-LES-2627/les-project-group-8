@@ -81,16 +81,22 @@ class PoolService:
     def create_bet(self, pool_id, payload, creator: User) -> tuple[Pool, Bet]:
         fields = parse_new_bet(payload)
         pool = self.get_pool(pool_id)
-        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()))
+        bet = self._repository.create_bet(pool.id, pool.add_bet(fields, by=creator, now=self._clock()), self._clock)
+        if bet is None:
+            # The Pool locked, closed or was deleted after it was read: say which.
+            self.get_pool(pool.id).add_bet(fields, by=creator, now=self._clock())
+            raise ConflictError("This pool changed while the bet was being added. Try again.")
         return pool, bet
 
     def update_bet(self, bet_id, payload, editor: User) -> Bet:
         """Edit a Bet while it is open (US50); with Picks only statement and presentation change."""
         fields = parse_bet_changes(payload)
         bet_id = require_uuid(bet_id, "Bet not found.")
-        pool, now = self._pool_for_bet(bet_id), self._clock()
-        changes = pool.bet_changes_from(bet_id, fields, by=editor, now=now, has_picks=self._has_picks(pool, bet_id))
-        saved = self._repository.update_bet(pool.id, bet_id, changes, now)
+        pool = self._pool_for_bet(bet_id)
+        changes = pool.bet_changes_from(
+            bet_id, fields, by=editor, now=self._clock(), has_picks=self._has_picks(pool, bet_id)
+        )
+        saved = self._repository.update_bet(pool.id, bet_id, changes, self._clock)
         if saved is None:
             # A Pick, a Resolution or the deadline came after the Pool was read: say which.
             current_pool = self._pool_for_bet(bet_id)
@@ -180,14 +186,14 @@ class PoolService:
 
         Simultaneous submissions can all pass the Pool's check; the database keeps the first, and
         the others read the Pool again and return that row. A request cancelled in between is made
-        again, once.
+        again, once. A Pool that locked or closed in between refuses when it is read again.
         """
         for _ in range(2):
             pool = self.get_pool(pool_id)
             request = pool.request_join(by=user, now=self._clock())
             if request is None:
-                return next(item for item in pool.memberships if item.user.id == user.id), False
-            saved = self._repository.add_join_request(pool.id, request)
+                return pool.memberships.require_pending_request(user.id), False
+            saved = self._repository.add_join_request(pool.id, request, self._clock)
             if saved is not None:
                 return saved, True
         raise ConflictError("Your join request changed while it was being sent. Try again.")
@@ -203,15 +209,22 @@ class PoolService:
     def approve_request(self, pool_id, user_id, creator: User) -> Membership:
         pool = self.get_pool(pool_id)
         approved = pool.approve(str(user_id), by=creator, now=self._clock())
-        saved = self._repository.approve_join_request(pool.id, approved.user.id)
+        saved = self._repository.approve_join_request(pool.id, approved.user.id, self._clock)
         if saved is None:
-            raise NotFoundError("Join request not found.")
+            # The request was cancelled, or the Pool locked or closed, after it was read: say which.
+            self.get_pool(pool.id).approve(str(user_id), by=creator, now=self._clock())
+            raise ConflictError("This pool changed while the request was being approved. Try again.")
         return saved
 
     def approve_all_requests(self, pool_id, creator: User) -> list[Membership]:
         pool = self.get_pool(pool_id)
         pool.approve_all(by=creator, now=self._clock())
-        return self._repository.approve_all_join_requests(pool.id)
+        approved = self._repository.approve_all_join_requests(pool.id, self._clock)
+        if approved is None:
+            # The Pool locked or closed after it was read: say which.
+            self.get_pool(pool.id).approve_all(by=creator, now=self._clock())
+            raise ConflictError("This pool changed while the requests were being approved. Try again.")
+        return approved
 
     def reject_request(self, pool_id, user_id, creator: User) -> None:
         pool = self.get_pool(pool_id)

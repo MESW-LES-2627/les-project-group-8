@@ -107,3 +107,10 @@ def make_bet(observer, pool_id: str, *, options: int = 2, answer_type: str = "ch
         for position in range(options)
     ]
     return bet_id, outcome_ids
+
+
+def add_member(observer, pool_id: str, user_id: str, status: str = "member", created_at: str = "now()") -> None:
+    observer.execute(
+        f"INSERT INTO memberships (pool_id, user_id, status, created_at) VALUES (%s, %s, %s, {created_at})",
+        (pool_id, user_id, status),
+    )

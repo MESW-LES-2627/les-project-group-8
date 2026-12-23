@@ -106,9 +106,10 @@ flowchart LR
 
 Run `lint-imports` from `backend/` after installing `requirements-dev.txt`.
 Backend CI runs the same [Import Linter contracts](../backend/.importlinter)
-for layer direction, repository access, direct imports of states and isolation
-of `shared/`. Models can still use states. Reviewers check for business rules
-that introduce no new imports.
+for layer direction, a domain free of the other layers, services that import no
+repository, a domain and services free of Flask and Psycopg, repository access,
+direct imports of states and isolation of `shared/`. Models can still use
+states. Reviewers check for business rules that introduce no new imports.
 
 ## Request flow: creating a pool
 
@@ -133,7 +134,7 @@ sequenceDiagram
   Routes-->>Client: 201 JSON (status computed by Pool.status())
 ```
 
-The body never says who the creator is: a `creator_id` (Iteration 0's way of choosing one) is refused with 400, so nobody can create a pool in someone else's name. If any step raises `ValidationError` or `NotFoundError`, the error handlers in `shared/errors.py` turn it into a JSON response. Any other exception becomes a generic `500 {"error": "Internal server error."}`, and the details are only logged.
+The body never says who the creator is: a `creator_id` (Iteration 0's way of choosing one) is refused with 400, so nobody can create a pool in someone else's name. If any step raises `ValidationError` or `NotFoundError`, the error handlers in `shared/error_handlers.py` turn it into a JSON response. Any other exception becomes a generic `500 {"error": "Internal server error."}`, and the details are only logged.
 
 The Pool is the aggregate root for authoring ([ADR 0004](adr/0004-pools-contain-bets.md)).
 `POST /api/pools/{pool_id}/bets` lets only its creator add a Bet before the shared
@@ -156,9 +157,15 @@ same `PATCH`.
 `POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
 before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
 each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
-now, and `lock_at <= deadline`). The Pick write checks the lock, or with none the deadline,
-on the Pool row it first locks `FOR SHARE`. Then it locks the Bet and checks the answer as
-described below.
+now, and `lock_at <= deadline`). The Pick write locks the Pool row and the Bet `FOR SHARE`, and
+the User's membership row `FOR NO KEY UPDATE`, so no Pick is saved for a User who is no longer a
+Member and a second save of the same Pick waits for the first. Only then does it read the clock
+and check the lock, or with none the deadline, so a lock set while it waited refuses the Pick. It
+also checks the answer as described below. Adding a Bet and asking to join check the clock after
+taking the shared Pool lock. Single and bulk approval also lock the pending Membership rows they
+can update before reading the clock. A Bet edit locks the Pool and Bet, confirms the answer type
+used to validate changes to its shape, and checks its clock. A locked Pool still allows statement
+and presentation edits until the deadline.
 
 **Pick visibility and the reveal** (US48) are one Pool-level setting: `always`,
 `at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or
@@ -222,9 +229,10 @@ sequenceDiagram
 
 The SvelteKit server, not the browser, holds the session (`frontend/src/hooks.server.ts`):
 
-1. **Every request** builds a per-request Supabase client with `@supabase/ssr` (Supabase URL and publishable key, server-only config). It reads and writes the session in **httpOnly cookies**, so page scripts never see a token. The hook calls `getSession()`, which renews an expired access token from the refresh token and rewrites the cookies; if renewal fails the cookies are cleared and the request is logged out. `getSession()` trusts whatever the cookie holds, so the hook then calls `getClaims(access_token)`, which checks the token's signature against Supabase's published keys (cached per server instance), the same check Flask makes ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)). A tampered or forged token clears the `sb-` cookies and logs the request out; Supabase being unreachable does not. The session lands on `locals.session`.
+1. **Every request** builds a per-request Supabase client with `@supabase/ssr` (Supabase URL and publishable key, server-only config). It reads and writes the session in **httpOnly cookies**, so page scripts never see a token. The hook calls `getSession()`, which renews an expired access token from the refresh token and rewrites the cookies; if renewal fails the cookies are cleared and the request is logged out. `getSession()` trusts whatever the cookie holds, so the hook then calls `getClaims(access_token)`, which checks the token's signature against Supabase's published keys (cached per server instance), the same check Flask makes ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)). A tampered or forged token clears the `sb-` cookies and logs the request out; Supabase being unreachable does not. The session lands on `locals.session`, and the Account's id, which is also its User's id, on `locals.userId`.
 2. **Talking to Flask:** `lib/server/api.ts` forwards `locals.session.access_token` as `Authorization: Bearer <token>`, and Flask verifies it (see "Who is calling"). The browser still never calls Flask or Supabase.
 3. **Who am I:** the root `+layout.server.ts` calls `GET /api/me` when there is a session and passes the User to the header. If Flask refuses the token (401), the cookies are cleared and the page renders logged out. If the Account has no User (403) or Flask can't be reached, the page renders without a name instead of failing; the header still offers Log out while there is a session (`loggedIn`), since `/login` and `/signup` send session holders home.
+4. **Page reads don't wait for it:** Home, a Pool and a Record call Flask at once with the token instead of awaiting the layout's User (`await parent()`), which would add a round trip to every click. `lib/server/viewer.ts` `asViewer()` makes the read, and a refused token (401) clears the cookies and reads again logged out. Home asks for My Pools and shows Explore if Flask answers that the Account has no User; a Pool compares `locals.userId` with its Creator before asking for Join requests; a Record gets the reading User as `viewer_id` with the played Pools.
 
 **Sign-up** (`routes/signup`): the form action trims the name, checks it (1–80 characters) and the password (at least 6) before calling Supabase, then calls `signUp({ email, password, options: { data: { name }, emailRedirectTo } })`, with `emailRedirectTo` this frontend's `/auth/confirm`. "Confirm email" is on ([ADR 0010](adr/0010-confirm-email-through-a-team-gmail-account.md)), so Supabase returns no session and emails a link; the page shows "Check your inbox" with "Resend email", and answers the same for an address that already has an Account, so it never reveals who uses the app. The link's `/auth/confirm` calls `verifyOtp` and lands on `/`, logged in. While the dashboard switch is still off, Supabase returns a session and the person is logged in straight away. "Resend email" is the `resend` action of both `/signup` and `/login` (`lib/server/session.ts` `resendConfirmation()`), which always answers "We sent a new email."
 
@@ -286,7 +294,7 @@ so a client cannot impersonate another User by changing an id.
 | Manual row mapping (Data Mapper idea, no ORM) | `_to_pool()` in `pools/repository.py` | The class forbids ORMs; mapping by hand keeps the SQL/table shape out of the models |
 | Dependency injection (by constructor) | `create_app()` in `app.py` | Tests pass fake repositories and a clock they set, and production passes Postgres ones and the system clock. No framework needed |
 | Application factory | `create_app()` | Each test gets a fresh app; Gunicorn calls `app:create_app()` |
-| Test double (fake) | `tests/fakes.py` | Acceptance tests run without a database (see [testing](testing.md)) |
+| Test double (fake) | `tests/fakes/`: `users.py`, `pools.py`, `picks.py` and `clock.py` | Acceptance tests run without a database (see [testing](testing.md)) |
 
 ## Decisions and tradeoffs
 

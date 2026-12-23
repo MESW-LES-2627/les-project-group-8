@@ -716,6 +716,16 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: "Pool not found."
+        '409':
+          description: >
+            The Pool locked during the write and was unlocked before it was read again.
+            Nothing is saved; trying again may succeed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "This pool changed while the bet was being added. Try again."
 
   /bets/{bet_id}:
     patch:
@@ -770,7 +780,8 @@ paths:
         '409':
           description: >
             The Bet is closed, or the request sends Outcomes or an answer type
-            after the Pool locks or after the Bet has received Picks.
+            after the Pool locks or after the Bet has received Picks. The edit can also
+            be refused if the Bet or Pool changed while it was being saved. A retry may succeed.
           content:
             application/json:
               schema:
@@ -785,6 +796,9 @@ paths:
                 picksLocked:
                   value:
                     error: "Outcomes and answer type cannot be changed while picks are locked."
+                betChanged:
+                  value:
+                    error: "This bet changed while it was being edited. Try again."
 
     delete:
       summary: Delete a Bet
@@ -1572,8 +1586,8 @@ paths:
       responses:
         '200':
           description: >
-            The User, so the page names them even with no Pools to show, and
-            their played Pools that the viewer can read.
+            The User, so the page names them even with no Pools to show, who is
+            reading, and the User's played Pools that the viewer can read.
           content:
             application/json:
               schema:
@@ -2378,10 +2392,18 @@ components:
       description: A User and the Pools they played that the viewer can read (US34).
       required:
         - user
+        - viewer_id
         - pools
       properties:
         user:
           $ref: '#/components/schemas/UserSummary'
+        viewer_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            The User the token belongs to. Null for a logged-out viewer and for
+            an Account with no User.
         pools:
           type: array
           description: Each Pool once, ordered by name; empty when there are none.

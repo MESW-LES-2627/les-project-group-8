@@ -1,5 +1,6 @@
 """US51: Delete a Bet until it is resolved (ADR 0009)."""
 
+from dataclasses import replace
 from datetime import datetime
 from unittest.mock import Mock
 from uuid import uuid4
@@ -109,7 +110,7 @@ def test_only_the_creator_may_delete(client, creator_pool, user_repo, pool_repo)
     pool, creator = creator_pool
     decider, decider_headers = sign_in(user_repo, name="Ben")
     bet = create_bet(client, pool["id"], creator)
-    pool_repo.pools[0].decider = UserSummary.of(decider)
+    pool_repo.pools[0] = replace(pool_repo.pools[0], decider=UserSummary.of(decider))
     url = f"/api/bets/{bet['id']}"
 
     # When the Decider and a logged-out visitor try to delete it

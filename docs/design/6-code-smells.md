@@ -14,14 +14,14 @@ These links keep showing the code as reviewed after it changes.
 | :- | :- | :- | :- | :- |
 | 6.1 | Comments | `PickService.list_all_picks` | Rename Method, Move Method | Implemented |
 | 6.2 | Data Class | `Pool`, `Bet`, `LeaderboardEntry` | Extract Method, Move Method | Implemented |
-| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Partially implemented |
+| 6.3 | Duplicate Code | `_utc_iso`, `_is_uuid` | Move Method | Implemented |
 | 6.4 | Long Method | Pool page `load()` | Extract Method | Implemented |
-| 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Not implemented |
+| 6.5 | Feature Envy | `scores._is_correct()` | Move Method | Implemented |
 | 6.6 | Feature Envy | `ApiError` checks in the page server | Extract Method, Move Method, Move Field | Implemented |
-| 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Not implemented |
+| 6.7 | Large Class | `Pool` | Extract Class, Extract Method | Implemented |
 | 6.8 | Divergent Change | `Pool`, `Bet` reading request bodies | Extract Class, Move Method | Implemented |
 | 6.9 | Data Clumps | `(user_id, user_name)` in `scores` | Preserve Whole Object | Implemented |
-| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Not implemented |
+| 6.10 | Duplicate Code | Pool page `actions` error/session handling | Extract Method, Move Method | Implemented |
 
 ## 6.1. Comments — the deadline rule on `list_all_picks`
 
@@ -145,7 +145,7 @@ was not truncated stays in `PickService`. For the Bet to build answers,
 `ChoiceAnswer` and `TextAnswer` move from `picks` to `pools`, which avoids a
 `pools` ↔ `picks` cycle. The acceptance
 tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
-`tests/fakes.py` builds Bets differently.
+`tests/fakes/pools.py` builds Bets differently.
 
 ### Implementation status
 
@@ -206,13 +206,15 @@ deadline assertion and the malformed-id cases in the US18 tests check.
 
 ### Implementation status
 
-Partially implemented. Since
+Implemented. Since
 [`7aec7f2`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7aec7f26703e77a45e89ac6f8d11939106a5a959),
 `is_uuid` is in `shared/validation.py`, called by `users`, `pools` and `picks`.
 Since [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e),
 `pools` and `picks` call `require_uuid` and `normalize_uuid` next to it,
 which also return the id in its canonical form; `users` still calls `is_uuid`.
-`_utc_iso` still has two copies.
+The [shared JSON formatter](../../backend/shared/json.py) now provides
+`utc_iso` to both Picks and Pools. Both responses still write timestamps in
+UTC with a trailing `Z`.
 
 ## 6.4. Long Method — loading the Pool page
 
@@ -303,7 +305,17 @@ cover ordering, ties and the empty Leaderboard before the deadline.
 
 ### Implementation status
 
-Not implemented.
+Implemented in
+[`7343eaa`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7343eaa15767c64a9eeee9389420cee4b0b0431b),
+with one change to the plan above. The rule moved to the Resolution, not to
+`AnswerStrategy`, because neither rule uses the strategy, only the
+Resolution's data. [`ChoiceResolution.judge` and `TextResolution.judge`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/pools/answers.py#L83-L101)
+decide whether a Pick is correct, and
+[`count_scores`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/scores/models.py#L28-L39)
+asks the Resolution instead of reading `pick.is_correct`.
+[`PickService._all_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/7343eaa15767c64a9eeee9389420cee4b0b0431b/backend/picks/service.py#L87-L101)
+uses the same method, and still sets `is_correct` only on text Picks, so the
+Pick response is unchanged.
 
 ## 6.6. Feature Envy — the routes decide which 403 means an Account has no User
 
@@ -335,7 +347,7 @@ catalog's treatment moves them.
 ### Design consequences
 
 The page server's knowledge of Flask's answers is meant to sit in the
-facade ([§5.9](5-design-patterns.md#59-facade--one-door-from-the-page-server-to-flask)), but this
+gateway ([§5.9](5-design-patterns.md#59-gateway--one-door-from-the-page-server-to-flask)), but this
 part of it was copied into three places. If Flask rewords the message, each
 copy has to change. A missed one turns the redirect to `/no-user` into a
 form error, and no frontend test covers that redirect, so nothing would
@@ -383,8 +395,7 @@ lists it among the copies that drifted.
 
 [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/backend/pools/models.py#L156-L376)
 has 10 fields and 30 methods (220 lines).
-[§5.5](5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together) counted
-29 at `b1216dd`; US54 added `awaiting_resolution_count`
+It had 29 at `b1216dd`, and US54 added `awaiting_resolution_count`
 ([`3c76b57`](https://github.com/MESW-LES-2627/les-project-group-8/commit/3c76b5731b00b88f077b954e470ca0e4ae09bfef)).
 The methods span four distinct responsibilities:
 
@@ -478,7 +489,12 @@ must not change. Acceptance tests in `test_us35_request_to_join.py`,
 
 ### Implementation status
 
-Not implemented.
+Implemented. [Memberships](../../backend/pools/models.py) holds the Creator
+and membership rows. It owns membership queries, pending-request lookup
+and the shared Creator check. `Pool` remains the aggregate root and applies
+its lifecycle and visibility rules when deciding what callers may do. The
+[repository](../../backend/pools/repository.py) builds the value object from
+the rows it already reads, including the viewer's row in list results.
 
 ## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 
@@ -503,8 +519,9 @@ as a `dict` and read it themselves, in
 This is [Divergent Change](https://refactoring.guru/smells/divergent-change):
 `pools/models.py` changes when a rule of the Pool changes and also when the
 API renames a field or changes the shape of a body.
+That breaks the isolation of the domain that
 [§5.4](5-design-patterns.md#54-layered-architecture--separating-business-rules-from-http-and-storage)
-already says so: "Renaming a request field changes the model".
+asks for.
 
 ### Design consequences
 
@@ -625,8 +642,8 @@ rest. That handling is written six times, in two files:
     moved into `ApiError.noUser`; it came later, with
     [`872917c`](https://github.com/MESW-LES-2627/les-project-group-8/commit/872917cb9aaf4facbd3b5dd109796ed9b09716ee) (US53);
   - [`addBet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L408-L426) does not check `noUser` either, and its list
-    of expected statuses leaves out 409, so a refusal because the Pool is
-    closed comes back as 502;
+    of expected statuses leaves out 409, so a 409 from the API would
+    become a 502 form error;
   - [`pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/06aac943ff024195c0e925039186f85efd2c7dad/frontend/src/routes/pools/%5Bid%5D/+page.server.ts#L463-L476) turns 400, 403 and 404 into 400, on purpose, to
     show the message on the Bet.
 
@@ -638,12 +655,11 @@ This is [Duplicate Code](https://refactoring.guru/smells/duplicate-code).
 
 ### Design consequences
 
-The copies have already drifted, and the drift is visible: an Account without
-a User who resolves a Bet or adds one sees an error on the form instead of the
-`/no-user` page, and a Creator adding a Bet to a closed Pool gets a 502. A
-change to how a session ends or where a visitor returns must be made in six
-places. The same 401 handling is also in the `account`, `pools/new` and
-`pools/[id]/members` actions, outside this smell.
+The copies have already drifted. An Account without a User who resolves a
+Bet or adds one sees an error on the form. It should go to `/no-user`.
+A change to how a session ends or where a visitor returns must be made in six
+places. Similar 401 handling was also present in `account`, `pools/new` and
+`pools/[id]/members`.
 
 ### Possible refactoring
 
@@ -658,4 +674,18 @@ would cover each status.
 
 ### Implementation status
 
-Not implemented.
+Implemented.
+
+- **Extraction.** Pool and membership actions use the
+  [shared form action](../../frontend/src/lib/server/form-action.ts) for
+  session checks, 401 responses and form failures. Pick submission keeps its
+  existing status mapping and action return URL.
+- **Behavior fixes.** Adding or resolving a Bet now redirects an Account
+  without a User to `/no-user`. An ordinary 403 when changing the resolution
+  confirmation setting appears as a form error. The Add Bet action also
+  preserves a 409 response if the API sends one.
+
+The [US29 backend acceptance test](../../backend/tests/acceptance/test_us29_pool_bets.py)
+expects 400 when adding a Bet to a closed Pool. The
+[frontend action tests](../../frontend/src/routes/pools/%5Bid%5D/page.server.test.ts)
+check that closed-Pool 400 response and a separate mocked 409 conflict.

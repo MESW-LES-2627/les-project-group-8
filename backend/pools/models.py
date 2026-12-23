@@ -14,42 +14,31 @@ from users.models import User
 
 # ChoiceResolution and TextResolution are also imported from here by other modules.
 from .answers import (
-    CHOICE_ANSWER,
     Answer,
     AnswerInput,
     AnswerStrategy,
     AnswerType,
+    BetPresentation,
     ChoiceResolution,
     Resolution,
     ResolutionInput,
     TextResolution,
+    answer_strategy_for,
 )
+# UNSET and PoolChanges are also imported from here by other modules.
+from .changes import UNSET, PoolChanges, _UnsetType
 from .states import (
-    CLOSED_POOL,
-    LOCKED_POOL,
-    OPEN_POOL,
     RESOLVED_BET,
-    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
     PoolStatus,
+    pool_state_at,
 )
 
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 500
 MAX_STATEMENT_LENGTH = 500
-MIN_OPTIONS = 2
-MAX_OPTIONS = 10
-MAX_OPTION_LENGTH = 100
-OPTIONS_RULE = f"A bet must have between {MIN_OPTIONS} and {MAX_OPTIONS} unique, non-empty options."
-
-
-class BetPresentation(str, Enum):
-    """How a Bet renders its options."""
-
-    RADIO = "radio"
-    DROPDOWN = "dropdown"
 
 
 class PickVisibility(str, Enum):
@@ -96,16 +85,52 @@ def oldest_first(memberships: Iterable[Membership]) -> list[Membership]:
 
 
 @dataclass(frozen=True)
+class Memberships:
+    """The Creator and the loaded membership rows of a Pool."""
+
+    creator: UserSummary
+    entries: tuple[Membership, ...] = ()
+
+    def membership_of(self, user_id: str | None) -> MembershipStatus:
+        """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""
+        if user_id == self.creator.id:
+            return MembershipStatus.MEMBER
+        membership = self._membership(user_id)
+        return membership.status if membership is not None else MembershipStatus.NONE
+
+    def members(self) -> tuple[UserSummary, ...]:
+        """The Members, the Creator first, then by name (US38)."""
+        others = (
+            item.user for item in self.entries
+            if item.status == MembershipStatus.MEMBER and item.user.id != self.creator.id
+        )
+        return (self.creator, *sorted(others, key=lambda user: (user.name.casefold(), user.id)))
+
+    def is_former_member(self, user_id: str) -> bool:
+        """For a User with Picks here: whether they are no longer a Member."""
+        return self.membership_of(user_id) != MembershipStatus.MEMBER
+
+    def pending_requests(self) -> tuple[Membership, ...]:
+        return tuple(oldest_first(item for item in self.entries if item.status == MembershipStatus.REQUESTED))
+
+    def require_pending_request(self, user_id: str) -> Membership:
+        membership = self._membership(user_id)
+        if membership is None or membership.status != MembershipStatus.REQUESTED:
+            raise NotFoundError("Join request not found.")
+        return membership
+
+    def require_creator(self, by: User, message: str) -> None:
+        if by.id != self.creator.id:
+            raise ForbiddenError(message)
+
+    def _membership(self, user_id: str | None) -> Membership | None:
+        return next((item for item in self.entries if item.user.id == user_id), None)
+
+
+@dataclass(frozen=True)
 class Outcome:
     id: str
     label: str
-
-
-class _UnsetType:
-    """Sentinel for an omitted nullable patch field, distinct from an explicit None."""
-
-
-UNSET = _UnsetType()
 
 
 @dataclass(frozen=True)
@@ -138,25 +163,6 @@ class NewPool:
     lock_at: datetime | None = None
     pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
     reveal_at: datetime | None = None
-
-
-@dataclass(frozen=True)
-class PoolChanges:
-    """What the Creator changes in a Pool, for the repository to save.
-
-    None keeps the current value for non-nullable fields; `lock_at` and
-    `reveal_at` use `UNSET` to keep their value and `None` to clear them
-    (US46, US48).
-    """
-
-    name: str | None = None
-    description: str | None = None
-    listed: bool | None = None
-    deadline: datetime | None = None
-    lock_at: datetime | None | _UnsetType = UNSET
-    require_unlocked: bool = False
-    pick_visibility: PickVisibility | None = None
-    reveal_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -210,6 +216,7 @@ class BetChanges:
     answer_type: AnswerType | None = None
     options: tuple[str, ...] | None = None
     presentation: BetPresentation | None = None
+    expected_answer_type: AnswerType | None = None
 
     @property
     def changes_structure(self) -> bool:
@@ -221,15 +228,16 @@ def _changes_structure(answer_type: AnswerType | None, options: tuple[str, ...] 
     return answer_type is not None or options is not None
 
 
-@dataclass
+@dataclass(frozen=True)
 class Bet:
     id: str
     pool_id: str
     statement: str
     options: tuple[Outcome, ...]
     created_at: datetime
-    presentation: BetPresentation = BetPresentation.RADIO
-    answer_strategy: AnswerStrategy = CHOICE_ANSWER
+    # No defaults: whoever builds a Bet chooses both, so a text Bet never gets the choice rules by omission.
+    presentation: BetPresentation
+    answer_strategy: AnswerStrategy
     resolution: Resolution | None = None
 
     @property
@@ -239,6 +247,30 @@ class Bet:
     def parse_answer(self, fields: AnswerInput) -> Answer:
         """Read this Bet's answer from `fields`, or raise ValidationError."""
         return self.answer_strategy.parse_answer(fields, self)
+
+    def changes_from(self, fields: BetChangesInput) -> BetChanges:
+        """Return what `fields` changes in this Bet, checked with the rules of a new Bet, or raise ValidationError (US50)."""
+        statement = None
+        if fields.statement is not None:
+            statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
+        if fields.answer_type is not None and fields.answer_type != self.answer_type:
+            # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
+            strategy = answer_strategy_for(fields.answer_type)
+            options, presentation = strategy.parse_shape(fields.options, fields.presentation)
+        else:
+            options, presentation = self.answer_strategy.parse_shape_changes(fields.options, fields.presentation)
+        changes_shape = fields.changes_structure or fields.presentation is not None
+        return BetChanges(
+            statement=statement,
+            answer_type=fields.answer_type,
+            options=options,
+            presentation=presentation,
+            expected_answer_type=self.answer_type if changes_shape else None,
+        )
+
+    def pick_correctness(self, pick_id: str, answer: Answer) -> bool | None:
+        """How this Bet's Resolution judges the Pick; None if there is none or it gives no judgement."""
+        return None if self.resolution is None else self.resolution.judge(pick_id, answer)
 
     @property
     def state(self) -> BetState:
@@ -253,21 +285,24 @@ class Bet:
         return replace(self, resolution=self.answer_strategy.parse_resolution(fields, self, pick_ids))
 
 
-@dataclass
+@dataclass(frozen=True)
 class Pool:
     id: str
     name: str
     description: str
     deadline: datetime
-    creator: UserSummary
+    memberships: Memberships
     decider: UserSummary
     created_at: datetime
     bets: tuple[Bet, ...] = ()
     listed: bool = False
-    memberships: tuple[Membership, ...] = ()
     lock_at: datetime | None = None
     pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
     reveal_at: datetime | None = None
+
+    @property
+    def creator(self) -> UserSummary:
+        return self.memberships.creator
 
     @property
     def can_delete(self) -> bool:
@@ -307,7 +342,7 @@ class Pool:
 
     def is_resolved(self, now: datetime) -> bool:
         """Closed, with at least one Bet, and every Bet with a Resolution (US54)."""
-        return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+        return self.status(now) is PoolStatus.RESOLVED
 
     def all_bets_revealed(self, now: datetime) -> bool:
         return bool(self.bets) and all(self.bet_revealed(bet, now) for bet in self.bets)
@@ -317,28 +352,24 @@ class Pool:
         return self.is_resolved(now) and self.all_bets_revealed(now)
 
     def state(self, now: datetime) -> PoolState:
-        if self.is_past_deadline(now):
-            return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
-        if self.lock_at is not None and now >= self.lock_at:
-            return LOCKED_POOL
-        return OPEN_POOL
+        return pool_state_at(now, self.deadline, self.lock_at, self._all_bets_resolved)
+
+    def _all_bets_resolved(self) -> bool:
+        return bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.is_past_deadline(now):
-            return 0
-        return sum(1 for bet in self.bets if bet.resolution is None)
+        """How many Bets are closed and unresolved (US54)."""
+        return self.state(now).awaiting_resolution_count(lambda: sum(1 for bet in self.bets if bet.resolution is None))
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
 
     def add_bet(self, fields: BetInput, by: User, now: datetime) -> NewBet:
         """Return the Bet that `by` adds from `fields`, for the repository to save."""
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can add bets.")
+        self.memberships.require_creator(by, "Only the pool's creator can add bets.")
         self.state(now).require_bet_creation()
         return new_bet(fields)
 
@@ -359,19 +390,17 @@ class Pool:
         self.state(now).require_bet_edit(fields.changes_structure)
         if has_picks and fields.changes_structure:
             raise BetHasPicks()
-        return _bet_changes(fields, current_type=bet.answer_type)
+        return bet.changes_from(fields)
 
     def require_bet_deletion(self, bet_id: str, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can delete its bets.")
+        self.memberships.require_creator(by, "Only the pool's creator can delete its bets.")
         bet = self.find_bet(bet_id)
         if bet is None:
             raise NotFoundError("Bet not found.")
         bet.state.require_deletion()
 
     def require_deletion(self, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can delete the pool.")
+        self.memberships.require_creator(by, "Only the pool's creator can delete the pool.")
         if not self.can_delete:
             raise ConflictError("This pool has a resolved bet.")
 
@@ -442,13 +471,10 @@ class Pool:
         """Return the deadline moved to `now`, for the repository to save (US45).
 
         No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
-        If a future Pick lock was planned, clear it so `lock_at <= deadline` still holds.
+        The Pool's state decides what closing changes, and an Open Pool also clears a planned Pick lock.
         """
         self._require_editor(by)
-        self.state(now).require_deadline_change()
-        if self.lock_at is not None and self.lock_at > now:
-            return PoolChanges(deadline=now, lock_at=None)
-        return PoolChanges(deadline=now)
+        return self.state(now).close_picking(self.lock_at, now)
 
     def lock_picks(self, by: User, now: datetime) -> PoolChanges:
         """Return `lock_at` moved to `now`, for the repository to save (US46).
@@ -471,67 +497,36 @@ class Pool:
         return PoolChanges(pick_visibility=PickVisibility.AT_REVEAL_TIME, reveal_at=now)
 
     def _require_editor(self, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can edit the pool.")
-
-    def membership_of(self, user_id: str | None) -> MembershipStatus:
-        """The Creator is a Member from the start, whatever was loaded (ADR 0011)."""
-        if user_id is not None and user_id == self.creator.id:
-            return MembershipStatus.MEMBER
-        membership = self._membership(user_id)
-        return membership.status if membership is not None else MembershipStatus.NONE
+        self.memberships.require_creator(by, "Only the pool's creator can edit the pool.")
 
     def readable_by(self, viewer_id: str | None) -> bool:
         """Anyone reads a listed Pool; only its Members read an unlisted one (US37).
 
         A non-Member includes a logged-out viewer and a former Member, whose Picks still count (ADR 0008).
         """
-        return self.listed or self.membership_of(viewer_id) == MembershipStatus.MEMBER
-
-    def members(self) -> tuple[UserSummary, ...]:
-        """The Members, the Creator first, then by name (US38)."""
-        others = (
-            item.user for item in self.memberships
-            if item.status == MembershipStatus.MEMBER and item.user.id != self.creator.id
-        )
-        return (self.creator, *sorted(others, key=lambda user: (user.name.casefold(), user.id)))
-
-    def is_former_member(self, user_id: str) -> bool:
-        """For a User with Picks here: whether they are no longer a Member, having left or been removed."""
-        return self.membership_of(user_id) != MembershipStatus.MEMBER
+        return self.listed or self.memberships.membership_of(viewer_id) == MembershipStatus.MEMBER
 
     def require_member_manager(self, by: User) -> None:
         """Only the Creator removes Members and deletes former Members' Picks (US38)."""
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can manage members.")
+        self.memberships.require_creator(by, "Only the pool's creator can manage members.")
 
     def remove(self, user_id: str, by: User) -> None:
         """Check the Creator may end this User's membership; allowed at any time (US38)."""
         self.require_member_manager(by)
         if user_id == self.creator.id:
             raise ConflictError("The creator can't be removed from their pool.")
-        if self.membership_of(user_id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(user_id) != MembershipStatus.MEMBER:
             raise NotFoundError("Member not found.")
 
-    def _membership(self, user_id: str | None) -> Membership | None:
-        return next((item for item in self.memberships if item.user.id == user_id), None)
-
-    def _require_creator(self, by: User) -> None:
-        if by.id != self.creator.id:
-            raise ForbiddenError("Only the pool's creator can manage join requests.")
-
-    def _pending_request(self, user_id: str) -> Membership:
-        membership = self._membership(user_id)
-        if membership is None or membership.status != MembershipStatus.REQUESTED:
-            raise NotFoundError("Join request not found.")
-        return membership
+    def _require_join_manager(self, by: User) -> None:
+        self.memberships.require_creator(by, "Only the pool's creator can manage join requests.")
 
     def request_join(self, by: User, now: datetime) -> Membership | None:
         """Return the Join request `by` makes, for the repository to save.
 
         None when one is already pending, so asking twice changes nothing.
         """
-        status = self.membership_of(by.id)
+        status = self.memberships.membership_of(by.id)
         if status == MembershipStatus.MEMBER:
             raise ConflictError("You are already a member of this pool.")
         self.state(now).require_join()
@@ -541,35 +536,35 @@ class Pool:
 
     def cancel_request(self, by: User) -> None:
         """Check `by` has a pending Join request to delete; allowed at any time."""
-        self._pending_request(by.id)
+        self.memberships.require_pending_request(by.id)
 
     def pending_requests(self, by: User) -> tuple[Membership, ...]:
         """The pending Join requests, oldest first; only the Creator sees them."""
-        self._require_creator(by)
-        return tuple(oldest_first(item for item in self.memberships if item.status == MembershipStatus.REQUESTED))
+        self._require_join_manager(by)
+        return self.memberships.pending_requests()
 
     def approve(self, user_id: str, by: User, now: datetime) -> Membership:
         """Return the membership the Creator grants, for the repository to save."""
-        self._require_creator(by)
-        request = self._pending_request(user_id)
+        self._require_join_manager(by)
+        request = self.memberships.require_pending_request(user_id)
         self.state(now).require_join()
         return replace(request, status=MembershipStatus.MEMBER)
 
     def approve_all(self, by: User, now: datetime) -> None:
         """Check the Creator may approve all pending Join requests right now (US49)."""
-        self._require_creator(by)
+        self._require_join_manager(by)
         self.state(now).require_join()
 
     def reject(self, user_id: str, by: User) -> None:
         """Check the Creator may delete this pending Join request; allowed at any time."""
-        self._require_creator(by)
-        self._pending_request(user_id)
+        self._require_join_manager(by)
+        self.memberships.require_pending_request(user_id)
 
     def leave(self, by: User) -> None:
         """Check `by` may stop being a Member; their Picks stay (ADR 0008)."""
         if by.id == self.creator.id:
             raise ConflictError("The creator can't leave their pool.")
-        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(by.id) != MembershipStatus.MEMBER:
             raise NotFoundError("You are not a member of this pool.")
 
     def answer(self, bet_id: str, fields: AnswerInput, by: User, now: datetime) -> Answer:
@@ -578,7 +573,7 @@ class Pool:
 
     def pickable_bet(self, bet_id: str, by: User, now: datetime) -> Bet:
         """Find the Bet and check that this User can make a Pick now."""
-        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can make picks.")
         bet = self.find_bet(bet_id)
         if bet is None:
@@ -589,7 +584,7 @@ class Pool:
 
     def require_pick_withdrawal(self, bet_id: str, by: User, now: datetime) -> None:
         """A Member can withdraw a Pick only while its Bet is open (US56)."""
-        if self.membership_of(by.id) != MembershipStatus.MEMBER:
+        if self.memberships.membership_of(by.id) != MembershipStatus.MEMBER:
             raise ForbiddenError("Only members of this pool can withdraw picks.")
         bet = self.find_bet(bet_id)
         if bet is None:
@@ -675,48 +670,5 @@ def _future_deadline(deadline: datetime | None, now: datetime) -> datetime:
 
 def new_bet(fields: BetInput) -> NewBet:
     statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    options, presentation = _answer_fields(fields.answer_type, fields.options, fields.presentation)
+    options, presentation = answer_strategy_for(fields.answer_type).parse_shape(fields.options, fields.presentation)
     return NewBet(statement=statement, options=options, presentation=presentation, answer_type=fields.answer_type)
-
-
-def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChanges:
-    """The changes in `fields` to a Bet of `current_type`, checked with the rules of a new Bet (US50)."""
-    statement = None
-    if fields.statement is not None:
-        statement = valid_text(fields.statement, "statement", MAX_STATEMENT_LENGTH)
-    answer_type = fields.answer_type or current_type
-    if answer_type != current_type:
-        # A new answer type takes its Outcomes and presentation as a new Bet of that type would.
-        options, presentation = _answer_fields(answer_type, fields.options, fields.presentation)
-    elif answer_type == AnswerType.TEXT:
-        _answer_fields(answer_type, fields.options, fields.presentation)
-        options, presentation = None, None
-    else:
-        options = _options(fields.options) if fields.options is not None else None
-        presentation = fields.presentation
-    return BetChanges(
-        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
-    )
-
-
-def _answer_fields(
-    answer_type: AnswerType, options: tuple[str, ...] | None, presentation: BetPresentation | None
-) -> tuple[tuple[str, ...], BetPresentation]:
-    """The Outcomes and presentation of a Bet of `answer_type`; a text Bet takes neither."""
-    if answer_type == AnswerType.TEXT:
-        for field, value in (("options", options), ("presentation", presentation)):
-            if value is not None:
-                raise ValidationError(f"Field '{field}' is not accepted for a text bet.")
-        return (), BetPresentation.RADIO
-    return _options(options), presentation or BetPresentation.RADIO
-
-
-def _options(raw: tuple[str, ...] | None) -> tuple[str, ...]:
-    if raw is None or not MIN_OPTIONS <= len(raw) <= MAX_OPTIONS or not all(option.strip() for option in raw):
-        raise ValidationError(OPTIONS_RULE)
-    options = tuple(option.strip() for option in raw)
-    if any(len(option) > MAX_OPTION_LENGTH for option in options):
-        raise ValidationError(f"Each option must be at most {MAX_OPTION_LENGTH} characters.")
-    if len({option.casefold() for option in options}) != len(options):
-        raise ValidationError(OPTIONS_RULE)
-    return options

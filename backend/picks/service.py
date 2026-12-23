@@ -1,8 +1,7 @@
 """Business rules for picks."""
 
-from dataclasses import replace
-
-from pools.models import Pool, TextResolution
+from pools.answers import AnswerType
+from pools.models import Pool
 from pools.requests import parse_answer
 from pools.service import PoolService
 from shared.clock import Clock
@@ -10,7 +9,7 @@ from shared.errors import ConflictError, NotFoundError, ValidationError
 from shared.validation import normalize_uuid, require_uuid
 from users.models import User
 
-from .models import FormerMember, Pick
+from .models import FormerMember, Pick, VisiblePick
 
 
 class PickService:
@@ -19,7 +18,7 @@ class PickService:
         self._pools = pools
         self._clock = clock
 
-    def list_picks(self, pool_id, viewer_id: str | None) -> list[Pick]:
+    def list_picks(self, pool_id, viewer_id: str | None) -> list[VisiblePick]:
         """The viewer's own Picks always, and everyone's on revealed Bets (US15, US16, US48)."""
         pool = self._pools.read_pool(pool_id, viewer_id)
         return self._visible_picks(pool, viewer_id, self._clock())
@@ -41,7 +40,7 @@ class PickService:
             return []
         counts: dict[str, FormerMember] = {}
         for pick in self._repository.list_all_picks(_bet_ids(pool)):
-            if pool.is_former_member(pick.user_id):
+            if pool.memberships.is_former_member(pick.user_id):
                 known = counts.get(pick.user_id)
                 counts[pick.user_id] = FormerMember(pick.user, known.picks + 1 if known else 1)
         return sorted(counts.values(), key=lambda item: (item.user.name.casefold(), item.user.id))
@@ -52,7 +51,7 @@ class PickService:
         pool.require_member_manager(creator)
         normalized_user_id = normalize_uuid(user_id)
         deleted = 0
-        if pool.bets and normalized_user_id is not None and pool.is_former_member(normalized_user_id):
+        if pool.bets and normalized_user_id is not None and pool.memberships.is_former_member(normalized_user_id):
             deleted = self._repository.delete_user_picks(_bet_ids(pool), normalized_user_id)
         if not deleted:
             raise NotFoundError("Former member not found.")
@@ -62,50 +61,35 @@ class PickService:
         return self._repository.pool_ids_with_picks(user_id)
 
     def all_picks(self, pool: Pool) -> list[Pick]:
-        """Every User's Picks in `pool` with their judgements, for Scores to filter by revealed Bet."""
-        return self._all_picks(pool)
-
-    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[Pick]:
+        """Every saved Pick in the Pool. Callers apply visibility and Resolution rules."""
         if not pool.bets:
             return []
-        visible: list[Pick] = []
-        for pick in self._all_picks(pool):
-            bet = pool.find_bet(pick.bet_id)
+        return self._repository.list_all_picks(_bet_ids(pool))
+
+    def _visible_picks(self, pool: Pool, viewer_id: str | None, now) -> list[VisiblePick]:
+        bets = {bet.id: bet for bet in pool.bets}
+        visible: list[VisiblePick] = []
+        for pick in self.all_picks(pool):
+            bet = bets[pick.bet_id]
             own = pick.user_id == viewer_id
             result_visible = pool.reveals_bet_to(bet, viewer_id, now)
             if not own and not result_visible:
                 continue
-            visible.append(replace(
+            visible.append(VisiblePick(
                 pick,
-                is_correct=pick.is_correct if result_visible else None,
-                former_member=pool.is_former_member(pick.user_id),
+                is_correct=(
+                    bet.pick_correctness(pick.id, pick.answer)
+                    if result_visible and bet.answer_type is AnswerType.TEXT else None
+                ),
+                former_member=pool.memberships.is_former_member(pick.user_id),
                 # US48: a resolved Pick whose result is still hidden until the reveal.
                 results_at_reveal=bet.resolution is not None and not result_visible,
             ))
         return visible
 
-    def _all_picks(self, pool: Pool) -> list[Pick]:
-        if not pool.bets:
-            return []
-        picks = self._repository.list_all_picks(tuple(bet.id for bet in pool.bets))
-        judgements = {
-            bet.id: bet.resolution.judgements
-            for bet in pool.bets
-            if isinstance(bet.resolution, TextResolution)
-        }
-        return [
-            replace(pick, is_correct=judgements[pick.bet_id].get(pick.id))
-            if pick.bet_id in judgements else pick
-            for pick in picks
-        ]
-
     def pick_ids_to_judge(self, bet_id: str) -> set[str]:
         """The ids of the text Picks on `bet_id`, which its Resolution must judge."""
-        pick_ids, total = self._repository.text_pick_ids_for_resolution(bet_id)
-        # Every Pick on the Bet must be a text Pick this Resolution judges.
-        if total != len(pick_ids):
-            raise ValidationError("Classify every answer to this bet.")
-        return pick_ids
+        return self._repository.text_pick_ids_for_resolution(bet_id)
 
     def withdraw_pick(self, pool_id, bet_id, user: User) -> None:
         pool = self._pools.get_pool(pool_id)
@@ -131,9 +115,8 @@ class PickService:
 
         bet_id = str(bet_id)
         # Raises before anything is written, so an invalid answer keeps the saved Pick.
-        now = self._clock()
-        answer = pool.answer(bet_id, fields, by=user, now=now)
-        saved = self._repository.create_or_replace(bet_id, user.id, answer, now)
+        answer = pool.answer(bet_id, fields, by=user, now=self._clock())
+        saved = self._repository.create_or_replace(bet_id, user.id, answer, self._clock)
         if saved is not None:
             return saved
 

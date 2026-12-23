@@ -14,7 +14,8 @@
 	rows="3"
 	class={inputClass}
 	aria-invalid={error ? 'true' : undefined}
+	aria-describedby={error ? 'description-error' : undefined}
 >{value}</textarea>
 {#if error}
-	<p class={errorClass}>{error}</p>
+	<p id="description-error" class={errorClass}>{error}</p>
 {/if}

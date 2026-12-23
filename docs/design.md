@@ -36,8 +36,7 @@ design decision for each.
 
 ## [5. Design patterns](design/5-design-patterns.md)
 
-Ten patterns, each described at the commit it cites and compared with the
-Iteration 4 snapshot.
+Ten patterns, each described at the commit it cites.
 
 - [5.1. Strategy](design/5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type):
   validating a Pick's answer by the Bet's answer type.
@@ -55,7 +54,7 @@ Iteration 4 snapshot.
   describing answers, results and references without identity.
 - [5.8. Entities](design/5-design-patterns.md#58-entities--what-makes-a-user-pool-bet-or-pick-the-same-thing):
   what makes a User, Pool, Bet or Pick the same thing.
-- [5.9. Facade](design/5-design-patterns.md#59-facade--one-door-from-the-page-server-to-flask):
+- [5.9. Gateway](design/5-design-patterns.md#59-gateway--one-door-from-the-page-server-to-flask):
   one door from the page server to Flask.
 - [5.10. Side-Effect-Free Functions](design/5-design-patterns.md#510-side-effect-free-functions--the-pool-decides-the-repository-writes):
   the Pool decides, the repository writes.
@@ -69,11 +68,11 @@ the status of each.
 
 - [6.1. Comments](design/6-code-smells.md#61-comments--the-deadline-rule-on-list_all_picks)
 - [6.2. Data Class](design/6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry)
-- [6.3. Duplicate Code](design/6-code-smells.md#63-duplicate-code--_utc_iso-and-_is_uuid)
+- [6.3. Duplicate Code](design/6-code-smells.md#63-duplicate-code--_utc_iso-and-_is_uuid) (Implemented)
 - [6.4. Long Method](design/6-code-smells.md#64-long-method--loading-the-pool-page)
-- [6.5. Feature Envy](design/6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness)
+- [6.5. Feature Envy](design/6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness) (Implemented)
 - [6.6. Feature Envy](design/6-code-smells.md#66-feature-envy--the-routes-decide-which-403-means-an-account-has-no-user)
-- [6.7. Large Class](design/6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)
+- [6.7. Large Class](design/6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests) (Implemented)
 - [6.8. Divergent Change](design/6-code-smells.md#68-divergent-change--pool-and-bet-parse-raw-http-json-payloads-inside-domain-methods)
 - [6.9. Data Clumps](design/6-code-smells.md#69-data-clumps--user_id-user_name-in-scores)
-- [6.10. Duplicate Code](design/6-code-smells.md#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page)
+- [6.10. Duplicate Code](design/6-code-smells.md#610-duplicate-code--repeated-action-session-and-error-handling-on-the-pool-page) (Implemented)

@@ -105,12 +105,13 @@ Besides the tests, CI does the following.
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked
   before the tag exists.
 - **Screenshot diffs.** [`screenshots.yml`](../.github/workflows/screenshots.yml)
-  captures each screen the PR's showcase specs cover, on the base and on the
-  PR, at desktop and mobile width. One PR comment, edited on each push, shows
-  before, after and diff images. A visual change never fails it; only a crash
-  of the showcase specs does.
+  captures the base and the PR, each with its own showcase specs, at desktop
+  and mobile width, and
+  [pairs the images by name](../frontend/README.md#showcase-screenshots). One
+  PR comment, edited on each push, shows before, after and diff images. A
+  visual change never fails it; only a crash of the PR's showcase specs does.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
-  each test in `frontend/e2e/*.story.ts` on every push to `staging` and
+  each test in the `*.story.ts` specs on every push to `staging` and
   rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.
@@ -162,8 +163,8 @@ after it, an admin sets Settings > Pages to deploy from the `gh-pages` branch,
    board and writes the board history (`board-history.md` below), with the
    same warnings in the same cases. The run's log shows the T it computed. Then
    [`scripts/publish_views.py`](../scripts/publish_views.py) writes the
-   directory, the step appends `backlog.md` and a "Board history" section
-   linking the history's Pages copy to `views.md`, and the job pushes the
+   directory, the step appends an "Iteration backlog" and a "Board history"
+   section linking their Pages copies to `views.md`, and the job pushes the
    directory to `gh-pages`. On a tag, it creates the
    Release, or replaces the body and assets of an existing one that this
    workflow wrote. It fails rather than replace a Release whose body does not
@@ -175,7 +176,7 @@ Each directory holds:
 
 | File | Content |
 | --- | --- |
-| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then `backlog.md`, then a "Board history" section linking the Pages copy of `board-history.md`. |
+| `views.md` | The Release body: the ref, commit and run it came from, for a tag the claim and the compare link from the previous iteration, each suite's results run and commit, then the Product Increment, the matrix with each story's status (the MVP progress instead when there is no Product Increment), the story index and the epic map, then an "Iteration backlog" section linking the Pages copy of `backlog.md`, then a "Board history" section linking the Pages copy of `board-history.md`. A Release body holds 125,000 characters, so the long views are linked, not inlined. |
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |

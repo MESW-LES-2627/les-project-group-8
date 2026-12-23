@@ -27,6 +27,9 @@ describe('PoolForm', () => {
 		await expect.element(screen.getByLabelText('Pick visibility')).toHaveValue('at_bet_deadline');
 		await expect.element(screen.getByLabelText('Reveal time')).not.toBeInTheDocument();
 		await expect.element(screen.getByLabelText('Listed')).not.toBeChecked(); // 37.1
+		for (const label of ['Name', 'Description (optional)', 'Deadline', 'Pick visibility']) {
+			await expect.element(screen.getByLabelText(label)).not.toHaveAttribute('aria-describedby');
+		}
 		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: 'Create pool' })).toBeEnabled();
 	});
@@ -141,6 +144,39 @@ describe('PoolForm', () => {
 		await expect.element(screen.getByLabelText('Deadline')).toHaveValue(toLocalInput(deadline));
 		for (const message of ['Name is required.', 'Description is too long.', 'Deadline must be in the future.']) {
 			await expect.element(screen.getByText(message)).toBeVisible();
+		}
+	});
+
+	it('describes each field by its error, and keeps the hints', async () => {
+		const screen = await render(PoolForm, {
+			form: {
+				error: 'Fix the highlighted fields.',
+				fields: {
+					name: 'Name is required.',
+					description: 'Description is too long.',
+					deadline: 'Deadline must be in the future.',
+					lock_at: 'Lock must be before the deadline.',
+					pick_visibility: 'Choose a visibility.',
+					reveal_at: 'Reveal time is invalid.'
+				},
+				values: {
+					name: '',
+					description: '',
+					deadline: '2030-01-02T12:00:00.000Z',
+					pick_visibility: 'at_reveal_time',
+					reveal_at: '2030-01-01T12:00:00.000Z'
+				}
+			}
+		});
+		for (const [label, description] of [
+			['Name', 'Name is required.'],
+			['Description (optional)', 'Description is too long.'],
+			['Deadline', 'Deadline must be in the future.'],
+			['Pick lock (optional)', /^Lock must be before the deadline\. At this time, members can no longer/],
+			['Pick visibility', 'Choose a visibility.'],
+			['Reveal time', /^Reveal time is invalid\. Each Bet’s picks stay hidden/]
+		] as const) {
+			await expect.element(screen.getByLabelText(label)).toHaveAccessibleDescription(description);
 		}
 	});
 });

@@ -14,6 +14,7 @@ export async function endSession(locals: App.Locals, cookies: Cookies): Promise<
 		clearSessionCookies(cookies);
 	}
 	locals.session = null;
+	locals.userId = null;
 	locals.recovery = false;
 	locals.sessionId = null;
 }

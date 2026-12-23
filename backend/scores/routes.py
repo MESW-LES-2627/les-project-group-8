@@ -38,6 +38,7 @@ def create_scores_blueprint(service: ScoreService, viewer_optional: ViewerGuard)
         played = service.played_pools(user_id, viewer.id if viewer else None)
         return jsonify({
             "user": {"id": played.user.id, "name": played.user.name},
+            "viewer_id": viewer.id if viewer else None,
             "pools": [
                 {"id": pool.id, "name": pool.name, "listed": pool.listed, "viewer_played": pool.viewer_played}
                 for pool in played.pools

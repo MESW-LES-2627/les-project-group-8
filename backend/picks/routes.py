@@ -1,14 +1,13 @@
 """HTTP layer for picks: parse the request, call the service, return JSON."""
 
-from datetime import datetime, timezone
-
 from flask import Blueprint, jsonify, request
 
 from pools.answers import ChoiceAnswer, TextAnswer
 from shared.auth import LoginGuard, ViewerGuard
+from shared.json import utc_iso
 from users.models import User
 
-from .models import FormerMember, Pick
+from .models import FormerMember, VisiblePick
 from .service import PickService
 
 
@@ -27,7 +26,7 @@ def create_picks_blueprint(
     @login_required
     def save_pick(pool_id, bet_id, current_user: User):
         pick = service.save_pick(pool_id, bet_id, request.get_json(silent=True), current_user)
-        return jsonify(pick_to_json(pick)), 201
+        return jsonify(pick_to_json(VisiblePick(pick))), 201
 
     @blueprint.delete("/pools/<pool_id>/bets/<bet_id>/picks/me")
     @login_required
@@ -60,7 +59,8 @@ def _former_member_to_json(item: FormerMember) -> dict:
     return {"user": {"id": item.user.id, "name": item.user.name}, "picks": item.picks}
 
 
-def pick_to_json(pick: Pick) -> dict:
+def pick_to_json(visible: VisiblePick) -> dict:
+    pick = visible.pick
     result = {
         "id": pick.id,
         "bet_id": pick.bet_id,
@@ -69,14 +69,10 @@ def pick_to_json(pick: Pick) -> dict:
         # Exactly one of the two is set, matching the Bet's answer type.
         "outcome_id": pick.answer.outcome_id if isinstance(pick.answer, ChoiceAnswer) else None,
         "answer_text": pick.answer.text if isinstance(pick.answer, TextAnswer) else None,
-        "created_at": _utc_iso(pick.created_at),
-        "former_member": pick.former_member,
-        "results_at_reveal": pick.results_at_reveal,
+        "created_at": utc_iso(pick.created_at),
+        "former_member": visible.former_member,
+        "results_at_reveal": visible.results_at_reveal,
     }
-    if pick.is_correct is not None:
-        result["is_correct"] = pick.is_correct
+    if visible.is_correct is not None:
+        result["is_correct"] = visible.is_correct
     return result
-
-
-def _utc_iso(value: datetime) -> str:
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
