@@ -20,7 +20,7 @@ import {
 import { requireActionSession, submitFormAction } from '#lib/server/form-action.ts';
 import { membershipAction } from '#lib/server/membership.ts';
 import { managePoolActions, poolPath } from '#lib/server/pool-actions.ts';
-import { clearSessionCookies } from '#lib/server/session.ts';
+import { asViewer, clearLocalSession } from '#lib/server/viewer.ts';
 import type { BetPresentation, CreateBetInput, LeaderboardEntry, Judgements, Pick, PickAnswer, PoolView, UpdateBetInput } from '#lib/types.ts';
 
 type BetValues = {
@@ -139,24 +139,6 @@ function readAnswer(form: FormData): { answer?: PickAnswer; outcomeId: string; a
 	return { answer: { outcome_id: outcomeId }, outcomeId, answerText: '' };
 }
 
-function clearLocalSession(locals: App.Locals, cookies: Cookies): void {
-	clearSessionCookies(cookies);
-	locals.session = null;
-}
-
-/** The Pool with the viewer's membership; a token Flask refuses reads it logged out. */
-async function readPool(poolId: string, locals: App.Locals, cookies: Cookies): Promise<PoolView> {
-	if (locals.session) {
-		try {
-			return await getPool(poolId, locals.session.access_token);
-		} catch (err) {
-			if (!(err instanceof ApiError && err.status === 401)) throw err;
-			clearLocalSession(locals, cookies);
-		}
-	}
-	return getPool(poolId);
-}
-
 async function loadPicks(poolId: string, locals: App.Locals, cookies: Cookies) {
 	let picks: Pick[] = [];
 	let pickLoadError: string | null = null;
@@ -189,12 +171,11 @@ export async function load({
 	params,
 	locals,
 	cookies,
-	url,
-	parent
+	url
 }) {
 	let pool: PoolView;
 	try {
-		pool = await readPool(params.id, locals, cookies);
+		pool = await asViewer((token) => getPool(params.id, token), locals, cookies);
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 404) {
 			throw error(404, 'Pool not found');
@@ -216,10 +197,9 @@ export async function load({
 		})
 	);
 
-	const { user } = await parent();
 	// Only the Creator can list pending Join requests (US35); a failed count only hides the badge.
 	const pendingRequestsRequest =
-		locals.session && user?.id === pool.creator.id
+		locals.session && locals.userId === pool.creator.id
 			? listJoinRequests(pool.id, locals.session.access_token).then(
 					(requests) => requests.length,
 					() => 0

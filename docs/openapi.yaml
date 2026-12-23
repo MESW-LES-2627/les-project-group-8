@@ -1583,8 +1583,8 @@ paths:
       responses:
         '200':
           description: >
-            The User, so the page names them even with no Pools to show, and
-            their played Pools that the viewer can read.
+            The User, so the page names them even with no Pools to show, who is
+            reading, and the User's played Pools that the viewer can read.
           content:
             application/json:
               schema:
@@ -2389,10 +2389,18 @@ components:
       description: A User and the Pools they played that the viewer can read (US34).
       required:
         - user
+        - viewer_id
         - pools
       properties:
         user:
           $ref: '#/components/schemas/UserSummary'
+        viewer_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            The User the token belongs to. Null for a logged-out viewer and for
+            an Account with no User.
         pools:
           type: array
           description: Each Pool once, ordered by name; empty when there are none.
