@@ -160,9 +160,9 @@ each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passe
 now, and `lock_at <= deadline`). The Pick write locks the Pool row, the Bet and the User's
 membership row `FOR SHARE`, so no Pick is saved for a User who is no longer a Member. Only then
 does it read the clock and check the lock, or with none the deadline, so a lock set while it
-waited refuses the Pick. It also checks the answer as described below. Adding a Bet, asking to
-join and approving requests check the clock after locking the Pool and the Memberships they can write.
-They save nothing if the Pool has locked or closed. A Bet edit locks the Pool and Bet, confirms the
+waited refuses the Pick. It also checks the answer as described below. Adding a Bet and asking to
+join check the clock after taking the shared Pool lock. Single and bulk approval also lock the
+pending Membership rows they can update before reading the clock. A Bet edit locks the Pool and Bet, confirms the
 answer type used to validate changes to its shape, and checks its clock. A locked Pool still allows
 statement and presentation edits until the deadline.
 

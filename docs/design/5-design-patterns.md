@@ -871,10 +871,8 @@ should not change the Pool that the other Members are using.
 
 **The invariants.** Each one is a rule of the root, and the last column shows
 what protects it while it is saved. A write that needs the Pool open locks its
-row first. Join requests and approvals also wait for their Membership rows
-before checking the clock, so a scheduled Pick lock can take effect while they
-wait. A Bet edit checks the answer type under the Bet lock when shape validation
-depended on that type.
+row first and reads the clock only then, so it also sees a lock that the
+Creator was saving at that moment.
 
 | Invariant | Checked by the root | Checked again by the write |
 | --- | --- | --- |

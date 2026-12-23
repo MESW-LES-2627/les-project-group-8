@@ -292,15 +292,7 @@ class PostgresPoolRepository:
 
     def add_join_request(self, pool_id: str, request: Membership, clock: Clock) -> Membership | None:
         """Saves a pending request; None if the Pool is no longer open or the User already has a row for it."""
-        connection = self._get_connection()
-        # A concurrent insert can contend even when no Membership row exists yet.
-        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR NO KEY UPDATE", (pool_id,))
-        execute(
-            connection,
-            "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s FOR NO KEY UPDATE",
-            (pool_id, request.user.id),
-        ).fetchone()
-        if not self._pool_is_open(pool_id, clock):
+        if not self._hold_open(pool_id, clock):
             return None
         return _only(self._membership_write(
             "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')"
