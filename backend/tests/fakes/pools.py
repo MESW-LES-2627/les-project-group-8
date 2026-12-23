@@ -84,6 +84,7 @@ class FakePoolRepository:
     def _list_pool(self, pool: Pool, viewer_id: str | None) -> Pool:
         listed = self._with_current_names(pool)
         listed.decider = listed.creator
+        listed.bets = ()
         listed.memberships = replace(
             listed.memberships,
             entries=tuple(item for item in listed.memberships.entries if item.user.id == viewer_id),

@@ -21,18 +21,12 @@ class PostgresPickRepository:
     def __init__(self, get_connection: Callable[[], Connection]):
         self._get_connection = get_connection
 
-    def list_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> list[Pick]:
-        return self._picks_for(bet_ids, " AND p.user_id = %s", (user_id,))
-
     def list_all_picks(self, bet_ids: tuple[str, ...]) -> list[Pick]:
-        return self._picks_for(bet_ids)
-
-    def _picks_for(self, bet_ids: tuple[str, ...], condition: str = "", params: tuple = ()) -> list[Pick]:
         rows = execute(
             self._get_connection(),
             f"SELECT {_PICK_COLUMNS} FROM picks p JOIN users u ON u.id = p.user_id"
-            f" WHERE p.bet_id = ANY(%s::uuid[]){condition} ORDER BY p.created_at, p.id",
-            (list(bet_ids), *params),
+            " WHERE p.bet_id = ANY(%s::uuid[]) ORDER BY p.created_at, p.id",
+            (list(bet_ids),),
         ).fetchall()
         return [_to_pick(row) for row in rows]
 
@@ -45,13 +39,13 @@ class PostgresPickRepository:
         ).fetchall()
         return {str(row["pool_id"]) for row in rows}
 
-    def text_pick_ids_for_resolution(self, bet_id: str) -> tuple[set[str], int]:
-        """The ids of the Bet's text Picks, and how many Picks it has in all."""
+    def text_pick_ids_for_resolution(self, bet_id: str) -> set[str]:
+        """The ids of the Bet's text Picks."""
         rows = execute(
             self._get_connection(),
-            "SELECT id, answer_text FROM picks WHERE bet_id = %s", (bet_id,)
+            "SELECT id FROM picks WHERE bet_id = %s AND answer_text IS NOT NULL", (bet_id,)
         ).fetchall()
-        return {str(row["id"]) for row in rows if row["answer_text"] is not None}, len(rows)
+        return {str(row["id"]) for row in rows}
 
     def delete_user_picks(self, bet_ids: tuple[str, ...], user_id: str) -> int:
         """Deletes the User's Picks on these Bets; returns how many there were."""

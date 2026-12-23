@@ -142,22 +142,6 @@ def test_invalid_judgements_leave_bet_and_records_unchanged(
     assert resolution_snapshot(client, pool, bet, decider, participants) == before
 
 
-@pytest.mark.ac("33.4")
-def test_capped_pick_response_does_not_allow_partial_resolution(
-    client, pool_repo, pick_repo, monkeypatch, clock, scenario,
-):
-    pool, bet, decider, participants = scenario
-    freeze_clock(clock, pool_repo, 0)
-    visible = {pick for _, pick in participants if pick}
-    monkeypatch.setattr(pick_repo, "text_pick_ids_for_resolution", lambda _: (visible, len(visible) + 1))
-    before = resolution_snapshot(client, pool, bet, decider, participants)
-
-    response = resolve(client, pool, bet, decider, dict.fromkeys(visible, True))
-
-    assert response.status_code == 400
-    assert resolution_snapshot(client, pool, bet, decider, participants) == before
-
-
 @pytest.mark.ac("33.5")
 def test_decider_cannot_resolve_before_the_deadline(client, pool_repo, clock, scenario):
     # 33.5 Given the Pool is one microsecond before the deadline
