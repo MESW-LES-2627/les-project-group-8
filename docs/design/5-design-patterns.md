@@ -524,7 +524,7 @@ turns the refusal into a status code. The lock on the User's membership
 
 **Disadvantages.**
 
-- *One field crosses every layer.* The Pick lock of US46 changed six files in
+- *One story crosses every layer.* The Pick lock of US46 changed six files in
   `pools` and added a migration
   ([`2775f5b`](https://github.com/MESW-LES-2627/les-project-group-8/commit/2775f5b0d16ad581add746c6454548da13cb0971)). Each
   part has a known place, but there is no shorter path.
@@ -831,7 +831,7 @@ also has no repository.*
 - *Two reads return part of a Pool.*
   [`get_pool_for_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L153-L157) loads one
   Bet, and [`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/repository.py#L382-L391) loads
-  no Bets and only the viewer's Membership. Such a Pool cannot answer about what
+  no Bets and only the viewer's Membership. Such a Pool answers wrongly about what
   was not loaded, so
   [`PoolListItem`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b195b034a5567e1fe556f3320d350d11a571e18e/backend/pools/listing.py#L34-L56) finds the phase
   from the counts of Bets. In exchange, the home list does not load every Bet of
