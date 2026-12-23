@@ -424,6 +424,11 @@ def test_update_bet_to_a_text_answer_deletes_its_outcomes(repo, conn, observer, 
     assert observer.execute("SELECT answer_type FROM bets WHERE id = %s", (bet_id,)).fetchone() == ("text",)
     assert saved_outcomes(observer, bet_id) == []
 
+    stale_outcomes = BetChanges(options=("Home", "Away"), expected_answer_type=AnswerType.CHOICE)
+    assert repo.update_bet(pool_id, bet_id, stale_outcomes, lambda: now) is None
+    conn.commit()
+    assert saved_outcomes(observer, bet_id) == []
+
 
 def test_update_bet_saves_nothing_once_the_deadline_passed_or_the_bet_is_resolved(repo, conn, observer, ana):
     pool_id = make_pool(observer, ana)
@@ -860,6 +865,37 @@ def test_approve_join_request_approves_only_a_pending_request(repo, conn, observ
     assert repo.approve_join_request(pool_id, bruno, lambda: now) is None
     assert repo.approve_join_request(pool_id, carla, lambda: now) is None
     assert saved_memberships(observer, pool_id) == {(ana, "member"), (bruno, "member")}
+
+
+@pytest.mark.parametrize("approve_all", [False, True])
+def test_approval_checks_the_clock_while_holding_the_pending_request(
+    repo, conn, observer, make_account, ana, approve_all,
+):
+    pool_id = make_pool(observer, ana)
+    bruno = make_account("Bruno")
+    observer.execute(
+        "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')",
+        (pool_id, bruno),
+    )
+
+    def at_deadline():
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            observer.execute(
+                "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s FOR NO KEY UPDATE NOWAIT",
+                (pool_id, bruno),
+            )
+        return LATER
+
+    if approve_all:
+        result = repo.approve_all_join_requests(pool_id, at_deadline)
+    else:
+        result = repo.approve_join_request(pool_id, bruno, at_deadline)
+    assert result is None
+    conn.commit()
+    assert observer.execute(
+        "SELECT status FROM memberships WHERE pool_id = %s AND user_id = %s",
+        (pool_id, bruno),
+    ).fetchone() == ("requested",)
 
 
 def test_approve_all_join_requests_approves_only_this_pools_requests_oldest_first(

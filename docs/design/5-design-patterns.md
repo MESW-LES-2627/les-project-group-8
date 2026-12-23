@@ -7,460 +7,235 @@ it with [`b1216dd`](https://github.com/MESW-LES-2627/les-project-group-8/tree/b1
 
 ## 5.1. Strategy — validating a Pick's answer by the Bet's answer type
 
-Implements the decision of [Scenario 2](4-change-scenarios.md#42-scenario-2--supporting-open-ended-bets-alongside-multiple-choice-bets-iteration-2).
-The implementation and figure below describe [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341) (6 December 2026).
+The code below is [`4fb809b`](https://github.com/MESW-LES-2627/les-project-group-8/tree/4fb809b463be10fb17bd3319beeb19ab9fc86d2b) (22 December 2026).
 
 ### Problem in context
 
-Two requests send a payload whose rules depend on the Bet's answer type: a
-Member's Pick and the Decider's Resolution. Each is checked against two kinds
-of rules before anything is written:
+**History.** [Scenario 2](4-change-scenarios.md#42-scenario-2--supporting-open-ended-bets-alongside-multiple-choice-bets-iteration-2)
+(20 November 2026) chose Strategy to validate the answers of open-ended Bets
+next to multiple-choice ones. The first version lived in the `picks` module
+and `PickService` chose it. The Data Class refactoring of
+[§6.2](6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry) moved it
+into the Bet, and later the Resolution (US33) and the Bet's Outcomes joined it.
 
-- **Rules every Bet shares**, in the Pool. For a Pick: the User is a Member,
-  the Bet is in the Pool, the Pool is open and the Bet is unresolved
-  ([`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L271-L277)).
-  For a Resolution: the Bet exists, the User is the Decider, the Bet is
-  unresolved and the deadline has passed
-  ([`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L286-L292)).
-- **Rules of the Bet's answer type**. For a choice Bet, the answer and the
-  winning Outcome are the id of one of the Bet's Outcomes. For a text Bet, the
-  answer is trimmed text of 1 to 500 characters, and the Resolution judges
-  every text Pick as correct or not. Each type refuses the other's fields.
+Every Bet has an answer type, `choice` or `text`, and the type changes the
+rules at three moments.
 
-Answer types are an open set: every new kind of Bet (a number, a date, a
-ranking) brings its own rules for a valid answer and a valid Resolution. With
-one type, its rule sat inline in `save_pick`, after the shared checks
-([`save_pick` at `5457dfb`, lines 55–61](https://github.com/MESW-LES-2627/les-project-group-8/blob/5457dfb58ed400ece87c899bdf5ea5475524d15e/backend/picks/service.py#L55-L61)).
-Growing that into one branch per type means:
+| Moment | Choice | Text |
+| :- | :- | :- |
+| The Creator creates or edits the Bet (US28, US50) | 2 to 10 unique Outcomes, and a presentation (radio by default) | No Outcomes and no presentation |
+| A Member submits a Pick | One of the Bet's Outcomes | Trimmed text of 1 to 500 characters |
+| The Decider resolves the Bet | The winning Outcome | A judgement of every text Pick |
 
-- every new type edits the methods that enforce the shared rules;
-- the code that asks for an answer or a Resolution must know every type and
-  test which one it has.
-
-The design question is how to add a pair of rules, one for the Pick and one
-for the Resolution, without changing how the Pool checks who may act and when.
+Around these sit the rules every Bet shares, about who may act and in which phase
+([`Pool.pickable_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L601-L610),
+[`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L622-L637)).
+Written as branches on the type, the six type rules would sit inside the
+Pool's methods, mixed with the shared ones, in a class that is already large
+([§6.7](6-code-smells.md#67-large-class--pool-handles-lifecycle-bets-membership-and-join-requests)).
+Adding another answer type would then require changing the same methods that
+enforce the shared rules.
 
 ### The pattern: selection and implementation
 
-**Pattern and rationale.** We applied
-[Strategy](https://refactoring.guru/design-patterns/strategy). Reading what is submitted for a Bet is a family of algorithms with a variant per answer type, and which variant applies depends on the Bet. Each variant is a class behind one interface, and each Bet holds the one for its type. Choosing the strategy and using it happen in different places:
+**Pattern and rationale.** We use [Strategy](https://refactoring.guru/design-patterns/strategy).
+Each answer type is one interchangeable family of rules behind the same
+interface. The Pool runs the shared rules and then asks the Bet, which
+delegates to its strategy. Neither
+[`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L597-L599)
+nor [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L622-L637)
+needs to know which answer type the Bet has. `AnswerStrategy` is an abstract base class, Python's way to state the
+contract.
 
-- **Choice**, once, when the pool repository builds a Bet from its row:
-  [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/repository.py#L247-L259)
-  calls [`answer_strategy_for(answer_type)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L154-L155)
-  and gives the result to the Bet.
-- **Use**, on every Pick and every Resolution:
-  [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L269-L278)
-  and [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L280-L294)
-  run the shared rules and call
-  [`bet.parse_answer(payload)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L117-L119)
-  or [`bet.resolve(payload, pick_ids)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L125-L133),
-  which delegate to `self.answer_strategy`.
+The strategy is chosen in two places. A Bet read from the database gets it
+from the repository (`_to_bet`). A Bet that does not exist yet has no strategy to
+ask, and one that changes to another type needs the strategy of that type, so
+[`new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L698-L701)
+and [`Bet.changes_from`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L277-L290)
+look it up. An edit within the same type asks the Bet's own strategy.
 
-Nothing on the use side names a concrete strategy or tests the answer type.
-`Pool`, `Bet`,
-[`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L94-L107)
-and
-[`ResolutionService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/resolutions/service.py#L14-L20)
-run the same lines for every Bet, whichever strategy it holds.
-
-**Why pass a function for the Picks?** A choice Bet already has everything
-needed to check the winner in its Outcomes. Resolving a text Bet requires
-information from another module. [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/resolutions/service.py#L14-L20)
-passes a function that can fetch the Pick ids. The strategy decides whether
-and when to call it.
-
-| Submission to the Decider's endpoint | What the strategy checks | Reads Pick ids? |
-| --- | --- | --- |
-| [Choice winner](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L104-L111) | The winning id belongs to this Bet's Outcomes. | Never |
-| [Text judgements with a non-boolean value](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L127-L134) | Rejects the malformed judgements before checking coverage. | No |
-| [Well-formed text judgements](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L135-L137) | The submitted ids must match the Bet's Pick ids exactly. | Yes |
-
-Fetching the ids up front would make every choice Resolution pay for a read
-it cannot use. Passing `PickService` itself would give the strategies access
-to operations such as saving Picks. The callback exposes just the one query
-they need. Its cost is that a call to `parse_resolution` can now involve a
-database read, even though its signature mentions no repository.
-
-**What if the query misses a Pick?** If a query returns only part of
-the Pick list, a perfect match against that list would still leave Picks
-unjudged. [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L86-L92) compares the number of
-ids with the total before the strategy sees them. The [US33 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us33_resolve_open_ended.py#L140-L152)
-submits a judgement for every visible id and expects a rejection with the
-Resolution and Records unchanged.
+A text Resolution must judge every text Pick, and Picks belong to another
+module. The service passes a function, `pick_ids`, that only the text
+strategy calls, after the fields are valid
+([`ResolutionService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/resolutions/service.py#L17-L24)).
 
 **Mapping to the implementation.**
 
 | Pattern role | Concrete implementation | Explanation |
 | --- | --- | --- |
-| Strategy | [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L71-L87): `parse_answer(payload, bet)` and `parse_resolution(payload, bet, pick_ids)` | The interface every answer type implements. `answer_type` names the type it handles. |
-| ConcreteStrategy | [`ChoiceAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L90-L111) | The answer's `outcome_id` and the Resolution's `winning_outcome_id` must be one of `bet.options`. Returns a `ChoiceAnswer` or a `ChoiceResolution`. |
-| ConcreteStrategy | [`TextAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L114-L137) | The answer's `answer_text` is trimmed, 1–500 characters. The Resolution's `judgements` must classify every text Pick, whose ids `pick_ids` returns. Returns a `TextAnswer` or a `TextResolution`. |
-| Context | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L102-L133): field `answer_strategy`, methods `parse_answer` and `resolve` | Delegates to its strategy and passes itself, so the choice strategy can read `options`. `resolve` stores the strategy's result in `resolution`. `Bet.answer_type` is read from the strategy, so the two cannot disagree. |
-| Client that chooses | [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/repository.py#L247-L259), with [`answer_strategy_for`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L140-L155) | Maps the stored `answer_type` to its strategy. Strategies keep no state, so each type has one shared instance. The map is checked at startup: a type without a strategy stops the app. |
-| Code that uses | [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L269-L278) and [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L280-L294), called by [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L94-L107) and [`ResolutionService.resolve_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/resolutions/service.py#L14-L20) | Run the shared rules, then ask the Bet; the services save the result. |
+| Strategy | [`AnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L110-L138) | `parse_shape`, `parse_shape_changes`, `parse_answer` and `parse_resolution`. Each returns typed values or raises `ValidationError`. |
+| ConcreteStrategy | [`ChoiceAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L141-L172) | Checks the Outcomes and presentation. `outcome_id` and `winning_outcome_id` must be one of the Bet's Outcomes. |
+| ConcreteStrategy | [`TextAnswerStrategy`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L175-L210) | Refuses Outcomes and presentation and trims `answer_text`. `judgements` must cover exactly the ids `pick_ids()` returns. |
+| Context | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L257-L306), with the field `answer_strategy` and the methods `parse_answer`, `changes_from` and `resolve` | Delegates to its strategy and reads `answer_type` from it. |
+| Clients that choose | [`_to_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/repository.py#L515-L529), `new_bet` and `Bet.changes_from`, through [`answer_strategy_for`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/answers.py#L213-L228) | Look the strategy up by answer type. `_STRATEGIES` fails at startup if a type has none. |
+| Code that uses | [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L597-L599), [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L622-L637) | Run the shared rules, then ask the Bet. |
 
 **Illustration:**
 
-```mermaid
-classDiagram
-    direction LR
-    class PostgresPoolRepository {
-        <<Client>>
-        +get_pool(pool_id) Pool
-    }
-    class PickService {
-        +save_pick(pool_id, bet_id, payload, user) Pick
-    }
-    class ResolutionService {
-        +resolve_bet(pool_id, bet_id, payload, user) Bet
-    }
-    class Pool {
-        +bets: tuple~Bet~
-        +answer(bet_id, payload, by) Answer
-        +resolve(bet_id, payload, by, pick_ids) Bet
-    }
-    class Bet {
-        <<Context>>
-        +options: tuple~Outcome~
-        +answer_strategy: AnswerStrategy
-        +resolution: Resolution
-        +answer_type() AnswerType
-        +parse_answer(payload) Answer
-        +resolve(payload, pick_ids)
-    }
-    class AnswerStrategy {
-        <<Strategy>>
-        +answer_type: AnswerType
-        +parse_answer(payload, bet) Answer
-        +parse_resolution(payload, bet, pick_ids) Resolution
-    }
-    class ChoiceAnswerStrategy {
-        <<ConcreteStrategy>>
-        +parse_answer(payload, bet) ChoiceAnswer
-        +parse_resolution(payload, bet, pick_ids) ChoiceResolution
-    }
-    class TextAnswerStrategy {
-        <<ConcreteStrategy>>
-        +parse_answer(payload, bet) TextAnswer
-        +parse_resolution(payload, bet, pick_ids) TextResolution
-    }
-    PostgresPoolRepository ..> Bet : chooses, with answer_strategy_for(answer_type)
-    PickService ..> Pool : answer(bet_id, payload, by)
-    ResolutionService ..> Pool : resolve(bet_id, payload, by, pick_ids)
-    Pool ..> Bet : uses, with parse_answer and resolve
-    Bet o--> "1" AnswerStrategy : answer_strategy
-    AnswerStrategy <|.. ChoiceAnswerStrategy
-    AnswerStrategy <|.. TextAnswerStrategy
-```
+![Class diagram of the Strategy in the pools module. The repository chooses the strategy of a stored Bet and the Pool the strategy of a new Bet, both through answer_strategy_for. The Pool asks the Bet, and the Bet delegates to its AnswerStrategy, which ChoiceAnswerStrategy and TextAnswerStrategy extend.](../diagrams/3/answer-strategy.svg)
 
-*Figure: Strategy in the `pools` module. The repository chooses each Bet's
-strategy; `Pool` and the services only use the Bet.*
+*Strategy in the `pools` module. The repository chooses the strategy
+of a stored Bet, the Pool the strategy of a new one, and the Bet looks up another
+when an edit changes its type. The Pool's checks only use the Bet.*
 [PlantUML source](../diagrams/3/answer-strategy.puml)
 
 ### Consequences and alternatives
 
 **Advantages.**
 
-- *A new answer type needs no new branch to choose its rules.* It needs an `AnswerType` value,
-  one `AnswerStrategy` subclass with both methods and its entry in
-  [`_STRATEGIES`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/answers.py#L144-L146).
-  `Pool.answer` and `Pool.resolve` do not change, so the shared rules are not
-  touched for each new type.
-- *One place per type.* Each type's rules for answers and Resolutions are one
-  class, apart from the shared rules and from the other types.
-- *The rules always match the Bet.* No caller maps types to strategies, so
-  none can apply the wrong one.
+- *What each type accepts is checked in one class*, for its Outcomes, its answers
+  and its Resolutions. A new type adds an `AnswerType` value and one subclass,
+  and the Pool's methods do not change.
+- *Shared rules change independently.* When US45 introduced early closing
+  ([`feb47a5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0),
+  [`Pool.close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/models.py#L494-L504)),
+  the Pool changed when it accepted Picks. Neither answer strategy changed,
+  since closing early did not affect what made an answer valid.
+- *The rules always match the Bet.* A stored Bet gets its strategy from the
+  repository, and `Bet` has no default strategy to fall back on.
 
 **Disadvantages.**
 
-- *Indirection.* `Pool.answer` and `Pool.resolve` do not show what a valid
-  answer or Resolution is. A reader follows the Bet into `answers.py` and has
-  to know which strategy the repository chose for that Bet.
-- *Every place that builds a Bet must choose.* A Bet built without a strategy
-  gets the choice one, the
-  [field's default](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L110).
-- *The accepted fields still name every type.* The allow-lists in
-  [`save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L96-L97)
-  and [`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L131-L132)
-  list each type's field, so a type with a new field edits them too.
-- *Code outside the Bet still branches on the type.* Bet creation
-  ([`parse_new_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L341-L356)),
-  scoring
-  ([`_is_correct`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/models.py#L39-L44)),
-  storage
-  ([`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/repository.py#L64-L77),
-  [`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/repository.py#L262-L267),
-  [`publish_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/service.py#L100-L108))
-  and JSON
-  ([`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/serializers.py#L90-L95),
-  [`pick_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/routes.py#L62-L63))
-  each have a branch per type, so a new type edits them too. The strategy
-  keeps to one job, parsing what a Bet receives; one that also knew database
-  columns or the API's format would tie the domain to the schema and to HTTP.
-- *More classes than two types need.* A conditional would be shorter today;
-  the classes pay off as types are added.
+- *Indirection.* `Pool.answer` does not show what a valid answer is, so a reader
+  follows the Bet into `answers.py`.
+- *Two places choose.* The repository for stored Bets, and `new_bet` and
+  `Bet.changes_from` for a type that no Bet holds yet. Both use the same registry,
+  so they cannot disagree.
+- *The strategy doubles as the Bet's type.* `Bet.answer_type` is read from it,
+  so it also plays the type role of a Type Object. We keep it because it is one
+  source of truth, so a Bet's type and its rules cannot disagree, and changing
+  the type (US50) is changing the strategy.
+- *Storage and JSON still branch on the type*
+  ([`_to_resolution`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/repository.py#L532-L537),
+  [`_answer_columns`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/picks/repository.py#L150-L158),
+  [`_resolution_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4fb809b463be10fb17bd3319beeb19ab9fc86d2b/backend/pools/serializers.py#L132-L137)).
+  We keep the strategy to the domain, since one that knew columns or JSON would tie
+  it to the schema and to HTTP
+  ([§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)).
+  Whether a Pick is correct is not a strategy rule either. Each Resolution
+  value object judges a Pick from its own data
+  ([§6.5](6-code-smells.md#65-feature-envy--scoring-knows-how-a-resolution-determines-correctness)).
 
 **Alternatives.**
 
-- *A conditional on `bet.answer_type` in the Pool or the Bet.* `Bet.resolve`
-  worked this way before this change
-  ([`Bet.resolve` at `492cf5e`, lines 141–156](https://github.com/MESW-LES-2627/les-project-group-8/blob/492cf5ec237f946827d30015dc187a15b5f60ff0/backend/pools/models.py#L141-L156)).
-  Shortest with two types, but every new type edits the methods with the
-  shared rules, and choosing the rules and using them become the same code.
-- *The caller chooses the strategy*, our first version: `PickService` held a
-  map from answer type to strategy and looked one up on every request
-  ([`save_pick` at `28e3f6d`, lines 84–86](https://github.com/MESW-LES-2627/les-project-group-8/blob/28e3f6d4a8e7e90f1f344dcf206fdb660fd84d16/backend/picks/service.py#L84-L86)).
-  Same classes, but the code that used the strategy also chose it, and the Bet
-  was plain data. [§6.2](6-code-smells.md#62-data-class--pool-bet-and-leaderboardentry) moved
-  the choice to where the Bet is built.
-- *A subclass of Bet per answer type*, as the domain model draws it
-  ([§2.2](2-domain.md#22-domain-model)): a `ChoiceBet` and a `TextBet`, each with its
-  own `parse_answer` and `resolve`. The repository would still choose one per
-  row, as it now chooses the strategy, so nothing gets simpler. And the
-  subclasses would only be worth it if each also saved and showed itself, so
-  that a new type touched one class and no branch outside it. That is the
-  responsibility [§5.4](#54-layered-architecture--separating-business-rules-from-http-and-storage)
-  gives to the repositories and the serializers, not to the domain. With the
-  layers kept apart, a new type still edits each layer, so subclasses would
-  move only the parsing, which the strategy already holds, and make the
-  answer type part of what a Bet is instead of something it holds.
-
-### Iteration 4 — the same strategies under a new deadline rule
-
-US45 lets the Creator close picking early. A Member can therefore lose the
-right to submit an otherwise valid answer while the Bet's options and answer
-type stay exactly the same. [`Pool.close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L230-L237)
-moves the deadline to the current time. [`Pool.answer` and `Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L341-L366)
-take `now` explicitly and check the phase before delegating to the Bet.
-
-The [repository still selects the strategy](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/repository.py#L326-L338)
-when it loads the Bet. [`AnswerStrategy` and both implementations](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/answers.py#L71-L137)
-are unchanged from `232377a`. Closing a Pool early changes **when** it accepts
-Picks and Resolutions. Each strategy still decides **what** makes a
-submission valid for its Bet.
+- *A conditional on the answer type in the Pool.* Shortest with two types, but
+  the six type rules would sit in the Pool's methods next to the shared rules.
+- *The caller chooses the strategy* (our first version, in `PickService`).
+  Same classes, but every service that uses a strategy must also know which
+  one, and the Bet stays plain data.
+- *A subclass of Bet per type* (`ChoiceBet`, `TextBet`). The repository
+  would still choose one per row, a Bet not created yet would still need a
+  lookup by type, and with the layers kept apart storage and JSON would still
+  branch. Subclasses would move only what the strategy already holds.
 
 ## 5.2. State — what a Pool and a Bet allow in each phase
 
-The implementation and figure below describe [`232377a`](https://github.com/MESW-LES-2627/les-project-group-8/tree/232377afd8229e2fc095c6ec842c3baa9a766341) (6 December 2026).
+The code below is [`244c8be`](https://github.com/MESW-LES-2627/les-project-group-8/tree/244c8be3777215adf7b1e1c613ad072580464df6) (21 December 2026).
 
 ### Problem in context
 
-What a Pool allows depends on whether its deadline has passed, and what a Bet
-allows depends on whether it has its Resolution:
+**History.** The pattern was introduced on 29 November 2026
+([`a50632e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/a50632ef3e5682a68f1f51fd55f992b483b4307c)) to replace the
+phase checks that each service made, with the phases of
+[ADR 0009](../adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md) ahead.
+US46 later added the Locked phase and US54 the Resolved one. US48 moved Pick
+visibility out, because it stopped being a phase of the Pool.
 
-| Action | Open Pool | Locked Pool |
-| --- | --- | --- |
-| Add a Bet | allowed | refused |
-| Make a Pick | allowed, if the Bet is unresolved | refused |
-| Request to join, approve a request | allowed | refused |
-| Resolve a Bet | refused | allowed, if the Bet is unresolved |
-| Read every User's Picks | hidden | shown |
+What a Pool allows depends on where it is in time, and what a Bet allows
+depends on whether it has its Resolution.
 
-The planned changes include Pools that are open, locked, closed or resolved,
-Bets with their own times, and a Creator who closes, locks or reveals early
-([ADR 0009](../adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)). Each
-new phase changes what the actions allow. Before this pattern, each service
-tested the phase itself, after its other checks
-([`resolve_bet` at `6227ce4`, lines 65–68](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/pools/service.py#L65-L68),
-[`save_pick` at `6227ce4`, lines 50–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/picks/service.py#L50-L53)).
-Growing that into one branch per phase means:
+| Action | Open | Locked | Closed | Resolved |
+| :- | :- | :- | :- | :- |
+| Add a Bet, change its Outcomes or answer type | yes | no | no | no |
+| Make or withdraw a Pick, request to join | yes | no | no | no |
+| Move the deadline or the Pick lock | yes | yes | no | no |
+| Close picking now (US45) | yes, and clears a planned lock | yes | no | no |
+| Pool permits resolution | no | no | yes | yes¹ |
+| Bets awaiting Resolution (US54) | 0 | 0 | unresolved count | 0 |
 
-- every new phase edits every action;
-- each action must know every phase and test which one applies.
+¹ Every Bet in a Resolved Pool already has a Resolution, so its own state refuses another.
 
-A Pool can have two Bets at the same deadline, one already resolved and the
-other still waiting for its Decider. A single Pool phase cannot distinguish
-them. Conversely, an unresolved Bet alone cannot say whether it is time to
-make a Pick or to publish the Resolution. Making a Pick and resolving a Bet each require both decisions.
+A Bet adds its own rule. An unresolved Bet takes Picks and its Resolution, and
+a resolved one refuses both and can no longer be deleted. Written as branches on
+the deadline and the lock, every action would repeat the phase test, and every
+new phase would edit every action.
 
 ### The pattern: selection and implementation
 
-**Pattern and rationale.** We applied
-[State](https://refactoring.guru/design-patterns/state). What a Pool or a Bet allows changes with its phase. Each phase is a class behind one interface, and each action asks the current state instead of testing the phase. Deciding the state and using it happen in different places:
-
-- **Derivation**, in one place per Context, on every call:
-  [`Pool.state(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L152-L153)
-  returns the locked state once the clock reaches the deadline, and
-  [`Bet.state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L121-L123)
-  returns the resolved state once the Bet has a Resolution. Neither is stored.
-- **Use**, in every action:
-  [`add_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L168-L173),
-  [`request_join`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L227-L238),
-  [`approve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L250-L255),
-  [`answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L269-L278),
-  [`resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L280-L294)
-  and [`reveal`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L161-L166)
-  call one method of the state, such as `self.state().require_pick()`.
-
-These actions name no concrete state and do not test the deadline. The
-Contexts derive the state on demand. A Pool locks at its deadline. A Bet
-becomes resolved when
-[`Bet.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L125-L133)
-sets its Resolution. Neither goes back.
-
-The Pool's phase reaches the frontend as `status`, which
-[`Pool.status()`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L155-L156)
-reads from its state
-([`pool_view_to_json`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/serializers.py#L54)).
-The page offers the resolve form only when it is `LOCKED`; for a Bet, it reads
-`resolution`
-([`ResolveControl`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/frontend/src/lib/components/ResolveControl.svelte#L11-L25)).
+**Pattern and rationale.** We use [State](https://refactoring.guru/design-patterns/state).
+Each phase is a class behind one interface, and the Pool asks its current
+state before or instead of doing the work itself. The state is never stored.
+[`pool_state_at`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L257-L265)
+is the one rule that derives it from the clock, the deadline and the lock, so
+the Pool and the Pool list cannot disagree. Most operations are checks, where
+the phase decides whether the action goes on and with which error. Two
+operations compute something different in each phase,
+[`close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L111-L115)
+and [`awaiting_resolution_count`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L117-L118).
+`PoolState` and `BetState` are abstract base classes, Python's way to state the contract.
 
 **Mapping to the implementation.**
 
 | Pattern role | Concrete implementation | Explanation |
 | --- | --- | --- |
-| State | [`PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L22-L41): `reveal(picks)`, `require_bet_creation`, `require_pick`, `require_resolution`, `require_join` | What a Pool does that depends on its deadline. `status` names the phase for the API. |
-| ConcreteState | [`OpenPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L44-L60) | Allows Bets, Picks and Join requests; refuses Resolutions. `reveal` raises [`PicksNotRevealed`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L15-L19) without calling `picks`, so hidden Picks are never read. |
-| ConcreteState | [`LockedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L63-L79) | Refuses Bets, Picks and Join requests; allows Resolutions. `reveal` returns `picks()`. |
-| State | [`BetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L82-L87): `require_pick`, `require_resolution` | What a Bet allows depending on its Resolution. |
-| ConcreteState | [`UnresolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L90-L95) | Allows a Pick and a Resolution. |
-| ConcreteState | [`ResolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L98-L103) | Refuses a Pick and a second Resolution. |
-| Context | [`Pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L136-L294): `state(now)` | Derives its state from the deadline and the clock. States keep no data, so each phase has [one shared instance](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/states.py#L106-L109). |
-| Context | [`Bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L102-L133): `state` | Derives its state from `resolution`. |
-| Code that uses | The `Pool` actions above; through `reveal`, [`PickService.picks_after_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L67-L69) | Call one method of the state and continue, or stop with its error. |
+| State | [`PoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L34-L81) | `status`, `close_picking`, `awaiting_resolution_count` and nine `require_*` checks. |
+| ConcreteState | [`OpenPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L84-L121), [`LockedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L124-L160), [`ClosedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L163-L197), [`ResolvedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L200-L203) | One class per phase. A Resolved Pool is a Closed one with every Bet resolved, so it only changes `status`. |
+| State | [`BetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L206-L220) | Picks, their withdrawal, the Resolution and deletion. |
+| ConcreteState | [`UnresolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L223-L233), [`ResolvedBetState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/states.py#L236-L246) | Allows, or refuses, all four. |
+| Context | [`Pool.state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/models.py#L292-L296), [`PoolListItem.state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/listing.py#L42-L49) | Both call `pool_state_at`. The list item answers "every Bet resolved?" from its counts. |
+| Context | [`Bet.state`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/models.py#L216-L218) | Derived from `resolution`. |
+| Code that uses | [`Pool.close_picking`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/models.py#L411-L418), [`Pool.pickable_bet`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/models.py#L546-L555), [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/244c8be3777215adf7b1e1c613ad072580464df6/backend/pools/models.py#L567-L582) and the other actions | Run the identity checks, then ask the state. |
 
 **Illustration:**
 
-```mermaid
-classDiagram
-    direction LR
-    class Pool {
-        <<Context>>
-        +deadline: datetime
-        +bets: tuple~Bet~
-        +state(now) PoolState
-        +add_bet(payload, by) NewBet
-        +request_join(by, now) Membership
-        +approve(user_id, by) Membership
-        +answer(bet_id, payload, by) Answer
-        +resolve(bet_id, payload, by, pick_ids) Bet
-        +reveal(picks) T
-    }
-    class Bet {
-        <<Context>>
-        +resolution: Resolution
-        +state() BetState
-        +resolve(payload, pick_ids)
-    }
-    class PoolState {
-        <<State>>
-        +status: PoolStatus
-        +reveal(picks) T
-        +require_bet_creation()
-        +require_pick()
-        +require_resolution()
-        +require_join()
-    }
-    class OpenPoolState {
-        <<ConcreteState>>
-    }
-    class LockedPoolState {
-        <<ConcreteState>>
-    }
-    class BetState {
-        <<State>>
-        +require_pick()
-        +require_resolution()
-    }
-    class UnresolvedBetState {
-        <<ConcreteState>>
-    }
-    class ResolvedBetState {
-        <<ConcreteState>>
-    }
-    Pool o--> "*" Bet : bets
-    Pool ..> PoolState : selects by deadline
-    Bet ..> BetState : selects by resolution
-    PoolState <|.. OpenPoolState
-    PoolState <|.. LockedPoolState
-    BetState <|.. UnresolvedBetState
-    BetState <|.. ResolvedBetState
-```
+![Class diagram of the State in the pools module. Pool and PoolListItem derive their PoolState through pool_state_at, which returns the Open, Locked, Closed or Resolved state. PoolState declares close_picking, awaiting_resolution_count and nine require checks. Bet derives its BetState from its Resolution.](../diagrams/3/pool-bet-state.svg)
 
-*Figure: State in the `pools` module. `Pool` and `Bet` derive their state on
-every call. At `232377a`, `now` is optional on `Pool.state`
-and `request_join`. A repeated pending request returns `None`.*
-[PlantUML source](../diagrams/3/pool-bet-state.puml) · [SVG](../diagrams/3/pool-bet-state.svg)
+*State in the `pools` module. One function derives the Pool's phase for the
+Pool and for the Pool list, and the Bet derives its own from its Resolution.*
+[PlantUML source](../diagrams/3/pool-bet-state.puml)
 
 ### Consequences and alternatives
 
 **Advantages.**
 
-- *A new phase leaves the actions unchanged.* It needs a `PoolStatus` value,
-  one `PoolState` subclass and the condition in `Pool.state()` that returns
-  it. `add_bet`, `request_join`, `approve`, `answer`, `resolve` and `reveal`
-  do not change. For example, moving the deadline to the present would
-  make the next call derive the locked state without a transition job.
-- *One place per phase.* What an open Pool allows, and the error for each
-  refusal, is one class.
-- *The state cannot disagree with the data.* It is derived from the deadline
-  and the Resolution on every call, never stored, so no code moves a Pool to
-  locked at its deadline and no stored phase can go stale.
+- *A new phase leaves the actions unchanged.* US46 added the Locked phase as
+  one class and two lines in the derivation
+  ([`2775f5b`](https://github.com/MESW-LES-2627/les-project-group-8/commit/2775f5b0d16ad581add746c6454548da13cb0971)).
+  `add_bet`, `answer` and `request_join` refuse in it without being edited.
+- *The phase cannot go stale.* It is derived on every call, so no job moves a
+  Pool to Closed at its deadline, and closing early (US45) only moves the
+  deadline.
+- *One place per phase*, with the errors it returns.
 
 **Disadvantages.**
 
-- *Indirection.* `Pool.answer` does not show when Picks close. A reader
-  follows `self.state()` into `states.py` and has to know which state applies
-  at that instant.
-- *A new action edits every state.* Join requests added `require_join` to
-  `PoolState` and to both of its states
+- *Mostly checks.* Nine of the eleven operations only allow or refuse, and the
+  work stays in the Pool, the same in every phase that allows it. A table from
+  phase and action to error would hold those nine. The classes earn their
+  place where the phase changes the result, in `close_picking` and the count.
+- *A new action edits every state.* Join requests added `require_join` to the
+  interface and to each phase
   ([`e84297e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e84297e710221708e20f71795a305be90e2506c3)).
-  Phases are cheap to add; actions are not.
-- *The order of the checks stays in the actions.* When a request breaks
-  several rules, the order of the calls decides the error:
-  [`Pool.resolve`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L291-L292)
-  asks the Bet's state before the Pool's, so a resolved Bet is a conflict even
-  before the deadline. The states cannot express that order.
-- *An open Pool reaches callers as an exception.* `reveal` raises
-  `PicksNotRevealed` before the deadline, and each caller catches it for its
-  own answer: the User's own Picks in
-  [`list_picks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/picks/service.py#L24-L29),
-  an empty leaderboard in
-  [`get_leaderboard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/service.py#L23-L26),
-  a conflict for a Record in
-  [`_scores_by_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/scores/service.py#L54-L59).
-- *More classes than two phases need.* `UnresolvedBetState` allows
-  everything; one `if` on `resolution` would be shorter today.
+- *The order of the checks stays in the actions.* `Pool.resolve` asks the
+  Bet's state before the Pool's, which decides the error when both refuse.
+- *Not everything in time is a phase.* Pick visibility (US48) depends on a
+  setting of each Pool and on each Bet's deadline, so it stays in
+  `Pool.bet_revealed`. The scores module also tests the deadline itself.
 
 **Alternatives.**
 
-- *A conditional on the phase in each action*, the code before this pattern:
-  each service compared `pool.status()` and the Bet's winner itself
-  ([`resolve_bet` at `6227ce4`, lines 65–68](https://github.com/MESW-LES-2627/les-project-group-8/blob/6227ce4b04031f764940d08c033d5733e463a6ea/backend/pools/service.py#L65-L68)).
-  Shortest with two phases, but every new phase edits every action, and each
-  action restates which phases allow it.
-- *A stored state that transitions*, the usual form of the pattern: the
-  Context keeps its current state object, and an event replaces it. Nothing
-  happens in the application when the deadline arrives. A scheduled job
-  could run late, and checking for a missed transition on every request
-  would bring the deadline comparison back into the request path.
-
-### Iteration 4 — which state decides each new action?
-
-At the deadline, [`ClosedPoolState`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L77-L96) now reports [`CLOSED`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L10-L12).
-[`Pool.state(now)`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L168-L179) still derives one of two
-states, and [`ResolveControl`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/frontend/src/lib/components/ResolveControl.svelte#L11-L28)
-uses the new name. [ADR 0009](../adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)
-reserves `LOCKED` for a separate Pick lock. That third phase is still planned.
-
-| Action | Which state decides? | Effect on the rules |
-| --- | --- | --- |
-| [Move the deadline or close picking now (US45)](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L219-L237) | [`PoolState.require_deadline_change`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L50-L96) | Both operations stop once the Pool closes. Editing the name can still succeed. |
-| [Approve all pending requests (US49)](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L317-L327) | `PoolState.require_join` | Approving one request and approving all share the same cutoff. Neither concrete state needed a new method. |
-| [Delete a Bet (US51)](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L198-L204) | [`BetState.require_deletion`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/states.py#L99-L129) | The Creator can delete an unresolved Bet on either side of the Pool deadline. A published Resolution prevents deletion. |
-
-US45 and US51 each added an operation to one state interface and both of
-its implementations. US49 reused an existing decision. The cost of a new
-action depends on whether it asks a new question of the state.
-
-Putting deletion on `PoolState` would have made both Pool phases consult
-the Bet to reach the same decision.
+- *A conditional on the deadline in each action*, the code before this
+  pattern. Shortest with two phases, but every new phase edits every action.
+- *A stored state that transitions*, the usual form of the pattern. A stored
+  state would need a scheduled update or a check whenever the Pool is
+  accessed. A late update could leave the stored phase inconsistent with the
+  deadline.
+- *A table of refusals.* Less code for the checks, but `close_picking` and
+  the count are behaviour, not entries, and they would go back to branches.
 
 ## 5.3. Dependency Injection — choosing each service's collaborators in one place
 
-The backend implementation and figure below describe [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/tree/0a00d85b92a940f7a445c2c98d45cdc649957d08) (7 December 2026).
+The code below is [`c0b733f`](https://github.com/MESW-LES-2627/les-project-group-8/tree/c0b733f7f07cbe90d035531cc9bd3b1cded3981b) (`staging`, 21 December 2026).
 
 Sources:
 
@@ -472,63 +247,70 @@ Sources:
 
 ### Problem in context
 
+**History.** The pattern came with
+[`b704aaf`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b704aaf7df7d4d77984f69097ca06bcfc2af2008) (#11, 21 October 2026).
+The clock joined in [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0a00d85b92a940f7a445c2c98d45cdc649957d08)
+(7 December), and the move to Postgres
+([ADR 0012](../adr/0012-flask-reaches-postgres-directly.md)) replaced the
+repositories and their wiring in `create_app` without changing the services'
+behaviour.
+
+Before `b704aaf`, each endpoint chose its own storage
+([`list_pools`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6208c93a0ba26a3653ac81ee282666d9c58055c/backend/app.py#L162-L176), [`create_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6208c93a0ba26a3653ac81ee282666d9c58055c/backend/app.py#L186-L220)). It used a
+store the tests had set on the app, else Supabase when its variables were set,
+else a module-level [in-memory store](https://github.com/MESW-LES-2627/les-project-group-8/blob/e6208c93a0ba26a3653ac81ee282666d9c58055c/backend/app.py#L151). A deployment that missed a
+variable kept running and lost every Pool on restart, each new endpoint would
+repeat the three branches, and the test double lived in production code. The
+Pool later had the same flaw with time.
+[`Pool.is_past_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L149-L150) read the system clock,
+so the [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us15_reveal_picks.py#L30-L35)
+patched `pools.models.datetime` to check Pick visibility exactly at the deadline.
+
 The services need collaborators whose implementation depends on where the code
-runs:
+runs.
 
 | Collaborator | In production | In the tests |
 | --- | --- | --- |
-| Storage of Users, Pools and Picks | Postgres repositories | in-memory fakes |
+| Storage of Users, Pools and Picks | Postgres repositories, one transaction per request | in-memory fakes |
 | Access-token check | Supabase's published keys | one test key |
 | The current time | the system clock | a time the test sets |
 
-The set grows: another storage, another identity provider or another source of
-time adds a row. A class that builds or finds its own collaborators must know
-every option and how to configure it. The clock worked this way before
-`0a00d85`: the Pool read the system time itself
-([`is_past_deadline` at `232377a`, lines 149–150](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/pools/models.py#L149-L150)),
-so tests replaced it by patching the module
-([`test_us15` at `232377a`, lines 30–35](https://github.com/MESW-LES-2627/les-project-group-8/blob/232377afd8229e2fc095c6ec842c3baa9a766341/backend/tests/acceptance/test_us15_reveal_picks.py#L30-L35)).
-
-The problem is choosing each implementation without the code that uses it
-knowing which one it got.
+The problem is to choose each implementation once, where the app is
+assembled, so that a missing configuration fails at start-up and the code that
+uses a collaborator never knows which one it got.
 
 ### The pattern: selection and implementation
 
-**Pattern and rationale.** We applied Dependency Injection. A separate assembler gives each object the implementations it depends on, so the configuration of the services is apart from their use [1]. The assembler is a Composition Root, one place at the application's entry point where the object graph is composed [2], written by hand without a DI container, which Seemann calls Pure DI [3]. Configuring and using happen in different places:
-
-- **Configuration**, once per app, in
-  [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65), the function Gunicorn calls to start
-  the backend. It takes the repositories, verifier and clock it is given, or
-  builds the Postgres ones, the verifier for the published keys and the system
-  clock ([lines 38–45](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L38-L45)). Then it builds the services,
-  guards and blueprints and hands each its collaborators
-  ([lines 47–63](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L63)).
-- **Use**, everywhere else: `PoolService` calls `self._repository` and
-  `self._clock()`, a route calls its service, a guard calls
-  `verifier.user_id(token)`. None of them knows which implementation it holds.
-
-In the running backend, `app.py` is the only module that imports the concrete
-repositories. When the caller supplies no connection pool or verifier,
-`create_app` calls [`create_connection_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/44678a8/backend/shared/db.py#L15-L30)
-and [`TokenVerifier.from_env`](https://github.com/MESW-LES-2627/les-project-group-8/blob/44678a8/backend/shared/auth.py#L46-L51)
-to read `DATABASE_URL` and `JWKS_URL` from the environment.
-The services pass `now=self._clock()` to the Pool
-([`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/models.py#L269-L278)), which holds no clock.
-
-Fowler's assembler injects an implementation of a Java interface [1]. Our
-repositories share an implicit interface. A fake fits where a Postgres
-repository does by providing the methods the service calls.
+**Pattern and rationale.** We use Dependency Injection. A separate assembler
+gives each object the implementations it depends on, so configuring the
+services is apart from using them [1]. The assembler is a Composition Root,
+one place at the entry point where the object graph is composed [2], written
+by hand without a container, which Seemann calls Pure DI [3].
+[`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L31-L71), the function Gunicorn calls, takes the
+parts it is given or builds the production ones
+([lines 44–51](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L44-L51)), then builds the services, guards and
+Blueprints and hands each its collaborators ([lines 53–69](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L53-L69)).
+In the running backend it is the only module that imports a concrete
+repository, and the only caller of the two functions that read the environment.
+That is configuration, done once. Use happens in the services, routes and
+guards, which call `self._repository` or `self._clock()` without knowing what
+they hold. The clock stops before the domain. The services read it and pass the
+instant to the Pool, as [`PickService.save_pick`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L134-L135)
+does with [`Pool.answer`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/models.py#L575-L577), so the Pool holds no
+clock and judges its rules against the time it receives. In Python the
+repositories share an implicit interface, so a fake fits by having the methods
+the service calls.
 
 **Mapping to the implementation.**
 
 | Role | Concrete implementation | Explanation |
 | --- | --- | --- |
-| Composition Root, the assembler [1], [2] | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L31-L65) | Builds the whole graph by hand [3]. The tests build their own app through it, passing other parts ([`client` fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/conftest.py#L32-L42)), which Flask's application factory is meant for [5]. |
-| Constructor Injection [1] | Services: [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/users/service.py#L12-L13), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/service.py#L13-L15), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L18-L21), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/resolutions/service.py#L11-L14), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/scores/service.py#L16-L19) | Each receives the collaborators it uses: its repository, if it has one, and the services it calls. `PoolService`, `PickService` and `ResolutionService` also receive the clock. |
-| Constructor Injection [1] | Repositories: [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/users/repository.py#L19-L20), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/pools/repository.py#L46-L47), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/picks/repository.py#L18-L19) | Each receives the getter for the request's connection, which [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/shared/db.py#L42) returns for the pool that [`create_connection_pool`](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/shared/db.py#L24) builds from `DATABASE_URL` ([`create_app`, lines 44–48](https://github.com/MESW-LES-2627/les-project-group-8/blob/1f83dac40cc7272ed0437146201971d0adf386f9/backend/app.py#L44-L48)). |
-| Constructor Injection [1] | [`TokenVerifier`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L30-L31) | Receives the function that finds a token's signing key: from the published keys ([`for_jwks`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L38-L43)) or one test key ([`for_public_key`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L33-L36)). |
-| Constructor Injection [1], in a factory function | [`create_pools_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/pools/routes.py#L22-L24) and the other `create_*_blueprint`, [`create_login_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L69), [`create_viewer_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/auth.py#L87) | Each receives its collaborators once, from `create_app`, and builds a Blueprint or a guard that keeps them in a closure. Fowler's forms are written for classes; we treat these factories as constructors, since they play that role. |
-| Dependencies with two implementations | [`Clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L6): [`system_clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/shared/clock.py#L9-L10) or [`FakeClock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/fakes.py#L32-L39). Repositories: `Postgres*Repository` or `Fake*Repository` | The code that uses them sees only the calls it makes. |
+| Composition Root [1], [2] | [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/app.py#L31-L71) | Builds the graph by hand [3]. The tests call it with other parts ([`client` fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/conftest.py#L33-L43)), which Flask's application factory is meant for [5]. |
+| Constructor Injection [1] | [`UserService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/users/service.py#L14-L15), [`PoolService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/service.py#L25-L27), [`PickService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L17-L20), [`ResolutionService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/resolutions/service.py#L12-L15), [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/scores/service.py#L16-L20) | Each receives its repository, if it has one, the services it calls and, except `UserService`, the clock. |
+| Constructor Injection [1] | [`PostgresUserRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/users/repository.py#L21-L22), [`PostgresPoolRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/repository.py#L63-L64), [`PostgresPickRepository`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/repository.py#L22-L23) | Each receives `get_connection`, which [`use_request_transaction`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/db.py#L38-L72) returns for the request's transaction. |
+| Constructor Injection [1] | [`TokenVerifier`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/auth.py#L27-L51) | Receives how to find a token's signing key, from the published keys (`for_jwks`) or one test key (`for_public_key`). |
+| Constructor Injection, in a factory function | `create_*_blueprint`, such as [`create_pools_blueprint`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/pools/routes.py#L22-L24), and [`create_login_guard`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/auth.py#L69) | Receive their collaborators once and keep them in a closure. We treat these factories as constructors because they play that role. |
+| Two implementations of a dependency | [`Clock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/shared/clock.py#L6-L10), with `system_clock` or [`FakeClock`](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/fakes.py#L38-L45), and `Postgres*Repository` or `Fake*Repository` | The code that uses them sees only the calls it makes. |
 
 **Illustration:**
 
@@ -537,7 +319,7 @@ classDiagram
     direction LR
     class create_app {
         <<Composition Root>>
-        +create_app(user_repo, pool_repo, pick_repo, token_verifier, clock) Flask
+        +create_app(user_repo, pool_repo, pick_repo, token_verifier, clock, db_pool) Flask
     }
     class client_fixture {
         <<Test composition>>
@@ -574,73 +356,52 @@ classDiagram
     Clock <|.. FakeClock : in tests
 ```
 
-*Figure: Dependency Injection for the pools slice. `create_app` chooses each
-implementation; `PoolService` and `PickService` only use what they receive.*
-[PlantUML source](../diagrams/3/dependency-injection.puml)
+*Dependency Injection for the pools slice. `create_app` chooses each
+implementation, and `PoolService` and `PickService` only use what they receive.*
 
 ### Consequences and alternatives
 
 **Advantages.**
 
-- *Configuration in one place.* A replacement repository that supports the
-  same operations can be wired in `create_app` without changing the services
-  or routes [1].
-- *Explicit dependencies.* The constructor tells us that `PickService` needs
-  both a way to store Picks and a way to ask about Pools. We can see why
-  `PoolService` must be built first without tracing a request.
-- *The tests build the same app with other parts.* The [client fixture](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/conftest.py#L32-L42)
-  calls `create_app` with in-memory repositories, a verifier that trusts
-  a test key and a clock the test controls. A request still goes through
-  the production routes, services and domain rules. For example, the
-  [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/tests/acceptance/test_us15_reveal_picks.py#L11-L39)
-  makes the same request just before and exactly at the deadline to check
-  when Ana can see Bruno's Pick, without waiting or patching the Pool.
-- *No container.* The graph is plain Python in one function [3].
+- *An implementation is replaced without changing its users.* The three
+  commits that moved to Psycopg, [`7d3a4f0`](https://github.com/MESW-LES-2627/les-project-group-8/commit/7d3a4f044c72c964bc65dc27a9ce1d569fb750f6)
+  (connections and Users), [`6f61dd8`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6f61dd88a5700ad119d23fe637d83922a152bbed) (Picks) and
+  [`1f83dac`](https://github.com/MESW-LES-2627/les-project-group-8/commit/1f83dac40cc7272ed0437146201971d0adf386f9) (Pools), changed one comment in the services. The
+  Repository pattern kept the operations the same ([§5.6](#56-repositories--keeping-the-database-behind-collections-of-aggregates)), and injection kept
+  the choice of implementation in `create_app`.
+- *An existing dependency reaches another user.* When US34 made scoring depend
+  on time, `ScoreService` got the clock as one more constructor argument
+  ([`39cf2e9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/39cf2e9ff87528e77314807d9dc150f20098b13f)). The callers of
+  `create_app` still pass a single clock.
+- *The tests run the production code with other parts.* A request goes
+  through the real routes, services and domain rules. The
+  [US15 test](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/tests/acceptance/test_us15_reveal_picks.py#L13-L40) sets the
+  clock a microsecond before and at the deadline, without waiting or patching.
 
 **Disadvantages.**
 
-- *A trade-off of using Python's duck typing.* A fake can stand in for a
-  repository without inheriting from a common base class. Since we declare
-  no repository interface, `create_app` can accept a fake that lacks
-  `create_or_replace`. The missing method only surfaces when [the service tries to save a valid Pick](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/picks/service.py#L96-L109).
-- *The assembly is manual.* When a service gains a collaborator, its call in
-  `create_app` has to change and, if needed, the order of construction:
-  `PickService` needs `PoolService` first
-  ([lines 47–53](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L53)).
+- *Nothing checks the implicit interface.* This comes from our choice of
+  implicit interfaces, not from injection. `create_app` accepts a fake that
+  lacks `create_or_replace`, and the error only appears when
+  [a Pick is saved](https://github.com/MESW-LES-2627/les-project-group-8/blob/c0b733f7f07cbe90d035531cc9bd3b1cded3981b/backend/picks/service.py#L124-L136). A `Protocol` per
+  repository would let a type checker catch it, at the cost of declaring and
+  maintaining each interface.
+- *The assembly is manual.* A new collaborator changes the constructor call
+  and sometimes the order. `PickService` needs `PoolService` first.
 
 **Alternatives.**
 
-- *Each class builds its own collaborators.* A service would create its
-  repository from the environment, as the Pool read the system time before
-  `0a00d85`. Shorter, but every class knows the configuration, and tests
-  replace implementations by patching modules.
-- *A Service Locator*, such as services kept in Flask's `current_app.config`
-  and fetched by each class. Fowler finds it roughly equivalent to injection
-  for application classes, with a slight edge, and prefers injection for
-  classes used in several applications [1]. Seemann calls it an anti-pattern,
-  because it hides a class's dependencies until run time [4]. We chose
-  injection so that each class's collaborators show in its signature.
-- *A DI container library.* It builds the graph from registrations. Five
-  services, three repositories, a verifier and a clock fit in one readable
-  function [3].
-
-### Iteration 4 — the clock reaches scoring
-
-US34 added Pool wins to a User's Record. A User can lead a Pool while a
-Bet still awaits its Resolution. To count that lead as a win, the Pool
-must be past its deadline, contain at least one Bet and have a Resolution
-for every Bet ([`Pool.is_resolved`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/pools/models.py#L168-L173)).
-Scoring now needs the time as well as the results.
-
-At [`0a00d85`](https://github.com/MESW-LES-2627/les-project-group-8/blob/0a00d85b92a940f7a445c2c98d45cdc649957d08/backend/app.py#L47-L51), `ScoreService` received three services.
-The only change to [`create_app`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/app.py#L47-L51) was to pass it the
-same clock as the other three time-dependent services. [`ScoreService`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/service.py#L16-L40)
-reads that clock and passes the instant to [`UserRecord.of`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b1216dd20903a68d2ab64da1c2e38ce4f80585c3/backend/scores/models.py#L108-L125).
-The model can use one instant for every Pool in the Record.
-
-Adding a fourth service that needs the clock required one more constructor
-argument. The caller of `create_app` still supplies a single clock, regardless
-of how many services use it.
+- *Each class builds its own collaborators*, as the Pool read the time before
+  `0a00d85`. Shorter, but every class knows the configuration and tests patch
+  modules.
+- *A Service Locator*, such as services kept in `current_app.config`. Fowler
+  finds it roughly equivalent for application classes [1], and Seemann calls it
+  an anti-pattern because it hides dependencies until run time [4]. We chose
+  injection so each class's collaborators show in its signature.
+- *A DI container library.* It resolves dependencies by itself as the graph
+  grows, but adds registrations or naming conventions to learn. With five
+  services, three repositories, a verifier and a clock, manual assembly still
+  fits in one readable function and shows the construction order [3].
 
 ## 5.4. Layered Architecture — separating business rules from HTTP and storage
 
