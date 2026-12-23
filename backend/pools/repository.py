@@ -11,11 +11,11 @@ from psycopg import Connection
 from psycopg.errors import InvalidRegularExpression, QueryCanceled
 from psycopg.types.json import Jsonb
 
-from shared.clock import Clock
 from shared.db import execute
 
 from .answers import AnswerType, answer_strategy_for
 from .listing import PoolListItem, PoolSearch
+from .locks import PoolLock
 from .models import (
     UNSET,
     Bet,
@@ -56,6 +56,13 @@ _MEMBERSHIP_COLUMNS = "m.status, m.created_at, u.id AS user_id, u.name"
 
 # The ids of the Pools one User (the single parameter) is a Member of.
 _MEMBER_POOL_IDS = "SELECT pool_id FROM memberships WHERE user_id = %s AND status = 'member'"
+
+# The weakest clause that covers each kind of write. A request that only reads waits for none of them.
+_LOCK_CLAUSES = {
+    PoolLock.SHARED: "FOR SHARE",
+    PoolLock.EXCLUSIVE: "FOR NO KEY UPDATE",
+    PoolLock.DELETE: "FOR UPDATE",
+}
 
 # Bounds a user-supplied name search: Flask connects as an owner role with no timeout of its own (US40).
 _SEARCH_STATEMENT_TIMEOUT = "8s"
@@ -126,7 +133,10 @@ class PostgresPoolRepository:
             raise
         return [_to_list_item(row, viewer_id) for row in rows]
 
-    def get_pool(self, pool_id: str) -> Pool | None:
+    def get_pool(self, pool_id: str, lock: PoolLock | None = None) -> Pool | None:
+        """The Pool, locked first if the request is going to write."""
+        if lock is not None:
+            self._lock_pool("id = %s", (pool_id,), lock)
         pools = self._pools("p.id = %s", (pool_id,))
         return pools[0] if pools else None
 
@@ -140,8 +150,9 @@ class PostgresPoolRepository:
         ).fetchall()
         return {str(row["id"]): row["picks"] for row in rows}
 
-    def get_pool_for_bet(self, bet_id: str) -> Pool | None:
-        """Return the owning Pool with only the requested Bet loaded."""
+    def get_pool_for_bet(self, bet_id: str, lock: PoolLock) -> Pool | None:
+        """Lock the owning Pool and return it with only the requested Bet loaded."""
+        self._lock_pool("id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), lock)
         pools = self._pools("p.id = (SELECT pool_id FROM bets WHERE id = %s)", (bet_id,), only_bet_id=bet_id)
         return pools[0] if pools else None
 
@@ -150,6 +161,10 @@ class PostgresPoolRepository:
         if not pool_ids:
             return []
         return self._pools("p.id = ANY(%s::uuid[])", (list(pool_ids),))
+
+    def _lock_pool(self, condition: str, params: tuple, lock: PoolLock) -> None:
+        """A statement of its own, so the ones that read the Pool see what was committed while this one waited."""
+        execute(self._get_connection(), f"SELECT 1 FROM pools WHERE {condition} {_LOCK_CLAUSES[lock]}", params)
 
     def _pools(self, condition: str, params: tuple, only_bet_id: str | None = None) -> list[Pool]:
         """The Pools matching `condition`, each with its Members and its Bets (only `only_bet_id`, if given)."""
@@ -209,14 +224,8 @@ class PostgresPoolRepository:
         ).fetchone()["id"]
         return self.get_pool(pool_id)
 
-    def update_pool(self, pool_id: str, changes: PoolChanges, now: datetime) -> Pool | None:
-        """Save the fields `changes` sets and return the Pool, or None if it no longer accepts them.
-
-        A new deadline or Pick lock is saved only while the stored row still allows it (`_timing_guards`),
-        so a Pool closed or locked after it was read is never changed by a stale check (US45, US46).
-        A visibility change is also refused if a concurrent reveal or the passing deadline would
-        let it hide a Bet that is already revealed (US48).
-        """
+    def update_pool(self, pool_id: str, changes: PoolChanges) -> Pool | None:
+        """Save the fields `changes` sets and return the Pool."""
         values = {
             column: value
             for column, value in (
@@ -233,105 +242,35 @@ class PostgresPoolRepository:
             values["pick_visibility"] = changes.pick_visibility.value
         if changes.reveal_at is not UNSET:
             values["reveal_at"] = changes.reveal_at
-        if not values:
-            # Nothing to save, as in the fake: the Pool as it is, or None if there is none.
-            return self.get_pool(pool_id)
-        assignments = ", ".join(f"{column} = %s" for column in values)
-        schedule_changed = {"deadline", "lock_at", "pick_visibility", "reveal_at"} & values.keys()
-        connection = self._get_connection()
-        if not schedule_changed:
-            updated = execute(
-                connection,
-                f"UPDATE pools SET {assignments} WHERE id = %s",
-                (*values.values(), pool_id),
-            ).rowcount
-            return self.get_pool(pool_id) if updated else None
-        # Sample the time only after any competing Pool write has finished.
-        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR NO KEY UPDATE", (pool_id,))
-        guards, guard_params = _timing_guards(changes)
-        cte, cte_params, visibility_guard = _visibility_guard(changes, now)
-        updated = execute(
-            connection,
-            f"{cte}UPDATE pools AS p SET {assignments} FROM t WHERE p.id = %s{guards}{visibility_guard}",
-            (*cte_params, *values.values(), pool_id, *guard_params),
-        ).rowcount
-        return self.get_pool(pool_id) if updated else None
+        if values:
+            assignments = ", ".join(f"{column} = %s" for column in values)
+            execute(
+                self._get_connection(), f"UPDATE pools SET {assignments} WHERE id = %s", (*values.values(), pool_id)
+            )
+        return self.get_pool(pool_id)
 
-    def delete_pool(self, pool_id: str, creator_id: str) -> bool:
-        """Delete the Creator's Pool only while none of its Bets is resolved (US52).
+    def delete_pool(self, pool_id: str) -> None:
+        """Delete the Pool. The database cascades to its Bets, Outcomes, Picks and Memberships (US52)."""
+        execute(self._get_connection(), "DELETE FROM pools WHERE id = %s", (pool_id,))
 
-        The database cascades to its Bets, Outcomes, Picks and Memberships. Locking the Pool keeps new
-        Bets out, and locking its Bets waits for a Resolution still being written, so the guard reads
-        every Bet as it is when the Pool is deleted. A Resolution that comes after finds no Bet.
-        """
-        connection = self._get_connection()
-        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR UPDATE", (pool_id,))
-        execute(connection, "SELECT 1 FROM bets WHERE pool_id = %s FOR UPDATE", (pool_id,))
-        return bool(execute(
-            connection,
-            "DELETE FROM pools p WHERE p.id = %s AND p.creator_id = %s"
-            " AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id AND b.resolved)",
-            (pool_id, creator_id),
-        ).rowcount)
-
-    def _hold_open(self, pool_id: str, clock: Clock) -> bool:
-        """Whether the Pool is open, sharing its row lock so no change to its times commits before this request does.
-
-        The clock is read once the lock is held. The Creator can lock Picks while this request
-        waits for it, even if the Pool was open when it arrived.
-        """
-        execute(self._get_connection(), "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
-        return self._pool_is_open(pool_id, clock)
-
-    def _pool_is_open(self, pool_id: str, clock: Clock) -> bool:
-        return execute(
-            self._get_connection(),
-            "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
-            (pool_id, clock()),
-        ).fetchone() is not None
-
-    def add_join_request(self, pool_id: str, request: Membership, clock: Clock) -> Membership | None:
-        """Saves a pending request; None if the Pool is no longer open or the User already has a row for it."""
-        if not self._hold_open(pool_id, clock):
-            return None
-        return _only(self._membership_write(
-            "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')"
-            " ON CONFLICT (pool_id, user_id) DO NOTHING",
-            (pool_id, request.user.id),
-        ))
-
-    def approve_join_request(self, pool_id: str, user_id: str, clock: Clock) -> Membership | None:
-        """Turns a pending request into a membership; None if it is no longer pending or the Pool no longer open."""
-        approved = self._approve_pending_requests(pool_id, clock, user_id)
-        return _only(approved) if approved is not None else None
-
-    def approve_all_join_requests(self, pool_id: str, clock: Clock) -> list[Membership] | None:
-        """Turns every pending request into a membership, oldest first; None if the Pool is no longer open."""
-        approved = self._approve_pending_requests(pool_id, clock)
-        return oldest_first(approved) if approved is not None else None
-
-    def _approve_pending_requests(
-        self, pool_id: str, clock: Clock, user_id: str | None = None,
-    ) -> list[Membership] | None:
-        connection = self._get_connection()
-        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
-        # Lock only the pending requests this approval can update, in a stable order.
-        pending = execute(
-            connection,
-            "SELECT user_id FROM memberships WHERE pool_id = %s AND status = 'requested'"
-            " AND (%s::uuid IS NULL OR user_id = %s)"
-            " ORDER BY user_id FOR NO KEY UPDATE",
-            (pool_id, user_id, user_id),
-        ).fetchall()
-        if not self._pool_is_open(pool_id, clock):
-            return None
-        if not pending:
-            return []
+    def add_join_request(self, pool_id: str, request: Membership) -> Membership:
+        """Saves a pending request."""
         return self._membership_write(
-            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'"
-            " AND user_id = ANY(%s::uuid[])",
-            (pool_id, [row["user_id"] for row in pending]),
-        )
+            "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')",
+            (pool_id, request.user.id),
+        )[0]
+
+    def approve_join_request(self, pool_id: str, user_id: str) -> Membership:
+        """Turns a pending request into a membership."""
+        return self._membership_write(
+            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND user_id = %s", (pool_id, user_id)
+        )[0]
+
+    def approve_all_join_requests(self, pool_id: str) -> list[Membership]:
+        """Turns every pending request into a membership, oldest first."""
+        return oldest_first(self._membership_write(
+            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'", (pool_id,)
+        ))
 
     def _membership_write(self, write: str, params: tuple) -> list[Membership]:
         """Runs `write` on memberships and returns every row it wrote, with its User's name."""
@@ -342,111 +281,70 @@ class PostgresPoolRepository:
         ).fetchall()
         return [_to_membership(row) for row in rows]
 
-    def delete_membership(self, pool_id: str, user_id: str, status: MembershipStatus) -> bool:
-        """Deletes the row only while it still has `status`; False if there was none."""
-        return bool(execute(
-            self._get_connection(),
-            "DELETE FROM memberships WHERE pool_id = %s AND user_id = %s AND status = %s",
-            (pool_id, user_id, status.value),
-        ).rowcount)
+    def delete_membership(self, pool_id: str, user_id: str) -> None:
+        """Deletes a pending request or a membership."""
+        execute(
+            self._get_connection(), "DELETE FROM memberships WHERE pool_id = %s AND user_id = %s", (pool_id, user_id)
+        )
 
-    def delete_unresolved_bet(self, pool_id: str, bet_id: str) -> bool:
-        """Delete only an unresolved row. The database cascades to its Outcomes and Picks."""
-        return bool(execute(
-            self._get_connection(),
-            "DELETE FROM bets WHERE pool_id = %s AND id = %s AND NOT resolved", (pool_id, bet_id)
-        ).rowcount)
+    def delete_bet(self, bet_id: str) -> None:
+        """Delete the Bet. The database cascades to its Outcomes and Picks."""
+        execute(self._get_connection(), "DELETE FROM bets WHERE id = %s", (bet_id,))
 
-    def resolve_bet(self, pool_id: str, bet_id: str, winning_outcome_id: str) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, "winning_outcome_id", winning_outcome_id)
+    def resolve_bet(self, bet_id: str, winning_outcome_id: str) -> Bet:
+        return self._write_resolution(bet_id, "winning_outcome_id", winning_outcome_id)
 
-    def resolve_text_bet(self, pool_id: str, bet_id: str, judgements: Mapping[str, bool]) -> Bet | None:
-        return self._write_resolution(pool_id, bet_id, "text_judgements", Jsonb(dict(judgements)))
+    def resolve_text_bet(self, bet_id: str, judgements: Mapping[str, bool]) -> Bet:
+        return self._write_resolution(bet_id, "text_judgements", Jsonb(dict(judgements)))
 
-    def _write_resolution(self, pool_id: str, bet_id: str, column: str, value: object) -> Bet | None:
-        row = execute(
-            self._get_connection(),
-            f"WITH b AS (UPDATE bets SET {column} = %s WHERE pool_id = %s AND id = %s AND NOT resolved RETURNING *)"
-            f" SELECT {_BET_COLUMNS} FROM b",
-            (value, pool_id, bet_id),
-        ).fetchone()
-        return _to_bet(row) if row else None
+    def _write_resolution(self, bet_id: str, column: str, value: object) -> Bet:
+        return self._bet_write(f"UPDATE bets SET {column} = %s WHERE id = %s", (value, bet_id))
 
-    def create_bet(self, pool_id: str, new_bet: NewBet, clock: Clock) -> Bet | None:
-        """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither.
-
-        None if the Pool is no longer open.
-        """
-        if not self._hold_open(pool_id, clock):
-            return None
+    def create_bet(self, pool_id: str, new_bet: NewBet) -> Bet:
+        """Saves the Bet and its Outcomes in the request's transaction: both or, if one fails, neither."""
         bet_id = execute(
             self._get_connection(),
             "INSERT INTO bets (pool_id, statement, presentation, answer_type) VALUES (%s, %s, %s, %s) RETURNING id",
             (pool_id, new_bet.statement, new_bet.presentation.value, new_bet.answer_type.value),
         ).fetchone()["id"]
-        # Text Bets have no options, so this inserts nothing for them.
-        execute(
-            self._get_connection(),
-            "INSERT INTO outcomes (bet_id, label, position)"
-            " SELECT %s, label, ord - 1 FROM unnest(%s::text[]) WITH ORDINALITY AS o(label, ord)",
-            (bet_id, list(new_bet.options)),
-        )
+        self._insert_outcomes(bet_id, new_bet.options)
         row = execute(
             self._get_connection(), f"SELECT {_BET_COLUMNS} FROM bets b WHERE b.id = %s", (bet_id,)
         ).fetchone()
         return _to_bet(row)
 
-    def update_bet(self, pool_id: str, bet_id: str, changes: BetChanges, clock: Clock) -> Bet | None:
-        """Save the fields `changes` sets and return the Bet, or None if it no longer accepts them (US50).
+    def update_bet(self, bet_id: str, changes: BetChanges) -> Bet:
+        """Save the fields `changes` sets and return the Bet (US50).
 
-        Saved only before the deadline and while the Bet is unresolved. Outcomes and
-        answer type can change only before the Pick lock and while the Bet has no Picks.
+        New Outcomes replace the old ones. The Bet has no Picks then, so deleting them cascades to none.
         """
-        connection = self._get_connection()
-        # Pool deletion takes locks in the same order. Keep the Pool's times stable,
-        # then wait for any active Pick or Resolution on the Bet.
-        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
-        expected_type = changes.expected_answer_type
-        if execute(
-            connection,
-            "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved"
-            " AND answer_type = COALESCE(%s, answer_type) FOR UPDATE",
-            (bet_id, pool_id, expected_type.value if expected_type is not None else None),
-        ).fetchone() is None:
-            return None
-        # Read the clock after both waits. The Pool can lock or close during them.
-        now = clock()
-        if execute(
-            connection,
-            "SELECT 1 FROM pools WHERE id = %s AND deadline > %s AND (NOT %s OR %s < COALESCE(lock_at, deadline))",
-            (pool_id, now, changes.changes_structure, now),
-        ).fetchone() is None:
-            return None
-        # A statement of its own, so it sees a Pick committed while the lock was awaited.
-        if changes.changes_structure and execute(
-            connection, "SELECT EXISTS (SELECT 1 FROM picks WHERE bet_id = %s) AS picked", (bet_id,)
-        ).fetchone()["picked"]:
-            return None
         if changes.options is not None:
-            # No Pick points at them, so deleting them cascades to none. A text Bet gets no Outcomes.
-            execute(connection, "DELETE FROM outcomes WHERE bet_id = %s", (bet_id,))
-            execute(
-                connection,
-                "INSERT INTO outcomes (bet_id, label, position)"
-                " SELECT %s, label, ord - 1 FROM unnest(%s::text[]) WITH ORDINALITY AS o(label, ord)",
-                (bet_id, list(changes.options)),
-            )
-        row = execute(
-            connection,
-            "WITH b AS (UPDATE bets SET statement = coalesce(%s, statement),"
-            " answer_type = coalesce(%s, answer_type), presentation = coalesce(%s, presentation)"
-            f" WHERE id = %s RETURNING *) SELECT {_BET_COLUMNS} FROM b",
+            execute(self._get_connection(), "DELETE FROM outcomes WHERE bet_id = %s", (bet_id,))
+            self._insert_outcomes(bet_id, changes.options)
+        return self._bet_write(
+            "UPDATE bets SET statement = coalesce(%s, statement),"
+            " answer_type = coalesce(%s, answer_type), presentation = coalesce(%s, presentation) WHERE id = %s",
             (
                 changes.statement,
                 changes.answer_type.value if changes.answer_type is not None else None,
                 changes.presentation.value if changes.presentation is not None else None,
                 bet_id,
             ),
+        )
+
+    def _insert_outcomes(self, bet_id: str, options: tuple[str, ...]) -> None:
+        """Text Bets have no options, so this inserts nothing for them."""
+        execute(
+            self._get_connection(),
+            "INSERT INTO outcomes (bet_id, label, position)"
+            " SELECT %s, label, ord - 1 FROM unnest(%s::text[]) WITH ORDINALITY AS o(label, ord)",
+            (bet_id, list(options)),
+        )
+
+    def _bet_write(self, write: str, params: tuple) -> Bet:
+        """Runs `write` on one Bet and returns it as saved."""
+        row = execute(
+            self._get_connection(), f"WITH b AS ({write} RETURNING *) SELECT {_BET_COLUMNS} FROM b", params
         ).fetchone()
         return _to_bet(row)
 
@@ -455,65 +353,6 @@ def _literal_pattern(text: str) -> str:
     """A POSIX regex matching `text` exactly, for case-insensitive "contains" without regex mode (US40)."""
     metacharacters = set("\\.^$|?*+()[]{}")
     return "".join(f"\\{char}" if char in metacharacters else char for char in text)
-
-
-def _timing_guards(changes: PoolChanges) -> tuple[str, tuple]:
-    """The conditions the stored row must still meet for `changes` to apply, checked in the UPDATE itself.
-
-    A Pool closed after it was read is never reopened (US45), Lock picks now never moves a lock that
-    already passed, and the saved row always keeps `lock_at <= deadline` (US46).
-    """
-    guards: list[tuple[str, tuple]] = []
-    if changes.deadline is not None or changes.lock_at is not UNSET:
-        guards.append(("p.deadline > t.at", ()))
-    if changes.require_unlocked:
-        guards.append(("(p.lock_at IS NULL OR p.lock_at > t.at)", ()))
-    if changes.deadline is not None and changes.lock_at is UNSET:
-        guards.append(("(lock_at IS NULL OR lock_at <= %s)", (changes.deadline,)))
-    if isinstance(changes.lock_at, datetime) and changes.deadline is None:
-        guards.append(("deadline >= %s", (changes.lock_at,)))
-    conditions = "".join(f" AND {condition}" for condition, _ in guards)
-    return conditions, tuple(param for _, params in guards for param in params)
-
-
-def _visibility_guard(changes: PoolChanges, now: datetime) -> tuple[str, tuple, str]:
-    """SQL that refuses a visibility change hiding a Bet already revealed at the UPDATE's time (US48).
-
-    The model decides from the Pool it read; this rechecks the stored settings in the same
-    statement, so a concurrent Reveal now or a deadline passing cannot be overwritten.
-    """
-    cte = (
-        "WITH t AS MATERIALIZED (SELECT GREATEST(%s::timestamptz, clock_timestamp()) AS at,"
-        " %s::timestamptz AS new_deadline,"
-        " %s::text AS new_visibility, %s::boolean AS set_reveal, %s::timestamptz AS new_reveal) "
-    )
-    params = (
-        now,
-        changes.deadline,
-        changes.pick_visibility.value if changes.pick_visibility is not None else None,
-        changes.reveal_at is not UNSET,
-        changes.reveal_at if isinstance(changes.reveal_at, datetime) else None,
-    )
-    old_revealed = (
-        "(p.pick_visibility = 'always' OR (t.at >= p.deadline"
-        " AND (p.pick_visibility <> 'at_reveal_time' OR t.at >= p.reveal_at)))"
-    )
-    new_visibility = "COALESCE(t.new_visibility, p.pick_visibility)"
-    new_reveal = "CASE WHEN t.set_reveal THEN t.new_reveal ELSE p.reveal_at END"
-    new_deadline = "COALESCE(t.new_deadline, p.deadline)"
-    new_revealed = (
-        f"({new_visibility} = 'always' OR (t.at >= {new_deadline}"
-        f" AND ({new_visibility} <> 'at_reveal_time' OR t.at >= {new_reveal})))"
-    )
-    guard = (
-        f" AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.pool_id = p.id"
-        f" AND {old_revealed} AND NOT {new_revealed})"
-    )
-    return cte, params, guard
-
-
-def _only(memberships: list[Membership]) -> Membership | None:
-    return memberships[0] if memberships else None
 
 
 def _to_pool(

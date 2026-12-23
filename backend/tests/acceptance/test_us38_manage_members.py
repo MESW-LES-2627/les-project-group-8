@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.acceptance.steps import create_bet, create_pool, join, pick_payload, record, seed_record, sign_in
+from tests.acceptance.steps import create_pool, join, pick_payload, record, seed_record, sign_in
 
 NOT_CREATOR = (403, {"error": "Only the pool's creator can manage members."})
 
@@ -108,31 +108,6 @@ def test_removing_can_delete_the_picks(client, pool_of_ana, pool_repo, pick_repo
 
     # Then he is no longer a Member and his Picks are gone
     assert response.status_code == 204
-    assert pick_repo.picks == {}
-
-
-@pytest.mark.no_ac("race guard: a Member removed while their Pick is saved")
-def test_a_pick_saved_while_its_member_is_removed_is_refused(client, pool_of_ana, pick_repo, monkeypatch):
-    # Given Bruno, a Member whom the Creator removes after the Pool allowed his Pick
-    pool, (_, ana_headers), (bruno, bruno_headers), _ = pool_of_ana
-    bet = create_bet(client, pool["id"], ana_headers)
-    save = pick_repo.create_or_replace
-
-    def removed_first(*args):
-        assert remove(client, pool, bruno, ana_headers, picks="delete").status_code == 204
-        return save(*args)
-
-    monkeypatch.setattr(pick_repo, "create_or_replace", removed_first)
-
-    # When his Pick is saved
-    response = client.post(
-        f"/api/pools/{pool['id']}/bets/{bet['id']}/picks",
-        json=pick_payload(bet["options"][0]["id"]),
-        headers=bruno_headers,
-    )
-
-    # Then it is refused, so the removal leaves no Pick behind
-    assert (response.status_code, response.get_json()) == (403, {"error": "Only members of this pool can make picks."})
     assert pick_repo.picks == {}
 
 

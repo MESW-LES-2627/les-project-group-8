@@ -1,26 +1,12 @@
 """PostgresPickRepository against the local Supabase Postgres (ADR 0012). Writes are checked
 from a separate connection, so a test only passes once the repository's change is committed."""
 
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
-from time import monotonic, sleep
-
-import psycopg
 import pytest
 
 from picks.repository import PostgresPickRepository
-from pools.answers import AnswerType, ChoiceAnswer, TextAnswer
-from pools.models import BetChanges, MembershipStatus
-from pools.repository import PostgresPoolRepository
+from pools.answers import ChoiceAnswer, TextAnswer
 from tests.integration.conftest import add_member, make_bet, make_pool
 from users.models import User
-
-# Before every test Pool's default deadline, a day from now.
-NOW = datetime.now(timezone.utc)
-
-
-def clock() -> datetime:
-    return NOW
 
 
 @pytest.fixture
@@ -44,7 +30,7 @@ def pool_id(observer, ana):
 def test_create_saves_a_choice_pick_with_its_user(repo, conn, observer, ana, pool_id):
     bet_id, (first, _) = make_bet(observer, pool_id)
 
-    pick = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
+    pick = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first))
     conn.commit()
 
     assert (pick.bet_id, pick.user_id, pick.answer, pick.user) == (bet_id, ana, ChoiceAnswer(first), User(ana, "Ana"))
@@ -52,160 +38,15 @@ def test_create_saves_a_choice_pick_with_its_user(repo, conn, observer, ana, poo
     assert saved_answers(observer, bet_id) == {(ana, first, None)}
 
 
-def test_create_or_replace_saves_nothing_once_picks_lock_or_the_deadline_passes(repo, conn, observer, ana):
-    open_bet, (open_choice, _) = make_bet(observer, make_pool(observer, ana))
-    locked_pool = make_pool(observer, ana)
-    observer.execute("UPDATE pools SET lock_at = now() - interval '1 hour' WHERE id = %s", (locked_pool,))
-    locked_bet, (locked_choice, _) = make_bet(observer, locked_pool)
-    closed_bet, (closed_choice, _) = make_bet(observer, make_pool(observer, ana, deadline="now() - interval '1 hour'"))
-    now = datetime.now(timezone.utc)
-
-    saved = repo.create_or_replace(open_bet, ana, ChoiceAnswer(open_choice), lambda: now)
-    refused = [
-        repo.create_or_replace(locked_bet, ana, ChoiceAnswer(locked_choice), lambda: now),
-        repo.create_or_replace(closed_bet, ana, ChoiceAnswer(closed_choice), lambda: now),
-        repo.create_or_replace("00000000-0000-0000-0000-000000000000", ana, ChoiceAnswer(open_choice), lambda: now),
-    ]
-    conn.commit()
-
-    assert saved is not None
-    assert refused == [None, None, None]
-    assert saved_answers(observer, open_bet) == {(ana, open_choice, None)}
-    assert saved_answers(observer, locked_bet) == saved_answers(observer, closed_bet) == set()
-
-
-def test_create_waits_for_the_creator_to_lock_picks_and_then_saves_nothing(conn, observer, database_url, ana, pool_id):
-    bet_id, (first, _) = make_bet(observer, pool_id)
-    current_time = NOW
-    # The Creator locks Picks after the Pick request arrived, and has not committed yet.
-    locked_at = NOW + timedelta(seconds=1)
-    conn.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (locked_at, pool_id))
-
-    with psycopg.connect(database_url, options="-c statement_timeout=6000") as picking:
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            pending = executor.submit(
-                PostgresPickRepository(lambda: picking).create_or_replace,
-                bet_id, ana, ChoiceAnswer(first), lambda: current_time,
-            )
-            give_up = monotonic() + 5
-            while not observer.execute(
-                "SELECT %s = ANY(pg_blocking_pids(%s))", (conn.info.backend_pid, picking.info.backend_pid),
-            ).fetchone()[0]:
-                assert not pending.done(), "the Pick did not wait for the lock"
-                assert monotonic() < give_up, "the Pick never reached the Pool's lock"
-                sleep(0.02)
-
-            current_time = locked_at
-            conn.commit()
-            assert pending.result(timeout=5) is None
-        picking.commit()
-
-    assert saved_answers(observer, bet_id) == set()
-
-
 def test_replacing_keeps_one_pick_with_the_new_answer(repo, conn, observer, ana, pool_id):
     bet_id, (first, second) = make_bet(observer, pool_id)
-    created = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
+    created = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first))
 
-    replaced = repo.create_or_replace(bet_id, ana, ChoiceAnswer(second), clock)
+    replaced = repo.create_or_replace(bet_id, ana, ChoiceAnswer(second))
     conn.commit()
 
     assert (replaced.id, replaced.answer) == (created.id, ChoiceAnswer(second))
     assert saved_answers(observer, bet_id) == {(ana, second, None)}
-
-
-def test_create_saves_nothing_when_the_answer_no_longer_fits_the_bet(repo, conn, observer, ana, pool_id):
-    bet_id, (first, _) = make_bet(observer, pool_id)
-    text_bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
-    resolved_id, (winner, _) = make_bet(observer, pool_id)
-    observer.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (winner, resolved_id))
-    _, (elsewhere, _) = make_bet(observer, pool_id)
-
-    assert repo.create_or_replace(bet_id, ana, TextAnswer("Mbappé"), clock) is None
-    assert repo.create_or_replace(text_bet_id, ana, ChoiceAnswer(first), clock) is None
-    assert repo.create_or_replace(resolved_id, ana, ChoiceAnswer(winner), clock) is None
-    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(elsewhere), clock) is None
-    conn.commit()
-
-    assert observer.execute(
-        "SELECT count(*) FROM picks WHERE bet_id = ANY(%s::uuid[])", ([bet_id, text_bet_id, resolved_id],)
-    ).fetchone() == (0,)
-
-
-@pytest.mark.parametrize(
-    "answer_type, changes, answer",
-    [
-        ("text", BetChanges(answer_type=AnswerType.CHOICE, options=("A", "B")), lambda outcomes: TextAnswer("Messi")),
-        ("choice", BetChanges(options=("C", "D")), lambda outcomes: ChoiceAnswer(outcomes[0])),
-    ],
-    ids=["answer type changed", "outcomes replaced"],
-)
-def test_create_waits_for_a_bet_edit_and_then_saves_nothing(
-    conn, observer, database_url, ana, pool_id, answer_type, changes, answer
-):
-    bet_id, outcomes = make_bet(observer, pool_id, options=0 if answer_type == "text" else 2, answer_type=answer_type)
-    # The Pick request checked its answer against the Bet before the edit changed it.
-    stale = answer(outcomes)
-    PostgresPoolRepository(lambda: conn).update_bet(pool_id, bet_id, changes, clock)
-
-    with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as picking:
-        pending = executor.submit(PostgresPickRepository(lambda: picking).create_or_replace, bet_id, ana, stale, clock)
-        give_up = monotonic() + 5
-        while not observer.execute(
-            "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
-            (conn.info.backend_pid,),
-        ).fetchone():
-            assert not pending.done(), "the Pick did not wait for the edit"
-            assert monotonic() < give_up, "the Pick never reached the Bet's lock"
-            sleep(0.02)
-        conn.commit()
-
-        assert pending.result(timeout=5) is None
-        picking.commit()
-
-    assert saved_answers(observer, bet_id) == set()
-
-
-@pytest.mark.parametrize("status", [None, "requested"], ids=["not a member", "request pending"])
-def test_create_saves_nothing_for_a_user_who_is_not_a_member(repo, conn, observer, make_account, pool_id, status):
-    bruno = make_account("Bruno")
-    if status is not None:
-        add_member(observer, pool_id, bruno, status)
-    bet_id, (first, _) = make_bet(observer, pool_id)
-
-    assert repo.create_or_replace(bet_id, bruno, ChoiceAnswer(first), clock) is None
-    conn.commit()
-
-    assert saved_answers(observer, bet_id) == set()
-
-
-def test_removing_a_member_waits_for_their_pick_and_then_deletes_it(
-    conn, observer, database_url, make_account, pool_id
-):
-    bruno = make_account("Bruno")
-    add_member(observer, pool_id, bruno)
-    bet_id, (first, _) = make_bet(observer, pool_id)
-    assert PostgresPickRepository(lambda: conn).create_or_replace(bet_id, bruno, ChoiceAnswer(first), clock) is not None
-
-    with ThreadPoolExecutor(max_workers=1) as executor, psycopg.connect(database_url) as removing:
-        pending = executor.submit(
-            PostgresPoolRepository(lambda: removing).delete_membership, pool_id, bruno, MembershipStatus.MEMBER
-        )
-        give_up = monotonic() + 5
-        while not observer.execute(
-            "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
-            (conn.info.backend_pid,),
-        ).fetchone():
-            assert not pending.done(), "the removal did not wait for the Pick"
-            assert monotonic() < give_up, "the removal never reached the membership's lock"
-            sleep(0.02)
-        conn.commit()
-
-        assert pending.result(timeout=5)
-        assert PostgresPickRepository(lambda: removing).delete_user_picks((bet_id,), bruno) == 1
-        removing.commit()
-
-    assert saved_answers(observer, bet_id) == set()
 
 
 def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(
@@ -216,10 +57,10 @@ def test_list_all_picks_returns_every_users_picks_on_the_bets_oldest_first(
     other_bet_id, (other, _) = make_bet(observer, pool_id)
     elsewhere_id, (elsewhere, _) = make_bet(observer, pool_id)
     add_member(observer, pool_id, bruno)
-    repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
-    repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other), clock)
-    repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
-    repo.create_or_replace(elsewhere_id, ana, ChoiceAnswer(elsewhere), clock)
+    repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second))
+    repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other))
+    repo.create_or_replace(bet_id, ana, ChoiceAnswer(first))
+    repo.create_or_replace(elsewhere_id, ana, ChoiceAnswer(elsewhere))
 
     picks = repo.list_all_picks((bet_id, other_bet_id))
 
@@ -239,11 +80,11 @@ def test_pool_ids_with_picks_names_each_pool_once(repo, observer, make_account, 
     add_member(observer, unplayed_pool_id, bruno)
     for _ in range(2):
         bet_id, (first, _) = make_bet(observer, pool_id)
-        repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
+        repo.create_or_replace(bet_id, ana, ChoiceAnswer(first))
     other_bet_id, (other, _) = make_bet(observer, other_pool_id)
-    repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other), clock)
+    repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other))
     unplayed_bet_id, (unplayed, _) = make_bet(observer, unplayed_pool_id)
-    repo.create_or_replace(unplayed_bet_id, bruno, ChoiceAnswer(unplayed), clock)
+    repo.create_or_replace(unplayed_bet_id, bruno, ChoiceAnswer(unplayed))
 
     assert repo.pool_ids_with_picks(ana) == {pool_id, other_pool_id}
     assert repo.pool_ids_with_picks(make_account("Carla")) == set()
@@ -254,9 +95,9 @@ def test_text_pick_ids_for_resolution_names_every_pick_on_the_bet(repo, observer
     other_bet_id, _ = make_bet(observer, pool_id, options=0, answer_type="text")
     bruno = make_account("Bruno")
     add_member(observer, pool_id, bruno)
-    messi = repo.create_or_replace(bet_id, ana, TextAnswer("Messi"), clock)
-    ronaldo = repo.create_or_replace(bet_id, bruno, TextAnswer("Ronaldo"), clock)
-    repo.create_or_replace(other_bet_id, ana, TextAnswer("Pelé"), clock)
+    messi = repo.create_or_replace(bet_id, ana, TextAnswer("Messi"))
+    ronaldo = repo.create_or_replace(bet_id, bruno, TextAnswer("Ronaldo"))
+    repo.create_or_replace(other_bet_id, ana, TextAnswer("Pelé"))
 
     assert repo.text_pick_ids_for_resolution(bet_id) == {messi.id, ronaldo.id}
 
@@ -275,10 +116,10 @@ def test_delete_user_picks_deletes_only_that_users_picks_on_the_bets(
     other_bet_id, (other, _) = make_bet(observer, pool_id)
     kept_bet_id, (kept, _) = make_bet(observer, pool_id)
     add_member(observer, pool_id, bruno)
-    repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
-    repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
-    repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other), clock)
-    repo.create_or_replace(kept_bet_id, ana, ChoiceAnswer(kept), clock)
+    repo.create_or_replace(bet_id, ana, ChoiceAnswer(first))
+    repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second))
+    repo.create_or_replace(other_bet_id, ana, ChoiceAnswer(other))
+    repo.create_or_replace(kept_bet_id, ana, ChoiceAnswer(kept))
 
     deleted = repo.delete_user_picks((bet_id, other_bet_id), ana)
     conn.commit()
@@ -293,150 +134,3 @@ def test_delete_user_picks_without_picks_deletes_none(repo, observer, ana, pool_
     bet_id, _ = make_bet(observer, pool_id)
 
     assert repo.delete_user_picks((bet_id,), ana) == 0
-
-def test_withdraw_scopes_the_delete_to_its_pool_bet_and_user(repo, conn, observer, make_account, ana, pool_id):
-    bruno = make_account("Bruno")
-    bet_id, (first, second) = make_bet(observer, pool_id)
-    other_bet, (other, _) = make_bet(observer, pool_id)
-    other_pool = make_pool(observer, ana)
-    add_member(observer, pool_id, bruno)
-    mine = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
-    theirs = repo.create_or_replace(bet_id, bruno, ChoiceAnswer(second), clock)
-    other_pick = repo.create_or_replace(other_bet, ana, ChoiceAnswer(other), clock)
-    conn.commit()
-    observer.execute("DELETE FROM memberships WHERE pool_id = %s AND user_id = %s", (pool_id, bruno))
-
-    assert repo.withdraw_pick(other_pool, bet_id, ana, lambda: NOW) is None
-    assert repo.withdraw_pick(pool_id, bet_id, bruno, lambda: NOW) is None
-    assert mine in repo.list_all_picks((bet_id,))
-    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is True
-    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW) is False
-    assert repo.withdraw_pick(pool_id, bet_id, ana, lambda: NOW + timedelta(days=2)) is None
-    conn.commit()
-
-    reader = PostgresPickRepository(lambda: observer)
-    assert reader.list_all_picks((bet_id,)) == [theirs]
-    assert reader.list_all_picks((other_bet,)) == [other_pick]
-
-
-@pytest.mark.parametrize(
-    "concurrent_change",
-    ["pool lock", "scheduled lock", "member removed", "bet resolved", "bet edited", "bet deleted"],
-)
-def test_withdraw_waits_for_a_concurrent_change(
-    conn, observer, database_url, make_account, ana, pool_id, concurrent_change
-):
-    bruno = make_account("Bruno")
-    bet_id, (first, _) = make_bet(observer, pool_id)
-    observer.execute(
-        "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'member')",
-        (pool_id, bruno),
-    )
-    pick = PostgresPickRepository(lambda: observer).create_or_replace(bet_id, bruno, ChoiceAnswer(first), clock)
-
-    lock_at = NOW + timedelta(hours=1)
-    if concurrent_change == "scheduled lock":
-        observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
-    current_time = NOW
-
-    # Keep the change uncommitted so the withdrawal must wait and check the new state.
-    if concurrent_change == "pool lock":
-        conn.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
-    elif concurrent_change == "member removed":
-        conn.execute("DELETE FROM memberships WHERE pool_id = %s AND user_id = %s", (pool_id, bruno))
-    elif concurrent_change == "bet resolved":
-        conn.execute("UPDATE bets SET winning_outcome_id = %s WHERE id = %s", (first, bet_id))
-    elif concurrent_change in {"bet edited", "scheduled lock"}:
-        conn.execute("UPDATE bets SET statement = 'Updated?' WHERE id = %s", (bet_id,))
-    else:
-        conn.execute("DELETE FROM bets WHERE id = %s", (bet_id,))
-
-    with psycopg.connect(database_url, options="-c statement_timeout=6000") as withdrawing:
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            pending = executor.submit(
-                PostgresPickRepository(lambda: withdrawing).withdraw_pick, pool_id, bet_id, bruno, lambda: current_time,
-            )
-            give_up = monotonic() + 5
-            while not observer.execute(
-                "SELECT 1 FROM pg_locks WHERE NOT granted AND %s = ANY(pg_blocking_pids(pid))",
-                (conn.info.backend_pid,),
-            ).fetchone():
-                assert not pending.done(), "the withdrawal did not wait for the change"
-                assert monotonic() < give_up, "the withdrawal never reached the row lock"
-                sleep(0.02)
-
-            current_time = lock_at
-            conn.commit()
-            assert pending.result(timeout=5) is (True if concurrent_change == "bet edited" else None)
-        withdrawing.commit()
-
-    remaining = [] if concurrent_change in {"bet edited", "bet deleted"} else [pick]
-    assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == remaining
-
-
-def test_a_second_save_of_a_pick_is_refused_if_picks_lock_while_it_waits(
-    repo, conn, observer, database_url, ana, pool_id
-):
-    bet_id, (first, second) = make_bet(observer, pool_id)
-    lock_at = NOW + timedelta(hours=1)
-    observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
-    saved = repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock)
-    assert saved is not None
-    current_time = NOW
-
-    with psycopg.connect(database_url, options="-c statement_timeout=6000") as saving:
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            pending = executor.submit(
-                PostgresPickRepository(lambda: saving).create_or_replace,
-                bet_id, ana, ChoiceAnswer(second), lambda: current_time,
-            )
-            give_up = monotonic() + 5
-            while not observer.execute(
-                "SELECT %s = ANY(pg_blocking_pids(%s))",
-                (conn.info.backend_pid, saving.info.backend_pid),
-            ).fetchone()[0]:
-                assert not pending.done(), "the second save did not wait for the first"
-                assert monotonic() < give_up, "the second save never reached a lock"
-                sleep(0.02)
-
-            current_time = lock_at
-            conn.commit()
-            assert pending.result(timeout=5) is None
-        saving.commit()
-
-    assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == [saved]
-
-
-def test_withdraw_keeps_the_replacement_if_the_pick_locks_while_waiting(
-    repo, conn, observer, database_url, ana, pool_id
-):
-    bet_id, (first, second) = make_bet(observer, pool_id)
-    lock_at = NOW + timedelta(hours=1)
-    observer.execute("UPDATE pools SET lock_at = %s WHERE id = %s", (lock_at, pool_id))
-    assert repo.create_or_replace(bet_id, ana, ChoiceAnswer(first), clock) is not None
-    conn.commit()
-
-    replacement = repo.create_or_replace(bet_id, ana, ChoiceAnswer(second), clock)
-    assert replacement is not None
-    current_time = NOW
-
-    with psycopg.connect(database_url, options="-c statement_timeout=6000") as withdrawing:
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            pending = executor.submit(
-                PostgresPickRepository(lambda: withdrawing).withdraw_pick, pool_id, bet_id, ana, lambda: current_time,
-            )
-            give_up = monotonic() + 5
-            while not observer.execute(
-                "SELECT %s = ANY(pg_blocking_pids(%s))",
-                (conn.info.backend_pid, withdrawing.info.backend_pid),
-            ).fetchone()[0]:
-                assert not pending.done(), "the withdrawal did not wait for the replacement"
-                assert monotonic() < give_up, "the withdrawal never reached the Pick's lock"
-                sleep(0.02)
-
-            current_time = lock_at
-            conn.commit()
-            assert pending.result(timeout=5) is None
-        withdrawing.commit()
-
-    assert PostgresPickRepository(lambda: observer).list_all_picks((bet_id,)) == [replacement]

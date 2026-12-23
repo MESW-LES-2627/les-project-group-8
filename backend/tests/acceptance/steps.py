@@ -16,9 +16,6 @@ from users.models import User
 SIGNING_KEY = ec.generate_private_key(ec.SECP256R1())
 FORGERY_KEY = ec.generate_private_key(ec.SECP256R1())
 
-# When seeded Members and Picks are saved: before any Pool a test creates locks or closes.
-SEEDED_AT = datetime(2000, 1, 1, tzinfo=timezone.utc)
-
 # The required fields of the OpenAPI `Pool` schema, plus the workflow fields for the Creator.
 POOL_KEYS = {
     "view", "id", "name", "description", "deadline", "lock_at", "pick_visibility", "reveal_at",
@@ -140,10 +137,9 @@ def seed_pick(client, pool_repo, pick_repo, user, pool, headers, *, winner=None,
     """
     make_member(pool_repo, pool, user)
     bet = create_bet(client, pool["id"], headers)
-    # Seeded as if picked long before the Pool locked, so a test may then move its clock past the deadline.
-    pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]), lambda: SEEDED_AT)
+    pick_repo.create_or_replace(bet["id"], user.id, ChoiceAnswer(bet["options"][choice]["id"]))
     if winner is not None:
-        pool_repo.resolve_bet(pool["id"], bet["id"], bet["options"][winner]["id"])
+        pool_repo.resolve_bet(bet["id"], bet["options"][winner]["id"])
     return bet
 
 
@@ -168,9 +164,10 @@ def leaderboard(client, pool_repo, pool) -> list:
 
 def make_member(pool_repo, pool: dict, user) -> None:
     """Make `user` a Member straight in the fake, skipping the Join request; nothing if they are one."""
-    asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
-    if pool_repo.add_join_request(pool["id"], asked, lambda: SEEDED_AT) is not None:
-        pool_repo.approve_join_request(pool["id"], user.id, lambda: SEEDED_AT)
+    if pool_repo.get_pool(pool["id"]).memberships.membership_of(user.id) is MembershipStatus.NONE:
+        asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
+        pool_repo.add_join_request(pool["id"], asked)
+        pool_repo.approve_join_request(pool["id"], user.id)
 
 
 def record(user, wins, losses, rank=1, former_member=False) -> dict:
