@@ -35,7 +35,7 @@ class "Pool repository" as PR <<not declared>> #FFFFFF;line.dashed {
   add_join_request · approve_join_request
   approve_all_join_requests
   .. remove ..
-  delete_pool · delete_unresolved_bet
+  delete_pool · delete_bet
   delete_membership
 }
 class "Pick repository" as KR <<not declared>> #FFFFFF;line.dashed {
@@ -46,8 +46,9 @@ class "Pick repository" as KR <<not declared>> #FFFFFF;line.dashed {
   .. add and change ..
   create_or_replace
   .. remove ..
-  withdraw_pick
   delete_user_picks
+  .. lock ..
+  lock_member
 }
 class "User repository" as UR <<not declared>> #FFFFFF;line.dashed {
   .. find ..
