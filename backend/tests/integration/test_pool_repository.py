@@ -99,6 +99,32 @@ def test_get_pool_of_an_unknown_id_is_none(repo):
     assert repo.get_pool("00000000-0000-0000-0000-000000000000") is None
 
 
+@pytest.mark.parametrize("lookup", ["pool", "bet"])
+def test_locked_lookup_refuses_a_row_committed_after_the_lock_missed(
+    repo, observer, database_url, ana, lookup, monkeypatch
+):
+    with psycopg.connect(database_url) as creating:
+        if lookup == "pool":
+            row_id = make_pool(creating, ana)
+            read = repo.get_pool
+        else:
+            pool_id = make_pool(observer, ana)
+            row_id, _ = make_bet(creating, pool_id)
+            read = repo.get_pool_for_bet
+
+        lock_pool = repo._lock_pool
+
+        def commit_after_lock_attempt(*args):
+            locked = lock_pool(*args)
+            creating.commit()
+            return locked
+
+        monkeypatch.setattr(repo, "_lock_pool", commit_after_lock_attempt)
+
+        assert read(row_id, PoolLock.EXCLUSIVE) is None
+        assert read(row_id, PoolLock.EXCLUSIVE) is not None
+
+
 def test_get_pool_reads_its_bets_and_members_oldest_first(repo, observer, make_account, ana):
     bruno, carla = make_account("Bruno"), make_account("Carla")
     pool_id = make_pool(observer, ana)
