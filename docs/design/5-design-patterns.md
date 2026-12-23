@@ -83,7 +83,7 @@ when an edit changes its type. The Pool's checks only use the Bet.*
 
 **Advantages.**
 
-- *Every domain rule of a type is in one class*, for its Outcomes, its answers
+- *What each type accepts is checked in one class*, for its Outcomes, its answers
   and its Resolutions. A new type adds an `AnswerType` value and one subclass,
   and the Pool's methods do not change.
 - *Shared rules change independently.* When US45 introduced early closing
