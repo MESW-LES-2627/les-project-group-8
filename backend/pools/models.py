@@ -253,6 +253,7 @@ class BetChanges:
     answer_type: AnswerType | None = None
     options: tuple[str, ...] | None = None
     presentation: BetPresentation | None = None
+    expected_answer_type: AnswerType | None = None
 
     @property
     def changes_structure(self) -> bool:
@@ -712,8 +713,13 @@ def _bet_changes(fields: BetChangesInput, current_type: AnswerType) -> BetChange
     else:
         options = _options(fields.options) if fields.options is not None else None
         presentation = fields.presentation
+    changes_shape = fields.changes_structure or fields.presentation is not None
     return BetChanges(
-        statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
+        statement=statement,
+        answer_type=fields.answer_type,
+        options=options,
+        presentation=presentation,
+        expected_answer_type=current_type if changes_shape else None,
     )
 
 
