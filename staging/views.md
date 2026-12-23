@@ -1,4 +1,4 @@
-Generated from `staging` at commit d58483b1c47ab891764ae6488d4e177f1fbc7ee4 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51233153919. Do not edit: CI writes it.
+Generated from `staging` at commit 9c856d92de7d9c39e107a730316ce8ade46c1617 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51233132696. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -93,7 +93,7 @@ One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-
 
 backend results: run 51233132610 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef305e2db7101f7794614eeb93e7ee541c84720d).
 
-e2e results: run 51233153919 at d58483b1c47ab891764ae6488d4e177f1fbc7ee4 (key ef305e2db7101f7794614eeb93e7ee541c84720d).
+e2e results: run 51233132696 at 9c856d92de7d9c39e107a730316ce8ade46c1617 (key ef305e2db7101f7794614eeb93e7ee541c84720d).
 
 ### Gaps
 
