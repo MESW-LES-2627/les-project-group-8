@@ -25,16 +25,15 @@ from .answers import (
     TextResolution,
     answer_strategy_for,
 )
+# UNSET and PoolChanges are also imported from here by other modules.
+from .changes import UNSET, PoolChanges, _UnsetType
 from .states import (
-    CLOSED_POOL,
-    LOCKED_POOL,
-    OPEN_POOL,
     RESOLVED_BET,
-    RESOLVED_POOL,
     UNRESOLVED_BET,
     BetState,
     PoolState,
     PoolStatus,
+    pool_state_at,
 )
 
 MAX_NAME_LENGTH = 120
@@ -134,13 +133,6 @@ class Outcome:
     label: str
 
 
-class _UnsetType:
-    """Sentinel for an omitted nullable patch field, distinct from an explicit None."""
-
-
-UNSET = _UnsetType()
-
-
 @dataclass(frozen=True)
 class PoolInput:
     """A Pool's fields as a request sends them, checked only for type; None when left out.
@@ -171,25 +163,6 @@ class NewPool:
     lock_at: datetime | None = None
     pick_visibility: PickVisibility = PickVisibility.AT_BET_DEADLINE
     reveal_at: datetime | None = None
-
-
-@dataclass(frozen=True)
-class PoolChanges:
-    """What the Creator changes in a Pool, for the repository to save.
-
-    None keeps the current value for non-nullable fields; `lock_at` and
-    `reveal_at` use `UNSET` to keep their value and `None` to clear them
-    (US46, US48).
-    """
-
-    name: str | None = None
-    description: str | None = None
-    listed: bool | None = None
-    deadline: datetime | None = None
-    lock_at: datetime | None | _UnsetType = UNSET
-    require_unlocked: bool = False
-    pick_visibility: PickVisibility | None = None
-    reveal_at: datetime | None | _UnsetType = UNSET
 
 
 @dataclass(frozen=True)
@@ -363,7 +336,7 @@ class Pool:
 
     def is_resolved(self, now: datetime) -> bool:
         """Closed, with at least one Bet, and every Bet with a Resolution (US54)."""
-        return self.is_past_deadline(now) and bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
+        return self.status(now) is PoolStatus.RESOLVED
 
     def all_bets_revealed(self, now: datetime) -> bool:
         return bool(self.bets) and all(self.bet_revealed(bet, now) for bet in self.bets)
@@ -373,20 +346,17 @@ class Pool:
         return self.is_resolved(now) and self.all_bets_revealed(now)
 
     def state(self, now: datetime) -> PoolState:
-        if self.is_past_deadline(now):
-            return RESOLVED_POOL if self.is_resolved(now) else CLOSED_POOL
-        if self.lock_at is not None and now >= self.lock_at:
-            return LOCKED_POOL
-        return OPEN_POOL
+        return pool_state_at(now, self.deadline, self.lock_at, self._all_bets_resolved)
+
+    def _all_bets_resolved(self) -> bool:
+        return bool(self.bets) and all(bet.resolution is not None for bet in self.bets)
 
     def status(self, now: datetime) -> PoolStatus:
         return self.state(now).status
 
     def awaiting_resolution_count(self, now: datetime) -> int:
-        """How many Bets are closed and unresolved (US54); 0 while open."""
-        if not self.is_past_deadline(now):
-            return 0
-        return sum(1 for bet in self.bets if bet.resolution is None)
+        """How many Bets are closed and unresolved (US54)."""
+        return self.state(now).awaiting_resolution_count(lambda: sum(1 for bet in self.bets if bet.resolution is None))
 
     def find_bet(self, bet_id: str) -> Bet | None:
         return next((bet for bet in self.bets if bet.id == bet_id), None)
@@ -495,13 +465,10 @@ class Pool:
         """Return the deadline moved to `now`, for the repository to save (US45).
 
         No flag records that the Pool closed early, so its planned deadline is lost (ADR 0009).
-        If a future Pick lock was planned, clear it so `lock_at <= deadline` still holds.
+        The Pool's state decides what closing changes, and an Open Pool also clears a planned Pick lock.
         """
         self._require_editor(by)
-        self.state(now).require_deadline_change()
-        if self.lock_at is not None and self.lock_at > now:
-            return PoolChanges(deadline=now, lock_at=None)
-        return PoolChanges(deadline=now)
+        return self.state(now).close_picking(self.lock_at, now)
 
     def lock_picks(self, by: User, now: datetime) -> PoolChanges:
         """Return `lock_at` moved to `now`, for the repository to save (US46).
