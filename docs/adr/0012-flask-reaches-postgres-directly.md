@@ -44,8 +44,10 @@ role, which bypasses RLS, instead of using the secret API key.
   checked state still holds is enough only when both requests write that same
   row. When they write different tables, for example a Pick insert and a
   Resolution or an Outcome replacement on its Bet, both must lock the same row
-  first (`SELECT ... FOR UPDATE` or `FOR SHARE` on the Bet) so one waits for
-  the other.
+  first (`SELECT ... FOR UPDATE` or `FOR SHARE`) so one waits for the other.
+  That row is the Pool's. A request that writes in a Pool locks it before it
+  reads the Pool and the clock, so the model's rules run once, on the state that
+  is saved, and are not repeated in SQL (#782).
 - `DATABASE_URL` holds the database password. Like the secret key before it,
   it lives only in server environments (Render, local `backend/.env`), never in
   the frontend or in git.

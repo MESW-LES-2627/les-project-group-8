@@ -5,7 +5,6 @@ import uuid
 
 import pytest
 
-from pools.models import PoolChanges
 from tests.acceptance.steps import (
     create_bet,
     create_pool,
@@ -231,32 +230,6 @@ def test_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
     # Then the API refuses with 409
     assert response.status_code == 409
     assert "error" in response.get_json()
-
-
-@pytest.mark.no_ac("race guard: the Pool locks between the check of an edit and its write")
-def test_new_outcomes_are_refused_when_the_pool_locks_while_they_are_saved(
-    client, open_pool_with_bet, pool_repo, clock, monkeypatch
-):
-    # Given an open Bet with no Picks, whose Pool locks after the edit was checked against it
-    pool, bet, (_, ana_headers), _ = open_pool_with_bet
-    save = pool_repo.update_bet
-
-    def locked_first(*args):
-        clock.now += timedelta(seconds=1)
-        pool_repo.update_pool(pool["id"], PoolChanges(lock_at=clock.now, require_unlocked=True), clock.now)
-        return save(*args)
-
-    monkeypatch.setattr(pool_repo, "update_bet", locked_first)
-
-    # When the Creator's new Outcomes are saved
-    response = client.patch(f"/api/bets/{bet['id']}", json={"options": ["Win", "Draw"]}, headers=ana_headers)
-
-    # Then the API refuses them and the Bet keeps its Outcomes
-    assert response.status_code == 409
-    assert response.get_json() == {
-        "error": "Outcomes and answer type cannot be changed while picks are locked."
-    }
-    assert [option.label for option in pool_repo.get_pool(pool["id"]).find_bet(bet["id"]).options] == ["Home", "Away"]
 
 
 @pytest.mark.ac("50.5")

@@ -34,6 +34,5 @@ class PoolChanges:
     listed: bool | None = None
     deadline: datetime | None = None
     lock_at: datetime | None | _UnsetType = UNSET
-    require_unlocked: bool = False
     pick_visibility: PickVisibility | None = None
     reveal_at: datetime | None | _UnsetType = UNSET

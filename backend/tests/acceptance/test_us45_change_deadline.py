@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pools.models import PoolChanges
 from tests.acceptance.steps import (
     CREATOR_POOL_KEYS,
     create_bet,
@@ -153,23 +152,3 @@ def test_only_the_creator_changes_the_deadline(client, pool_of_ana, now, change)
     assert response.status_code == 403
     assert response.get_json() == {"error": "Only the pool's creator can edit the pool."}
     assert stored_pool(client, pool, ana)["deadline"] == pool["deadline"]
-
-
-@pytest.mark.ac("45.5", "45.7")
-def test_a_pool_closed_while_its_deadline_was_moving_stays_closed(client, pool_of_ana, pool_repo, now, monkeypatch):
-    # Given my open Pool, which another request closes after mine has read it
-    pool, ana, _ = pool_of_ana
-    update_pool = pool_repo.update_pool
-
-    def closed_first(pool_id, changes, at):
-        update_pool(pool_id, PoolChanges(deadline=at), at)
-        return update_pool(pool_id, changes, at)
-
-    monkeypatch.setattr(pool_repo, "update_pool", closed_first)
-
-    # When I move its deadline
-    response = move_deadline(client, pool, ana, iso(now + timedelta(days=14)))
-
-    # Then it is refused, and the Pool stays Closed
-    assert response.status_code == 409
-    assert stored_pool(client, pool, ana)["status"] == "CLOSED"

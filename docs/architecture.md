@@ -97,12 +97,10 @@ flowchart LR
 4. **`app.py` wires application-wide services and repositories.** Services receive their repository (and other services) through the constructor. Routes and services can still construct request-scoped model objects. Constructor injection lets tests swap the database for a fake.
 5. **Repositories hold no business rules.** They map rows and persist changes.
    They never raise domain errors or import from services or `states.py`.
-   The model decides whether a change is allowed. When a concurrent write could
-   invalidate that decision, the repository adds a condition to the update and
-   returns `None` if no row matches. The service then raises the domain error.
-   For example, `_write_resolution()` requires `resolved = false`, and
-   [`update_pool()` (US45)](https://github.com/MESW-LES-2627/les-project-group-8/blob/feb47a5dc7b7cc5015daf32448cbe4d8f2519ae0/backend/pools/repository.py)
-   requires `deadline > now` when changing the deadline.
+   The model decides whether a change is allowed. A request that writes in a Pool
+   locks it before reading it, so no other request can invalidate that decision, and
+   the repository saves what the model returned without checking it again (see
+   "A request that writes in a Pool locks it first" below).
 
 Run `lint-imports` from `backend/` after installing `requirements-dev.txt`.
 Backend CI runs the same [Import Linter contracts](../backend/.importlinter)
@@ -141,31 +139,31 @@ The Pool is the aggregate root for authoring ([ADR 0004](adr/0004-pools-contain-
 deadline. Bets and Outcomes stay in `pools/`; each Bet owns its statement,
 2–10 ordered options and radio/dropdown presentation. Pool reads include its Bets.
 
+**A request that writes in a Pool locks it first** ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)).
+`PoolService.get_pool()` takes the `PoolLock` the request needs, or `None` when it only reads. The argument has no default, so no caller can forget it. The repository locks the Pool's
+row in a statement of its own and reads the Pool in the next ones, so it sees what was committed
+while it waited. Only then does the service read the clock and ask the model, once. Saving or
+withdrawing a Pick shares the lock (`FOR SHARE`), so Members don't wait for each other. Every
+other write takes it alone (`FOR NO KEY UPDATE`, or `FOR UPDATE` to delete the Pool). A request
+that saves or withdraws a Pick also locks the User's membership row before it reads the clock, so
+two requests on the same Pick run one after the other. Creating a Pool locks nothing, since no
+other request knows it yet. A request that only reads takes no lock and waits for none.
+
 **The Creator moves the deadline, closes picking now, or reveals now** (US45, US48).
 `PATCH /api/pools/{pool_id}` and `POST /api/pools/{pool_id}/close` take the same path
-through `PoolService`: it reads the Pool and the clock once, asks the Pool what changes
+through `PoolService`. It locks and reads the Pool, reads the clock once, asks the Pool what changes
 (`Pool.changes_from()`, `Pool.close_picking()` or `Pool.reveal_now()`, which return a
 `PoolChanges`), and saves it with `update_pool()`. Closing early only sets the deadline
 to now, so the Pool's state turns Closed with no other write
 ([ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)).
-Both ask the Pool's state first, and a Closed Pool refuses with 409. The repository saves a new
-deadline only while the stored one is still ahead (`deadline > now`), so a Pool that closed
-after it was read is never reopened. Later stories add their fields to `PoolChanges` and the
-same `PATCH`.
+Both ask the Pool's state first, and a Closed Pool refuses with 409, also when it closed while the
+request waited for the lock. Later stories add their fields to `PoolChanges` and the same `PATCH`.
 
 **The Creator locks Picks** (US46). The same `PATCH` takes `lock_at`, and
 `POST /api/pools/{pool_id}/lock` sets it to now through the same path. A Pool past its lock and
-before its deadline is Locked: it takes no Pick, Bet or Join request. `update_pool()` guards
-each lock change in its `UPDATE` (the deadline still ahead, a lock not yet passed for Lock picks
-now, and `lock_at <= deadline`). The Pick write locks the Pool row and the Bet `FOR SHARE`, and
-the User's membership row `FOR NO KEY UPDATE`, so no Pick is saved for a User who is no longer a
-Member and a second save of the same Pick waits for the first. Only then does it read the clock
-and check the lock, or with none the deadline, so a lock set while it waited refuses the Pick. It
-also checks the answer as described below. Adding a Bet and asking to join check the clock after
-taking the shared Pool lock. Single and bulk approval also lock the pending Membership rows they
-can update before reading the clock. A Bet edit locks the Pool and Bet, confirms the answer type
-used to validate changes to its shape, and checks its clock. A locked Pool still allows statement
-and presentation edits until the deadline.
+before its deadline is Locked: it takes no Pick, Bet or Join request. A request that arrived
+before the lock and waited for it is refused too, since it reads the Pool and the clock after the
+wait. A Locked Pool still allows statement and presentation edits until the deadline.
 
 **Pick visibility and the reveal** (US48) are one Pool-level setting: `always`,
 `at_bet_deadline` (the default, also for existing Pools), `at_pool_deadline`, or
@@ -174,8 +172,7 @@ from times whether a Bet is revealed: always, or `now` at least the later of the
 deadline (today the Pool's) and the moment the visibility names. Revealing early sets
 the visibility to `at_reveal_time` and `reveal_at` to now, so closed Bets reveal at once
 and open Bets at their deadline. A PATCH that would hide an already revealed Bet is
-refused with 409, and `update_pool()` repeats the check in its `UPDATE` so a concurrent
-Reveal now or passing deadline cannot be overwritten; revealedness is never stored.
+refused with 409. Revealedness is never stored.
 `Pool.reveals_bet_to()` lets readers see only revealed Bets, except the Creator/Decider
 on closed Bets (to resolve them), and every viewer always keeps their own Picks.
 `bet_to_json()` gates `resolution` and `winning_outcome_id` behind that check and carries
@@ -185,14 +182,11 @@ on closed Bets (to resolve them), and every viewer always keeps their own Picks.
 body into a `BetChangesInput`, and `Pool.bet_changes_from()` checks it against the Pool's state
 and the Bet's Pick count: once Picks are locked or the Bet has Picks, only the statement and
 presentation change (409 for changes to Outcomes or answer type).
-`update_bet()` then saves the `BetChanges` in the request's transaction. It locks the Bet row
-(`FOR UPDATE`), which waits for a Pick still being saved, and checks for Picks again before
-replacing the Outcomes, so `ON DELETE CASCADE` never takes a Pick with an old Outcome. A failed
-Outcome insert rolls back the whole edit. The lock only delays a Pick that arrives during the
-edit, so the Pick write guards itself too: `PostgresPickRepository.create_or_replace()` shares the
-Bet's lock (`FOR SHARE`), checks that the Bet is unresolved and still takes that kind of answer,
-and, in a statement of its own, that a chosen Outcome still belongs to the Bet. Otherwise it saves
-nothing and the Member gets a 409, never a text Pick on a choice Bet or a 500.
+`update_bet()` then saves the `BetChanges` in the request's transaction. The Picks are counted with
+the Pool locked and none can be saved before the edit ends, so `ON DELETE CASCADE` never takes a
+Pick with an old Outcome. A failed Outcome insert rolls back the whole edit. A Pick that waited
+for the edit is checked against the edited Bet, so an Outcome that was replaced is refused with
+400.
 
 ## Who is calling: token verifier and login guard
 
@@ -354,10 +348,10 @@ checks the Decider, the deadline and that the Bet is not resolved yet, then
 lets the Bet read the body by answer type. For a free-text Bet, the Bet asks for
 the ids of the Picks to judge through a function from `ResolutionService`, which
 calls `PickService.pick_ids_to_judge()`; the map must classify exactly those
-Picks. `PoolService.publish_resolution()` then writes either
-`winning_outcome_id` or the whole `text_judgements` map in one conditional
-update on `bets` (`where resolved = false`, a generated column), so a second
-confirmation finds no unresolved row and gets 409.
+Picks. The Pool is locked, so no Pick can be saved after they are read.
+`PoolService.publish_resolution()` then writes either `winning_outcome_id` or the
+whole `text_judgements` map in one update on `bets`. A second confirmation waits
+for the first, finds the Bet resolved and gets 409.
 Resolution is allowed before a Bet is revealed; until the reveal its result and
 judgements are hidden from everyone but the Creator, and it counts in no Record
 or Leaderboard (US48). Its route returns the resolved Bet with
@@ -366,8 +360,6 @@ or Leaderboard (US48). Its route returns the resolved Bet with
 ## Not done yet (on purpose)
 
 - **Rounds.** A future design decision; #29 introduces no Round table.
-- **Guards for two Pick races.** Each request is one transaction, but a concurrent Pick can still commit between a check and the write that relies on it. Closing either race takes a SQL guard in the repository ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md)), not a second check or an undo after a failure.
-  - A Pick that passed the deadline check can arrive after the Decider's free-text Resolution was validated. That Pick counts as neither a win nor a loss.
 
 
 ## Database access: Flask is the only door

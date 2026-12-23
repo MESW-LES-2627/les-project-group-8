@@ -84,7 +84,7 @@ def test_a_resolved_bet_conflicts_before_the_deadline(client, user_repo, pool_re
     _, headers = sign_in(user_repo)
     pool = create_pool(client, headers)
     bet = create_bet(client, pool["id"], headers)
-    pool_repo.resolve_bet(pool["id"], bet["id"], bet["options"][0]["id"])
+    pool_repo.resolve_bet(bet["id"], bet["options"][0]["id"])
 
     # When the decider resolves it again
     response = client.post(

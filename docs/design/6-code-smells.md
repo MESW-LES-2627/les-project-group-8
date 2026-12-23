@@ -70,6 +70,10 @@ and the comment goes. The callers stop reading `pool.state()` and only decide
 what an open Pool means for them, by handling that error: own Picks, an empty
 list or 409.
 
+The cost is that every caller has to handle the error. One that forgets answers
+409 instead of leaking Picks. The tests for US16, US31 and US32 cover the three
+endpoints.
+
 For a comment that states a rule, the catalog's treatment is
 [Introduce Assertion](https://refactoring.guru/introduce-assertion). Its page
 prefers an exception when a user's action can cause the condition and the code
@@ -78,11 +82,14 @@ handles it, so the Pool raises an error instead of asserting.
 
 ### Implementation status
 
-Implemented. The method is now `picks_after_deadline`, and it returns
-`pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before the deadline
-and the comment is gone. The callers catch that error instead of reading
-`picks_are_public`, which the Pool's States no longer have. The repository's
-`list_all_picks` still ignores the deadline: `PickService.former_members`
+Implemented in
+[`4d1524d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/4d1524d31e288f06cdbbd2c5e8dd40ef27047590).
+The method became
+[`picks_after_deadline`](https://github.com/MESW-LES-2627/les-project-group-8/blob/4d1524d31e288f06cdbbd2c5e8dd40ef27047590/backend/picks/service.py#L30-L32),
+and it returns `pool.reveal(...)`, so the Pool raises `PicksNotRevealed` before
+the deadline and the comment is gone. The callers catch that error instead of
+reading `picks_are_public`, which the Pool's States no longer have. The
+repository's `list_all_picks` still ignores the deadline: `PickService.former_members`
 calls it at any time, and returns the Creator only a count per former Member
 (US38).
 
@@ -123,45 +130,42 @@ do something.
 
 ### Possible refactoring
 
-1. [Extract Method](https://refactoring.guru/extract-method) on each guard block
-   in the services, then [Move Method](https://refactoring.guru/move-method)
-   onto the aggregate: `Pool.add_bet(new_bet, by)`, `Pool.answer(bet_id, raw)`
-   and `Pool.resolve(bet_id, raw, by, pick_ids)`, plus `Pool.reveal(picks)`,
-   which takes over the deadline check of
-   [§6.1](#61-comments--the-deadline-rule-on-list_all_picks). Each checks the
-   State itself and delegates to the Bet. The Bet holds the answer strategy of
-   [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type),
-   chosen once when the repository builds it, instead of `PickService`
-   choosing it on every call. The methods return what the repository saves.
-2. Move Method for the counting and ranking in `ScoreService` into the scores
-   models, so a Leaderboard is built already ranked.
+1. [Extract Method](https://refactoring.guru/extract-method) on the checks in each
+   service, then [Move Method](https://refactoring.guru/move-method) onto the Pool, as
+   `Pool.add_bet`, `Pool.answer` and `Pool.resolve`. The deadline check of
+   [§6.1](#61-comments--the-deadline-rule-on-list_all_picks) moves the same
+   way, to `Pool.reveal`.
+2. The Bet holds its answer strategy
+   ([§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
+   so a service no longer chooses it.
+3. Move Method for the counting and ranking, from `ScoreService` to the scores
+   models.
 
-Expected result: services load, call one domain method and save; no caller
-mentions a State or a Strategy. Risks: when a request breaks several rules,
-the order of the checks decides between 400, 403 and 409, so it must not
-change. Resolving a text Bet needs that Bet's Pick ids from `picks`, so the
-service fetches them before calling `Pool.resolve`; checking that the response
-was not truncated stays in `PickService`. For the Bet to build answers,
-`ChoiceAnswer` and `TextAnswer` move from `picks` to `pools`, which avoids a
-`pools` ↔ `picks` cycle. The acceptance
-tests for US10–US20, US29 and US33 pin the order through the HTTP API; only
-`tests/fakes/pools.py` builds Bets differently.
+A service then makes one call to the Pool instead of repeating a sequence of
+checks.
+
+There are two trade-offs. The answer classes move from `picks` to `pools`,
+because otherwise each module would depend on the other. The Pool also does not
+know the Picks, so the service still fetches their ids to resolve a text Bet.
+
+The order of the checks must not change, because it decides between 400, 403
+and 409 when a request breaks several rules. The acceptance tests for
+US10–US20, US29 and US33 pin that order.
 
 ### Implementation status
 
-Implemented, as a series of pull requests. The Bet holds its answer
-strategy ([§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type)),
-`Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, so
-no service calls a State guard, and `Pool.reveal` guards the Picks that
-`picks_after_deadline` returns
-([§6.1](#61-comments--the-deadline-rule-on-list_all_picks)). The scores models
-count a Pool's Scores and build its Leaderboard already ranked, so a
-`LeaderboardEntry` gets its rank when it is created.
+Implemented, as a series of pull requests
+([`0037c52`](https://github.com/MESW-LES-2627/les-project-group-8/commit/0037c52a778a7dbeac2027413ddc14dd6e49aacb),
+[`c19396f`](https://github.com/MESW-LES-2627/les-project-group-8/commit/c19396f7c2e0615b50e1194b9576b63c568adafd),
+[`4d1524d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/4d1524d31e288f06cdbbd2c5e8dd40ef27047590)
+and [`81cea7d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/81cea7d828b989ebabc506389b2c8e29dce9e271)).
+`Pool.add_bet`, `Pool.answer` and `Pool.resolve` check the Pool's rules, and no
+service calls a State guard. The scores models build a Leaderboard already
+ranked.
 
-Two things stay outside the objects. A Pick or a `LeaderboardEntry` gets
-`former_member` from its service after it is built, because it depends on the
-Pool's memberships. Code outside the Bet still branches on its answer type, as
-the disadvantages of
+Two things stay outside the objects. The service still sets `former_member` on
+a `LeaderboardEntry`, because it depends on the Pool's memberships. Code
+outside the Bet still branches on its answer type, as the trade-offs of
 [§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) list.
 
 ## 6.3. Duplicate Code — `_utc_iso` and `_is_uuid`
@@ -212,9 +216,11 @@ Implemented. Since
 Since [`6698be9`](https://github.com/MESW-LES-2627/les-project-group-8/commit/6698be967bb24a23220631bee62978f8c82bc96e),
 `pools` and `picks` call `require_uuid` and `normalize_uuid` next to it,
 which also return the id in its canonical form; `users` still calls `is_uuid`.
-The [shared JSON formatter](../../backend/shared/json.py) now provides
-`utc_iso` to both Picks and Pools. Both responses still write timestamps in
-UTC with a trailing `Z`.
+Since
+[`e239808`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e239808902c687b3eadc6cddfc5909b48c247109),
+the [shared JSON formatter](https://github.com/MESW-LES-2627/les-project-group-8/blob/e239808902c687b3eadc6cddfc5909b48c247109/backend/shared/json.py#L6-L7)
+provides `utc_iso` to both Picks and Pools. Both responses still write
+timestamps in UTC with a trailing `Z`.
 
 ## 6.4. Long Method — loading the Pool page
 
@@ -247,7 +253,9 @@ request and its error handling to `loadPicks()`. Extract the session cleanup
 shared with `readPool()` and the default page data shared by the failure and
 preview branches. Keep the pending Join request count and the order in which
 requests start in `load()`. Preserve the anonymous retry in `readPool()` after
-a `401` and the Picks fetch's handling of `403`. The
+a `401` and the Picks fetch's handling of `403`. The risk is treating the two
+`401`s as the same case. The Pool fetch retries as a visitor and the Picks fetch
+does not, so only the session cleanup can be shared. The
 [US37 preview test](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/frontend/e2e/visibility.spec.ts#L47)
 covers what the visitor sees. A focused loader test could verify that the
 preview starts none of the three requests and that a `401` on either fetch
@@ -295,8 +303,9 @@ rules in the existing
 which already parses answers and Resolutions. `Bet` can expose the operation
 and delegate with the Pick ID, answer and Resolution. The strategy keeps the
 rules that vary by answer type together. Scoring and Pick annotation use the
-same rule, while storage and serialization retain their existing roles.
-Preserve the Pick response and the Reveal check,
+same rule, while storage and serialization retain their existing roles. The
+trade-off is that the strategy would still read the Resolution's data, so part
+of the envy would only move. Preserve the Pick response and the Reveal check,
 and keep `False` distinct from `None`. The
 [US33 tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/ce99813b30439c65a648cb67e2ef868829033d72/backend/tests/acceptance/test_us33_resolve_open_ended.py#L45)
 check published judgements and Record totals. The
@@ -489,12 +498,29 @@ must not change. Acceptance tests in `test_us35_request_to_join.py`,
 
 ### Implementation status
 
-Implemented. [Memberships](../../backend/pools/models.py) holds the Creator
-and membership rows. It owns membership queries, pending-request lookup
-and the shared Creator check. `Pool` remains the aggregate root and applies
-its lifecycle and visibility rules when deciding what callers may do. The
-[repository](../../backend/pools/repository.py) builds the value object from
-the rows it already reads, including the viewer's row in list results.
+Implemented in
+[`b3c5c9e`](https://github.com/MESW-LES-2627/les-project-group-8/commit/b3c5c9ecb98055cdb34262d69a200aefa38fcbf1).
+[`Memberships`](https://github.com/MESW-LES-2627/les-project-group-8/blob/b3c5c9ecb98055cdb34262d69a200aefa38fcbf1/backend/pools/models.py#L98-L138)
+holds the Creator and membership rows. It owns membership queries,
+pending-request lookup and the shared Creator check. `Pool` remains the
+aggregate root and applies its lifecycle and visibility rules when deciding
+what callers may do. The
+[repository](https://github.com/MESW-LES-2627/les-project-group-8/blob/b3c5c9ecb98055cdb34262d69a200aefa38fcbf1/backend/pools/repository.py#L471-L505)
+builds the value object from the rows it already reads, including the viewer's
+row in list results.
+
+The Pool still has more methods than the 30 it had when we found the smell.
+US46, US48, US50, US52 and US56 added rules to it before the extraction, which
+took it from 44 methods to 40. At
+[`03a782d`](https://github.com/MESW-LES-2627/les-project-group-8/blob/03a782dce90e2e3831bc41211d3892d4705606be/backend/pools/models.py#L273-L595)
+it has 41. They are rules of the aggregate, and the root is the only way in
+([§5.5](5-design-patterns.md#55-aggregates--deciding-which-objects-must-change-together)).
+
+The home list still builds a Pool without its Bets, and with the Creator in
+the place of the Decider.
+[`PoolListItem`](https://github.com/MESW-LES-2627/les-project-group-8/blob/03a782dce90e2e3831bc41211d3892d4705606be/backend/pools/listing.py#L34-L58)
+finds the phase from the counts of Bets instead of asking that Pool, but
+calling `is_resolved` on the Pool itself would still give a wrong answer.
 
 ## 6.8. Divergent Change — `Pool` and `Bet` parse raw HTTP JSON payloads inside domain methods
 
@@ -674,10 +700,11 @@ would cover each status.
 
 ### Implementation status
 
-Implemented.
+Implemented in
+[`9dfdf1d`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9dfdf1ddfde1112b2c5ad32dea1ca196d4a28394).
 
 - **Extraction.** Pool and membership actions use the
-  [shared form action](../../frontend/src/lib/server/form-action.ts) for
+  [shared form action](https://github.com/MESW-LES-2627/les-project-group-8/blob/9dfdf1ddfde1112b2c5ad32dea1ca196d4a28394/frontend/src/lib/server/form-action.ts#L8-L44) for
   session checks, 401 responses and form failures. Pick submission keeps its
   existing status mapping and action return URL.
 - **Behavior fixes.** Adding or resolving a Bet now redirects an Account
@@ -685,7 +712,7 @@ Implemented.
   confirmation setting appears as a form error. The Add Bet action also
   preserves a 409 response if the API sends one.
 
-The [US29 backend acceptance test](../../backend/tests/acceptance/test_us29_pool_bets.py)
+The [US29 backend acceptance test](https://github.com/MESW-LES-2627/les-project-group-8/blob/8d9396af19db0149805756c0578fa99a7d11bce4/backend/tests/acceptance/test_us29_pool_bets.py#L238-L278)
 expects 400 when adding a Bet to a closed Pool. The
-[frontend action tests](../../frontend/src/routes/pools/%5Bid%5D/page.server.test.ts)
+[frontend action tests](https://github.com/MESW-LES-2627/les-project-group-8/blob/8d9396af19db0149805756c0578fa99a7d11bce4/frontend/src/routes/pools/%5Bid%5D/page.server.test.ts#L690-L702)
 check that closed-Pool 400 response and a separate mocked 409 conflict.

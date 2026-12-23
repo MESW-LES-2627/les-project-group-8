@@ -205,7 +205,7 @@ class BetChangesInput:
     @property
     def changes_structure(self) -> bool:
         """Whether it sends Outcomes or an answer type, which a Bet with Picks refuses, even unchanged."""
-        return _changes_structure(self.answer_type, self.options)
+        return self.answer_type is not None or self.options is not None
 
 
 @dataclass(frozen=True)
@@ -216,16 +216,6 @@ class BetChanges:
     answer_type: AnswerType | None = None
     options: tuple[str, ...] | None = None
     presentation: BetPresentation | None = None
-    expected_answer_type: AnswerType | None = None
-
-    @property
-    def changes_structure(self) -> bool:
-        """Whether it changes the Bet's Outcomes or answer type, saved only while the Bet has no Picks."""
-        return _changes_structure(self.answer_type, self.options)
-
-
-def _changes_structure(answer_type: AnswerType | None, options: tuple[str, ...] | None) -> bool:
-    return answer_type is not None or options is not None
 
 
 @dataclass(frozen=True)
@@ -259,13 +249,8 @@ class Bet:
             options, presentation = strategy.parse_shape(fields.options, fields.presentation)
         else:
             options, presentation = self.answer_strategy.parse_shape_changes(fields.options, fields.presentation)
-        changes_shape = fields.changes_structure or fields.presentation is not None
         return BetChanges(
-            statement=statement,
-            answer_type=fields.answer_type,
-            options=options,
-            presentation=presentation,
-            expected_answer_type=self.answer_type if changes_shape else None,
+            statement=statement, answer_type=fields.answer_type, options=options, presentation=presentation
         )
 
     def pick_correctness(self, pick_id: str, answer: Answer) -> bool | None:
@@ -483,7 +468,7 @@ class Pool:
         """
         self._require_editor(by)
         self.state(now).require_lock_now()
-        return PoolChanges(lock_at=now, require_unlocked=True)
+        return PoolChanges(lock_at=now)
 
     def reveal_now(self, by: User, now: datetime) -> PoolChanges:
         """Return the visibility set to reveal at `now`, for the repository to save (US48).
