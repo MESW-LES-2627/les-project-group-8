@@ -4,7 +4,8 @@ info:
   description: |
     - [Glossary](../GLOSSARY.md): what Users, Pools, Bets, Picks and Join requests mean.
     - [Data model](data-model.md): the tables behind these resources.
-    - [ADR 0011](adr/0011-every-join-needs-the-creators-approval.md): why every join needs the Creator's approval.
+    - [ADR 0011](adr/0011-every-join-needs-the-creators-approval.md): who approves Join requests.
+    - [US50](stories/US50.md): which Bet edits remain available before the deadline.
 
     The HTTP API the SvelteKit frontend calls on the Flask backend: Users,
     Pools, their Bets and Picks, Join requests, Resolutions, the Leaderboard
@@ -718,7 +719,7 @@ paths:
                 error: "Pool not found."
         '409':
           description: >
-            The Pool locked during the write and was unlocked before it was read again.
+            The Pool changed during the write and the API could not give a more specific reason.
             Nothing is saved; trying again may succeed.
           content:
             application/json:

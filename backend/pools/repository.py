@@ -280,17 +280,27 @@ class PostgresPoolRepository:
         The clock is read once the lock is held. The Creator can lock Picks while this request
         waits for it, even if the Pool was open when it arrived.
         """
-        connection = self._get_connection()
-        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
+        execute(self._get_connection(), "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
+        return self._pool_is_open(pool_id, clock)
+
+    def _pool_is_open(self, pool_id: str, clock: Clock) -> bool:
         return execute(
-            connection,
+            self._get_connection(),
             "SELECT 1 FROM pools WHERE id = %s AND %s < COALESCE(lock_at, deadline)",
             (pool_id, clock()),
         ).fetchone() is not None
 
     def add_join_request(self, pool_id: str, request: Membership, clock: Clock) -> Membership | None:
         """Saves a pending request; None if the Pool is no longer open or the User already has a row for it."""
-        if not self._hold_open(pool_id, clock):
+        connection = self._get_connection()
+        # A concurrent insert can contend even when no Membership row exists yet.
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR NO KEY UPDATE", (pool_id,))
+        execute(
+            connection,
+            "SELECT 1 FROM memberships WHERE pool_id = %s AND user_id = %s FOR NO KEY UPDATE",
+            (pool_id, request.user.id),
+        ).fetchone()
+        if not self._pool_is_open(pool_id, clock):
             return None
         return _only(self._membership_write(
             "INSERT INTO memberships (pool_id, user_id, status) VALUES (%s, %s, 'requested')"
@@ -300,20 +310,36 @@ class PostgresPoolRepository:
 
     def approve_join_request(self, pool_id: str, user_id: str, clock: Clock) -> Membership | None:
         """Turns a pending request into a membership; None if it is no longer pending or the Pool no longer open."""
-        if not self._hold_open(pool_id, clock):
-            return None
-        return _only(self._membership_write(
-            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND user_id = %s AND status = 'requested'",
-            (pool_id, user_id),
-        ))
+        approved = self._approve_pending_requests(pool_id, clock, user_id)
+        return _only(approved) if approved is not None else None
 
     def approve_all_join_requests(self, pool_id: str, clock: Clock) -> list[Membership] | None:
         """Turns every pending request into a membership, oldest first; None if the Pool is no longer open."""
-        if not self._hold_open(pool_id, clock):
+        approved = self._approve_pending_requests(pool_id, clock)
+        return oldest_first(approved) if approved is not None else None
+
+    def _approve_pending_requests(
+        self, pool_id: str, clock: Clock, user_id: str | None = None,
+    ) -> list[Membership] | None:
+        connection = self._get_connection()
+        execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
+        # Lock only the pending requests this approval can update, in a stable order.
+        pending = execute(
+            connection,
+            "SELECT user_id FROM memberships WHERE pool_id = %s AND status = 'requested'"
+            " AND (%s::uuid IS NULL OR user_id = %s)"
+            " ORDER BY user_id FOR NO KEY UPDATE",
+            (pool_id, user_id, user_id),
+        ).fetchall()
+        if not self._pool_is_open(pool_id, clock):
             return None
-        return oldest_first(self._membership_write(
-            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'", (pool_id,)
-        ))
+        if not pending:
+            return []
+        return self._membership_write(
+            "UPDATE memberships SET status = 'member' WHERE pool_id = %s AND status = 'requested'"
+            " AND user_id = ANY(%s::uuid[])",
+            (pool_id, [row["user_id"] for row in pending]),
+        )
 
     def _membership_write(self, write: str, params: tuple) -> list[Membership]:
         """Runs `write` on memberships and returns every row it wrote, with its User's name."""
@@ -388,10 +414,12 @@ class PostgresPoolRepository:
         # Pool deletion takes locks in the same order. Keep the Pool's times stable,
         # then wait for any active Pick or Resolution on the Bet.
         execute(connection, "SELECT 1 FROM pools WHERE id = %s FOR SHARE", (pool_id,))
+        expected_type = changes.expected_answer_type
         if execute(
             connection,
-            "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved FOR UPDATE",
-            (bet_id, pool_id),
+            "SELECT 1 FROM bets WHERE id = %s AND pool_id = %s AND NOT resolved"
+            " AND answer_type = COALESCE(%s, answer_type) FOR UPDATE",
+            (bet_id, pool_id, expected_type.value if expected_type is not None else None),
         ).fetchone() is None:
             return None
         # Read the clock after both waits. The Pool can lock or close during them.

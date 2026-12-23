@@ -289,6 +289,8 @@ class FakePoolRepository:
         bet = pool.find_bet(bet_id)
         if bet is None or bet.resolution is not None:
             return None
+        if changes.expected_answer_type is not None and bet.answer_type != changes.expected_answer_type:
+            return None
         if changes.changes_structure and (
             now >= (pool.lock_at or pool.deadline)
             or any(pick.bet_id == bet_id for pick in self.picks.values())
