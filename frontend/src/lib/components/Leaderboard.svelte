@@ -15,7 +15,7 @@
 	{#if entries.length === 0}
 		<p class="mt-4 text-sm text-[var(--text-muted)]">No picks in this pool yet.</p>
 	{:else}
-		<div class="mt-4 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+		<div class="mt-4 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
 			<table class="w-full text-left text-sm">
 				<thead class="border-b border-[var(--border)] bg-[var(--surface-2)] font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
 					<tr>
