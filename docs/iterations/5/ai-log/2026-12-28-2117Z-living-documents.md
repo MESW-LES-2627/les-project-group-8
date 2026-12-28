@@ -1,0 +1,9 @@
+# Bring the living documents up to date
+
+- **Who:** Alef Keuffer.
+- **Tools:** Claude Code (Claude Opus 5.6) in T3 Code, with the `implement`, `code-review` and `pr` skills; `gh`, lychee.
+- **Outcome:** [testing.md](../../../testing.md), [architecture.md](../../../architecture.md), [pipeline.md](../../../pipeline.md) and the [README](../../../../README.md) match the code on `staging` again ([#804](https://github.com/MESW-LES-2627/les-project-group-8/issues/804)).
+- **Delegated:** Compare every statement of the four pages with the code, the workflows, the scripts and GitHub's settings; rewrite the stale ones; copy the coverage tables from the artifacts of the latest CI runs on `staging`. Two sub-agents reviewed the result, one against the documented standards and one against the ticket and the code. A coordinating agent had briefed the session, in the same multi-agent run.
+- **What we decided ourselves, and why:** The ticket decided to drop the file-by-file test tables, because the generated AC-to-test matrix already lists the acceptance tests and nobody kept the tables current.
+- **Where it was wrong:** From GitHub's documentation, the AI planned to write that CodeQL also scans pull requests into `staging`. The coordinating agent pointed out that it had not run on #805, so the page says it does not. The first draft also left an incomplete "Knows about" column, called a User a "participant", which the glossary avoids, and gave advice about migrations that no document backs. The review found these, and [a later commit](https://github.com/MESW-LES-2627/les-project-group-8/commit/da44fcc97e6102ed29629df7cec327198938ca33) fixed them.
+- **How we checked:** A review sub-agent compared all 32 backend and 50 frontend coverage rows with the CI reports. A script checked that the files and folders the pages name exist. `scripts/summaries.py` and the docs link check pass. No test ran, since only documents changed.
