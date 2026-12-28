@@ -30,8 +30,8 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 
 | File | Trigger | What it runs | Blocks a merge |
 | --- | --- | --- | --- |
-| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual; called by `publish.yml` | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
-| [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
+| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual; called by `publish.yml` | pytest with line and branch coverage, the dependency rules, Ruff (`test` job) | Yes: required check `test` |
+| [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, ESLint, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
 | [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual; called by `publish.yml` | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC, and the summaries check ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
@@ -61,6 +61,17 @@ Besides the tests, CI does the following.
 
 - **Type-check.** `pnpm check` (svelte-check) in
   [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml), before the tests.
+- **Linters.** `ruff check .` in
+  [`backend-ci.yml`](../.github/workflows/backend-ci.yml), with Ruff's default
+  rules ([`backend/ruff.toml`](../backend/ruff.toml)), and `pnpm lint` in
+  [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml), with the
+  recommended rules of ESLint, typescript-eslint and eslint-plugin-svelte
+  ([`frontend/eslint.config.js`](../frontend/eslint.config.js)). Any finding
+  fails the required check. A rule turned off, or ignored on one line, has its
+  reason next to it.
+- **Backend dependency rules.** `lint-imports` in
+  [`backend-ci.yml`](../.github/workflows/backend-ci.yml) fails on an import
+  that breaks a [dependency rule](architecture.md#dependency-rules).
 - **Coverage reports.** [`backend-ci.yml`](../.github/workflows/backend-ci.yml)
   and [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) write a line
   and branch coverage table to the run's summary and upload the HTML report as

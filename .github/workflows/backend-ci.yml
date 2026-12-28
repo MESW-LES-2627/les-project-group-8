@@ -128,6 +128,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: lint-imports
 
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: ruff check .
+
       - name: Coverage summary
         if: ${{ !cancelled() }}
         run: |
