@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The throwaway local Supabase (ADR 0005) that the e2e specs (frontend/e2e/run.sh)
-# and the backend's integration tests (Backend CI, README) run against: ES256
+# and the backend's integration tests (Backend CI, docs/testing.md) run against: ES256
 # signing keys like the hosted project (ADR 0001), and every file in
 # backend/migrations/ applied in sorted order, the sign-up trigger included.
 # Needs Docker and the Supabase CLI. Runs from the repository root wherever it
