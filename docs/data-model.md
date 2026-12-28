@@ -18,7 +18,7 @@ The SQL migrations are the reference for tables and constraints. They run in thi
 | Migration | What it adds |
 | --- | --- |
 | [`001_init.sql`](../backend/migrations/001_init.sql) | `users`, `pools`, `outcomes` and `picks` |
-| [`002_create_pool_fn.sql`](../backend/migrations/002_create_pool_fn.sql) | A function that nothing used, dropped again by the #29 migration |
+| [`002_create_pool_fn.sql`](../backend/migrations/002_create_pool_fn.sql) | `outcomes.position`, and a function that nothing used, dropped again by the #29 migration |
 | [`003_enable_rls.sql`](../backend/migrations/003_enable_rls.sql) | Row-level security on those four tables |
 | [`003a_create_user_on_signup.sql`](../backend/migrations/003a_create_user_on_signup.sql) | The rule for `users.name`, and the trigger that creates a User for each new Account |
 | [`003b_remove_guest_user.sql`](../backend/migrations/003b_remove_guest_user.sql) | Removes the Guest User, and ties each User to its Account |

@@ -113,9 +113,10 @@ Besides the tests, CI does the following.
   [`publish.yml`](../.github/workflows/publish.yml) and
   [`story-estimates.yml`](../.github/workflows/story-estimates.yml), before the
   scripts that the workflow uses, so a failing test stops the run.
-- **Screenshot diffs.** A visual change never fails
-  [`screenshots.yml`](../.github/workflows/screenshots.yml); only a crash of the
-  PR's showcase specs does. The [frontend README](../frontend/README.md#showcase-screenshots)
+- **Screenshot diffs.** A changed pixel never fails
+  [`screenshots.yml`](../.github/workflows/screenshots.yml). It fails when it can't
+  capture the PR's screens, such as when a showcase spec fails, or can't publish
+  the comment. The [frontend README](../frontend/README.md#showcase-screenshots)
   says how it captures the screens and pairs the images.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
   each test in the `*.story.ts` specs on every push to `staging` that changes

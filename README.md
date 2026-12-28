@@ -24,7 +24,7 @@ The **frontend** is SvelteKit 3 with TypeScript and Tailwind CSS 4, on
 
 ## Requirements
 
-- Node 22.17+, 24 or 26+
+- Node 22.18+, 24 or 26+
 - [pnpm](https://pnpm.io/)
 - Python 3.13 recommended (the version used by CI and Render)
 - Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
