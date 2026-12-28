@@ -16,7 +16,7 @@ and design decisions by iteration.
 - Node 22+
 - [pnpm](https://pnpm.io/)
 - Python 3.13 recommended (the version used by CI and Render)
-- Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), for the end-to-end tests only (`frontend/README.md`)
+- Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), for the end-to-end tests (`frontend/README.md`) and the backend's database tests
 
 ## Getting started
 
@@ -79,29 +79,16 @@ Keep it aligned with Flask's port.
 
 Creating a pool requires login: Flask makes the logged-in User its creator and
 decider. The Pool starts empty with a shared deadline; its creator adds Bets
-with 2–10 ordered options while it is open. Each User can save or change one
-Pick per Bet before that deadline. Users are created only by
-the sign-up trigger (`backend/migrations/003a_create_user_on_signup.sql`).
+while it is open, with 2–10 ordered options or a free-text answer. Each Member can
+save, change or withdraw one Pick per Bet while the Pool is open. Users are created
+only by the sign-up trigger (`backend/migrations/003a_create_user_on_signup.sql`).
 
-The #29 migration must be coordinated with the adapted backend and frontend:
-local, staging and production share one database. See
-[ADR 0004](docs/adr/0004-pools-contain-bets.md); applying the migration alone
-breaks clients of the old schema and API. Rounds remain future scope.
-
-The US28 migration (`backend/migrations/20261125120000_open_ended_bets.sql`)
-adds free-text Bets. Apply it together with the backend that reads
-`bets.answer_type` and `picks.answer_text`; existing Bets become `choice` Bets.
-
-The US33 migration (`backend/migrations/20261201141000_resolve_open_ended_bets.sql`)
-adds free-text Resolution. Apply it after the US28 migration and before deploying
-the US33 backend and frontend. Existing choice winners and free-text Picks are kept.
-Resolve requests are validated in Flask. A single conditional Bet update saves the
-text judgements and publishes the Resolution together.
-
-The E8 migration (`backend/migrations/20261205140000_memberships.sql`) adds
-`memberships` and `pools.listed` ([ADR 0011](docs/adr/0011-every-join-needs-the-creators-approval.md)).
-It can be applied before the backend that uses them: existing Pools stay listed,
-and every Creator and every User with a Pick becomes a Member.
+Local, staging and production share one database, so a migration run in the
+Supabase SQL editor reaches all three at once. Write it so that the deployed
+backend keeps working, or apply it together with the backend that needs it, as
+[ADR 0004](docs/adr/0004-pools-contain-bets.md) did. Most files in
+`backend/migrations/` open with a comment that says what they depend on. Rounds
+remain future scope.
 
 ## Deploying the frontend
 
@@ -155,6 +142,8 @@ Staging-only config (for example the server-only `API_URL`) goes under `env.stag
 | `pnpm dev`        | Start the dev server               |
 | `pnpm build`      | Build for production               |
 | `pnpm preview`    | Preview the production build       |
+| `pnpm test`       | Unit and component tests (Vitest)  |
+| `pnpm test:e2e`   | End-to-end tests (Playwright)      |
 | `pnpm check`      | Type-check with svelte-check       |
 | `pnpm deploy`     | Build and deploy to Cloudflare     |
 | `pnpm cf-typegen` | Generate Cloudflare binding types  |
@@ -163,30 +152,53 @@ Staging-only config (for example the server-only `API_URL`) goes under `env.stag
 
 ```
 frontend/
+├── e2e/                    # Playwright specs, story recordings and screenshots, and their helpers
 ├── src/
 │   ├── app.css             # Tailwind entrypoint
 │   ├── app.d.ts            # App namespace typings
 │   ├── app.html            # HTML shell
+│   ├── env.ts              # The environment variables the server reads
+│   ├── hooks.server.ts     # Reads and checks the session on every request
 │   ├── lib/                # Imported via the `#lib` alias
+│   │   ├── *.ts            # Pure modules: formatting, validation, redirects, URL queries
 │   │   ├── assets/favicon.svg
-│   │   └── index.ts
+│   │   ├── components/     # Svelte components
+│   │   └── server/         # Server-only: calls to Flask, session, shared form actions
 │   └── routes/
-│       ├── +layout.svelte
-│       └── +page.svelte
+│       ├── +layout.svelte  # Header and footer around every page
+│       ├── +page.svelte    # Home: Explore and My Pools
+│       ├── +error.svelte
+│       ├── account/        # Name and settings of the logged-in User
+│       ├── auth/confirm/   # Where the links in our emails land
+│       ├── login/, logout/, signup/, forgot-password/, reset-password/
+│       ├── no-user/        # For an Account that has no User
+│       ├── pools/new/
+│       ├── pools/[id]/     # A Pool, with manage/ and members/ below it
+│       ├── record/[userId]/
+│       └── users/          # User search for the filters (JSON)
 ├── static/                 # Served as-is at the root
 ├── wrangler.jsonc          # Cloudflare Worker config (assets + SSR)
+├── playwright.config.ts
 ├── tsconfig.json
-└── vite.config.ts          # Uses @sveltejs/adapter-cloudflare
+└── vite.config.ts          # Uses @sveltejs/adapter-cloudflare; also the Vitest config
 backend/
 ├── app.py                  # create_app(): wires modules together
-├── shared/                 # token verifier, Postgres pool, errors, input checks
+├── shared/                 # token verifier, Postgres pool, clock, errors, input checks
 ├── users/                  # models, service, repository, routes
-├── pools/                  # models, service, repository, routes
+├── pools/                  # models, service, repository, routes, and the rules of answers and states
 ├── picks/                  # models, service, repository, routes
+├── resolutions/            # service, routes: the Decider resolves a Bet
+├── scores/                 # models, service, routes: Records and Leaderboards
 ├── migrations/             # SQL run in the Supabase SQL editor; new tables need RLS on (ADR 0003)
-├── tests/acceptance/       # one test per user-story acceptance criterion
-└── requirements.txt
+├── tests/acceptance/       # the user stories' acceptance criteria, over HTTP
+├── tests/integration/      # repositories, transactions and RLS, against the local Supabase
+├── tests/fakes/            # in-memory repositories and clock for the acceptance tests
+├── requirements.txt
+└── requirements-dev.txt    # also what the tests need
 ```
+
+[docs/architecture.md](docs/architecture.md#modules) describes the backend's files
+one by one.
 
 ## SvelteKit 3 notes
 

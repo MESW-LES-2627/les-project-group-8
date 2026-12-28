@@ -3,7 +3,7 @@
 ## Summary
 
 - [Ruleset](#ruleset): how a change reaches `staging` or `main`, and its five required checks.
-- [Workflows](#workflows): what each workflow runs, when, and whether it blocks a merge.
+- [Workflows](#workflows) and [extra checks](#extra-checks): what CI runs, when, and whether it blocks a merge.
 - [Deployment](#deployment): how a merge reaches staging and a tag reaches production.
 - [Generated views](#generated-views): what `publish.yml` publishes on each push and tag.
 
@@ -24,27 +24,28 @@ Render Blueprint, and whenever the branch rules change.
 
 ## Workflows
 
-Every workflow in [`.github/workflows/`](../.github/workflows/). Feature PRs
-target `staging`; `staging` is promoted to `main` by a PR (see
-[Deployment](#deployment)).
+Every workflow in [`.github/workflows/`](../.github/workflows/), and CodeQL,
+which has no file there. Feature PRs target `staging`; `staging` is promoted
+to `main` by a PR (see [Deployment](#deployment)).
 
 | File | Trigger | What it runs | Blocks a merge |
 | --- | --- | --- | --- |
-| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/` or the workflow; manual; called by `publish.yml` | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
+| [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/`, `supabase/`, the scripts it uses or the workflow; manual; called by `publish.yml` | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
 | [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
 | [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual; called by `publish.yml` | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC, and the summaries check ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
 | [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
 | [`screenshots.yml`](../.github/workflows/screenshots.yml) | PR changing `frontend/` or the workflow | Before and after screenshots of each changed screen, in a PR comment | No, by design |
-| [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging`; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
+| [`stories.yml`](../.github/workflows/stories.yml) | Push to `staging` changing `frontend/`, `backend/`, `supabase/`, `scripts/local-supabase.sh` or the workflow; manual | One GIF per user story, published to the `screenshots` branch | No (runs after merge) |
 | [`deploy-staging.yml`](../.github/workflows/deploy-staging.yml) | Push to `staging` changing `frontend/` or the workflow; manual | Builds and deploys the staging frontend | No (runs after merge) |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | Push to `main` changing `frontend/` or the workflow; manual | Builds and deploys the production frontend | No (runs after merge) |
-| [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened or merged | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
+| [`link-closing-issues.yml`](../.github/workflows/link-closing-issues.yml) | PR into any branch but `main` opened, edited, reopened, synchronized, ready for review or closed; hourly; manual | Links the issues the PR body closes, and closes them once its commits are in `staging` ([ADR 0006](adr/0006-stories-close-on-merge-into-staging.md)) | No |
 | [`board-in-review.yml`](../.github/workflows/board-in-review.yml) | PR into any branch but `main` opened, edited, reopened, synchronized or ready for review; hourly; manual | Requests the reviewers in [`.github/reviewers.txt`](../.github/reviewers.txt) except the author, and sets `In review` on issues the PR body closes when they are still `To do` or `In progress` ([Issue tracker](agents/issue-tracker.md)) | No |
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
 | [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths ([PR labels](agents/pr-labels.md)) (`kind` and `area` jobs) | No |
-| [`story-estimates.yml`](../.github/workflows/story-estimates.yml) | Daily at 05:17 UTC; manual (`dry_run` input); PR changing the script, its test or the workflow | Runs the summing test, then sets each story's `Estimate` on the open iteration board to the sum of its Tasks ([Issue tracker](agents/issue-tracker.md)); PR runs only test | No |
+| [`story-estimates.yml`](../.github/workflows/story-estimates.yml) | Daily at 05:17 UTC; manual (`dry_run` input); PR changing the script, `scripts/board.py`, their tests or the workflow | Runs both scripts' tests, then sets each story's `Estimate` on the open iteration board to the sum of its Tasks ([Issue tracker](agents/issue-tracker.md)); PR runs only test | No |
+| CodeQL (no file: a repository setting) | On `main`, weekly | GitHub's code scanning ([Extra checks](#extra-checks)) | No |
 
 A PR into `staging` or `main` merges only once the five required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
@@ -97,7 +98,8 @@ Besides the tests, CI does the following.
   and the MVP progress, overall and per outcome, each as "N of M stories".
 - **Executive summaries.** The same job runs
   [`scripts/summaries.py`](../scripts/summaries.py), which fails when a
-  document of the current iteration does not open with `## Summary`
+  document of the current iteration does not open with `## Summary`, or when
+  its summary is not a few short bullets with a link each
   ([the executive summary](writing.md#deliverables-the-executive-summary)).
   Its paths filter includes Markdown under `docs/`.
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
@@ -111,10 +113,16 @@ Besides the tests, CI does the following.
   PR comment, edited on each push, shows before, after and diff images. A
   visual change never fails it; only a crash of the PR's showcase specs does.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
-  each test in the `*.story.ts` specs on every push to `staging` and
-  rewrites the
+  each test in the `*.story.ts` specs on every push to `staging` that changes
+  the app, and rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.
+- **Code scanning.** GitHub's CodeQL default setup, on since 2026-12-28, scans
+  the Python, the JavaScript and TypeScript, and the workflows on `main`, on a
+  weekly schedule. It is a repository setting, so no workflow file shows it;
+  its runs are under
+  [CodeQL in the Actions tab](https://github.com/MESW-LES-2627/les-project-group-8/actions/workflows/github-code-scanning/codeql).
+  It does not run on pull requests into `staging` and is not a required check.
 
 ## Generated views
 
@@ -180,7 +188,7 @@ Each directory holds:
 | `traceability.json` | The [JSON output](#the-json-output). Also a Release asset. |
 | `badge.svg` | MVP progress, "N of M stories" or "not available". Also a Release asset. The claim embeds it from Pages ([evaluation](evaluation.md#rules-that-cap-scores)). |
 | `increment.md` | The [Product Increment](#product-increment): the MVP progress block, then "Delivered in `<ref>`". |
-| `increment.json` | The same as JSON: `ref`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
+| `increment.json` | The same as JSON: `ref`, `repo`, `progress` (as in [the JSON output](#the-json-output)), `board` (`title`, `url`), `gallery`, and `delivered[]`, each with `id`, `title`, `issue`, `outcome`, `status`, `route`, `gif` and `debt[]` (`number`, `title`); `delivered` is `null` when the board could not be read. Also a Release asset. |
 | `backlog.md`, `backlog.json` | The iteration backlog (grilling Q27): one row per story on the board, with its epic (the parent issue), board Estimate, assignees, open blocked-by issues and outcome (from its story file); then a technical-work table of the Tasks and Bugs with no parent story, with their type, Estimate, assignees and open blockers (grilling Q25b). Also Release assets. |
 | `board-history.md`, `board-history.json` | The board history, rebuilt from GitHub's recorded timeline events: one table for the story view (issues labelled `user-story`, not `epic`) and one for technical work (issue type Task or Bug). A row holds the issue, when it joined the board, its first `In progress`, its first `Done`, its first assignment and to whom, the PRs that close it, its Estimate and its status at T. T is one second before the first story on the board left `To do`. A story closed as not planned or as a duplicate when it left `To do` does not count: the board's workflow moves it to `Done`, but no work began. The script computes T and prints it, so nobody picks it. Estimates are current values, because the timeline does not record Estimate changes. Also Release assets. |
 | `index.html` | A plain page with the badge, the ref, commit and run, linking every file above: what the claim's "Pages copy" link opens. |
