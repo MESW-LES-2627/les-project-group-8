@@ -1,6 +1,6 @@
 """US54: Bets awaiting Resolution and Resolved Pools."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -30,7 +30,7 @@ CREATOR_POOL_SUMMARY_KEYS = POOL_SUMMARY_KEYS | {"awaiting_resolution_count"}
 
 @pytest.fixture
 def now(clock):
-    clock.now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
+    clock.now = datetime(2030, 5, 1, 12, 0, tzinfo=UTC)
     return clock.now
 
 

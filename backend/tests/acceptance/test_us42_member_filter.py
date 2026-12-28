@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -48,7 +48,7 @@ def pools(client, user_repo, pool_repo):
     assert asked.status_code == 201
     join(client, bruno_open, bruno_headers, ana, ana_headers)
 
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     pool_repo.pools = [
         replace(pool, deadline=passed) if pool.id == ana_closed["id"] else pool
         for pool in pool_repo.pools

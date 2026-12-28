@@ -1,6 +1,6 @@
 """Pools: request values and Bet states that the story tests leave out."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -9,7 +9,7 @@ from tests.acceptance.steps import create_pool, iso, seed_pick, sign_in, stored_
 
 @pytest.fixture
 def now(clock):
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
+    clock.now = datetime.now(UTC).replace(microsecond=0)
     return clock.now
 
 

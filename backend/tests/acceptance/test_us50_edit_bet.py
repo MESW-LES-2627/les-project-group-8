@@ -1,7 +1,7 @@
 """US50: Edit a Bet before it closes, by its state, with Creator-only Pick count."""
 
-from datetime import datetime, timedelta, timezone
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -32,7 +32,7 @@ CREATOR_BET_KEYS = PUBLIC_BET_KEYS | {"pick_count"}
 
 @pytest.fixture
 def now(clock):
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
+    clock.now = datetime.now(UTC).replace(microsecond=0)
     return clock.now
 
 
@@ -73,7 +73,7 @@ def _save_pick(client, pool_id, bet, headers, *, outcome_index=0, answer_text=No
 @pytest.mark.ac("50.1")
 def test_creator_edits_every_field_of_open_bet_with_no_picks(client, open_pool_with_bet):
     # Given my open Bet with no Picks
-    pool, bet, (_, ana_headers), _ = open_pool_with_bet
+    _pool, bet, (_, ana_headers), _ = open_pool_with_bet
 
     # When I edit statement, options and presentation
     response = client.patch(
@@ -217,7 +217,7 @@ def test_refuses_changing_outcomes_or_answer_type_when_bet_has_picks(
 @pytest.mark.ac("50.4")
 def test_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
     # Given a closed Bet (past the Pool's deadline)
-    pool, bet, (_, ana_headers), _ = open_pool_with_bet
+    _pool, bet, (_, ana_headers), _ = open_pool_with_bet
     clock.now = now + timedelta(days=8)
 
     # When the Creator calls PATCH /api/bets/{id}
@@ -235,7 +235,7 @@ def test_refuses_editing_a_closed_bet(client, open_pool_with_bet, clock, now):
 @pytest.mark.ac("50.5")
 def test_refuses_non_creator_and_unauthenticated_and_no_user(client, open_pool_with_bet):
     # Given an open Bet owned by Ana and another Member Bruno
-    pool, bet, _, (_, bruno_headers) = open_pool_with_bet
+    _pool, bet, _, (_, bruno_headers) = open_pool_with_bet
     ghost_headers = {"Authorization": f"Bearer {token_for(str(uuid.uuid4()))}"}
 
     # When an unauthenticated visitor, an account with no User, or a non-Creator tries to edit it

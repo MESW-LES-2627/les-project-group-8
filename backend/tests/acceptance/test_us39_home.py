@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -14,7 +14,7 @@ def pools(client, user_repo, pool_repo):
     """Ana created "Ana open" (listed) and "Ana closed" (unlisted, past its deadline); she joined Bruno's
     unlisted "Bruno open" and asked to join his listed "Bruno closed"; Carla's listed "Carla open" she never touched."""
     ana, ana_headers = sign_in(user_repo, name="Ana")
-    bruno, bruno_headers = sign_in(user_repo, name="Bruno")
+    _bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     _, carla_headers = sign_in(user_repo, name="Carla")
     create_pool(client, carla_headers, name="Carla open", listed=True)
     bruno_closed = create_pool(client, bruno_headers, name="Bruno closed", listed=True)
@@ -24,7 +24,7 @@ def pools(client, user_repo, pool_repo):
     ana_closed = create_pool(client, ana_headers, name="Ana closed", listed=False)
     ana_open = create_pool(client, ana_headers, name="Ana open", listed=True)
     create_bet(client, ana_open["id"], ana_headers)
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     closed = {ana_closed["id"], bruno_closed["id"]}
     pool_repo.pools = [replace(p, deadline=passed) if p.id in closed else p for p in pool_repo.pools]
     return ana, ana_headers, ana_open

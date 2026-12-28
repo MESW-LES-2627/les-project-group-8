@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -264,7 +264,7 @@ def test_the_shared_deadline_closes_authoring_and_picks_for_all_bets(
     )
     assert response.status_code == 201
     saved = response.get_json()
-    deadline = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    deadline = datetime(2030, 1, 1, tzinfo=UTC)
     pool_repo.pools[0] = replace(pool_repo.pools[0], deadline=deadline)
 
     # Cover the boundary and a passed deadline with a fixed clock.

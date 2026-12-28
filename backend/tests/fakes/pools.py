@@ -8,7 +8,7 @@ import re
 import uuid
 from collections.abc import Mapping
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from picks.models import Pick
 from pools.answers import answer_strategy_for
@@ -20,8 +20,8 @@ from pools.models import (
     BetChanges,
     ChoiceResolution,
     Membership,
-    MembershipStatus,
     Memberships,
+    MembershipStatus,
     NewBet,
     NewPool,
     Outcome,
@@ -148,12 +148,12 @@ class FakePoolRepository:
             pick_visibility=new_pool.pick_visibility,
             reveal_at=new_pool.reveal_at,
             decider=new_pool.decider,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             listed=new_pool.listed,
             # The database trigger makes the Creator a Member (ADR 0011).
             memberships=Memberships(
                 new_pool.creator,
-                (Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(timezone.utc)),),
+                (Membership(new_pool.creator, MembershipStatus.MEMBER, datetime.now(UTC)),),
             ),
         )
         self.pools.append(pool)
@@ -179,7 +179,7 @@ class FakePoolRepository:
         self.pools.remove(pool)
 
     def add_join_request(self, pool_id: str, request: Membership) -> Membership:
-        saved = replace(request, created_at=datetime.now(timezone.utc))
+        saved = replace(request, created_at=datetime.now(UTC))
         self._store_memberships(pool_id, lambda items: items + (saved,))
         return saved
 
@@ -224,7 +224,7 @@ class FakePoolRepository:
                 Outcome(id=str(uuid.uuid4()), label=label)
                 for label in new_bet.options
             ),
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             presentation=new_bet.presentation,
             answer_strategy=answer_strategy_for(new_bet.answer_type),
         )

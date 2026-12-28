@@ -1,6 +1,6 @@
 """US48: Pick visibility and reveal (ADR 0009)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -26,7 +26,7 @@ PICK_KEYS = {
 
 @pytest.fixture
 def now(clock):
-    clock.now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
+    clock.now = datetime(2030, 5, 1, 12, 0, tzinfo=UTC)
     return clock.now
 
 
@@ -133,10 +133,12 @@ def test_create_and_edit_take_each_visibility_with_the_default_for_older_pools(c
 @pytest.mark.parametrize(
     "payload, error",
     [
-        ({"pick_visibility": "sometimes"}, "Field 'pick_visibility' must be 'always' or 'at_bet_deadline' "
-         "or 'at_pool_deadline' or 'at_reveal_time'."),
-        ({"pick_visibility": None}, "Field 'pick_visibility' must be 'always' or 'at_bet_deadline' "
-         "or 'at_pool_deadline' or 'at_reveal_time'."),
+        ({"pick_visibility": "sometimes"},
+         ("Field 'pick_visibility' must be 'always' or 'at_bet_deadline' "
+          "or 'at_pool_deadline' or 'at_reveal_time'.")),
+        ({"pick_visibility": None},
+         ("Field 'pick_visibility' must be 'always' or 'at_bet_deadline' "
+          "or 'at_pool_deadline' or 'at_reveal_time'.")),
         ({"pick_visibility": "at_reveal_time"},
          "Field 'reveal_at' is required when pick_visibility is 'at_reveal_time'."),
         ({"pick_visibility": "at_reveal_time", "reveal_at": "2030-05-01T12:00:00Z"},
@@ -231,14 +233,14 @@ def test_visitors_cannot_read_picks_from_an_unlisted_pool(client, people, now):
 @pytest.mark.ac("48.3")
 @pytest.mark.parametrize("visibility", ["at_bet_deadline", "at_pool_deadline"])
 def test_picks_are_hidden_before_and_public_at_the_bet_deadline(client, user_repo, clock, now, visibility):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(client, ana_headers, now, pick_visibility=visibility)
     join(client, pool, ana_headers, bruno, bruno_headers)
     bet = create_bet(client, pool["id"], ana_headers)
     add_pick(client, pool, bet, bruno_headers, option=1)
 
-    deadline = datetime.fromisoformat(pool["deadline"].replace("Z", "+00:00"))
+    deadline = datetime.fromisoformat(pool["deadline"])
     clock.now = deadline - timedelta(microseconds=1)
     assert read_pool(client, pool, ana_headers)["bets"][0]["revealed"] is False
     # Before the deadline, the Creator sees only their own Pick too (none here) and the Member own.
@@ -318,7 +320,7 @@ def test_closed_bets_stay_hidden_until_the_reveal_time_and_only_the_creator_sees
 
 @pytest.mark.ac("48.7", "48.8")
 def test_text_judgements_are_hidden_from_others_but_shown_to_creator(client, user_repo, clock, now):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(
         client, ana_headers, now,
@@ -344,7 +346,7 @@ def test_text_judgements_are_hidden_from_others_but_shown_to_creator(client, use
 @pytest.mark.ac("48.9")
 def test_own_pick_is_always_shown(client, user_repo, now):
     # 48.9 Even while the Pool is open and Picks are blind, I see my own Pick.
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(client, ana_headers, now)
     join(client, pool, ana_headers, bruno, bruno_headers)
@@ -361,7 +363,7 @@ def test_own_pick_is_always_shown(client, user_repo, now):
 
 @pytest.mark.ac("48.5")
 def test_reveal_now_reveals_closed_bets_and_open_bets_at_their_deadline(client, user_repo, clock, now):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(
         client, ana_headers, now,
@@ -407,7 +409,7 @@ def test_reveal_now_reveals_closed_bets_and_open_bets_at_their_deadline(client, 
 
 @pytest.mark.ac("48.6")
 def test_a_revealed_bet_never_hides_again(client, user_repo, clock, now):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(client, ana_headers, now)
     join(client, pool, ana_headers, bruno, bruno_headers)
@@ -437,7 +439,7 @@ def test_a_revealed_bet_never_hides_again(client, user_repo, clock, now):
 
 @pytest.mark.ac("48.6")
 def test_a_reveal_time_that_already_passed_cannot_be_moved_later(client, user_repo, clock, now):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     reveal_at = now + timedelta(days=3)
     pool = make_pool(
         client, ana_headers, now,
@@ -471,7 +473,7 @@ def test_a_reveal_time_that_already_passed_cannot_be_moved_later(client, user_re
 def test_editing_a_pool_after_reveal_now_keeps_a_reveal_time_with_microseconds(
     client, user_repo, clock, now
 ):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     pool = make_pool(
         client, ana_headers, now,
         pick_visibility="at_reveal_time", reveal_at=iso(now + timedelta(days=5)),
@@ -512,9 +514,9 @@ def test_reveal_now_on_an_always_pool_is_a_no_op(client, people, now):
 @pytest.mark.ac("48.7")
 def test_creator_sees_closed_unrevealed_bets_picks_only(client, user_repo, clock, now):
     # 48.7 The Creator sees the Picks on a closed, unrevealed Bet; nobody else does.
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
-    cleo, cleo_headers = sign_in(user_repo, name="Cleo")
+    _cleo, cleo_headers = sign_in(user_repo, name="Cleo")
     pool = make_pool(
         client, ana_headers, now,
         pick_visibility="at_reveal_time", reveal_at=iso(now + timedelta(days=10)),
@@ -531,7 +533,7 @@ def test_creator_sees_closed_unrevealed_bets_picks_only(client, user_repo, clock
 @pytest.mark.ac("48.8")
 def test_member_without_a_pick_sees_no_result(client, user_repo, clock, now):
     # 48.8 A Member without a Pick still sees no result on a resolved, unrevealed Bet.
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(
         client, ana_headers, now,
@@ -549,7 +551,7 @@ def test_member_without_a_pick_sees_no_result(client, user_repo, clock, now):
 
 @pytest.mark.ac("48.8")
 def test_record_counts_unrevealed_bets_once_they_reveal_and_pool_wins(client, user_repo, clock, now):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = make_pool(
         client, ana_headers, now,

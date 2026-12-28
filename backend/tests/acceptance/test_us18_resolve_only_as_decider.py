@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -22,7 +22,7 @@ def pool_with_decider(client, user_repo, pool_repo):
     pool_repo.pools[0] = replace(
         pool_repo.pools[0],
         decider=UserSummary.of(decider),
-        deadline=datetime.now(timezone.utc) - timedelta(seconds=1),
+        deadline=datetime.now(UTC) - timedelta(seconds=1),
     )
     return pool, bet, {
         "creator": creator_headers,

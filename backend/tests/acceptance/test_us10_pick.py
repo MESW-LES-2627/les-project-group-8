@@ -1,12 +1,11 @@
 """US10: Save or change a Pick as the authenticated participant."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
 from pools.answers import ChoiceAnswer
-
 from tests.acceptance.steps import (
     bearer,
     create_bet,
@@ -40,7 +39,7 @@ def test_pick_is_saved_with_bet_user_outcome_and_time(
         options=["A", "B", "C"],
     )
     outcome = bet["options"][1]
-    before = datetime.now(timezone.utc)
+    before = datetime.now(UTC)
 
     # When I pick that outcome
     response = client.post(
@@ -48,7 +47,7 @@ def test_pick_is_saved_with_bet_user_outcome_and_time(
         json=pick_payload(outcome["id"]),
         headers=headers,
     )
-    after = datetime.now(timezone.utc)
+    after = datetime.now(UTC)
 
     # Then the pick is saved with the bet, user, outcome and time
     assert response.status_code == 201
@@ -57,7 +56,7 @@ def test_pick_is_saved_with_bet_user_outcome_and_time(
     assert "pool_id" not in pick
     assert pick["user_id"] == ana.id
     assert pick["outcome_id"] == outcome["id"]
-    created = datetime.fromisoformat(pick["created_at"].replace("Z", "+00:00"))
+    created = datetime.fromisoformat(pick["created_at"])
     assert before <= created <= after
     assert pick_repo.get(bet["id"], ana.id).answer == ChoiceAnswer(outcome["id"])
 
@@ -292,7 +291,7 @@ def test_two_participants_keep_their_own_picks(
     pick_repo,
 ):
     # Given Ana and Bruno are both logged in and the same pool is open
-    ana, ana_headers = sign_in(user_repo, name="Ana")
+    _ana, ana_headers = sign_in(user_repo, name="Ana")
     bruno, bruno_headers = sign_in(user_repo, name="Bruno")
     pool = create_pool(
         client,

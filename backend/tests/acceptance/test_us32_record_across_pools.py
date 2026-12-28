@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -11,7 +11,7 @@ from tests.acceptance.steps import create_bet, create_pool, seed_pick, seed_reco
 
 def close(pool_repo, *pools) -> None:
     """Move each Pool's deadline into the past, so its Record is viewable."""
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     ids = {pool["id"] for pool in pools}
     pool_repo.pools = [
         replace(stored, deadline=passed) if stored.id in ids else stored

@@ -1,7 +1,7 @@
 """US35: Request to join and leave a Pool (ADR 0011)."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -32,7 +32,7 @@ def requests_seen_by(client, pool, headers):
 
 
 def close(pool_repo, pool):
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     pool_repo.pools = [replace(p, deadline=passed) if p.id == pool["id"] else p for p in pool_repo.pools]
 
 
@@ -255,7 +255,7 @@ def test_approving_or_rejecting_an_unknown_request_is_404(client, pool_of_ana):
 
 @pytest.mark.no_ac("security: the requester comes from the token")
 def test_the_requester_comes_from_the_token_not_the_body(client, pool_of_ana, user_repo):
-    pool, _, (bruno, bruno_headers) = pool_of_ana
+    pool, _, (_bruno, bruno_headers) = pool_of_ana
     carla, _ = sign_in(user_repo, name="Carla")
 
     response = client.post(f"/api/pools/{pool['id']}/requests", json={"user_id": carla.id}, headers=bruno_headers)

@@ -7,7 +7,7 @@ then answer from the Pool as the first one left it. A test commits each request 
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from time import sleep
 
 import psycopg
@@ -58,7 +58,7 @@ class Scenario:
 @pytest.fixture
 def clock():
     clock = FakeClock()
-    clock.now = datetime.now(timezone.utc)
+    clock.now = datetime.now(UTC)
     return clock
 
 
@@ -260,7 +260,7 @@ REFUSALS = [
 
 
 def later(**after) -> str:
-    return (datetime.now(timezone.utc) + timedelta(**after)).isoformat()
+    return (datetime.now(UTC) + timedelta(**after)).isoformat()
 
 
 @pytest.mark.parametrize("change, ask, refusal", [case[1:] for case in REFUSALS], ids=[case[0] for case in REFUSALS])

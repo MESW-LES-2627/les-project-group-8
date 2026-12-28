@@ -6,7 +6,7 @@ the future or a name of at most 120 characters, is a rule of the Pool, its
 Bets or their answer strategies, and they check it.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from shared.errors import ValidationError
 from shared.validation import accept_only, require_json_object
@@ -144,12 +144,13 @@ def _timestamp(raw, field: str = "deadline") -> datetime:
     if not isinstance(raw, str):
         raise ValidationError(f"Field '{field}' must be an ISO-8601 string.")
     try:
-        moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        # Without the replace, "2030-05-01Z" would be refused and "2030-05-01Z12:00" accepted.
+        moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))  # noqa: FURB162 not equivalent, see above
     except ValueError:
         raise ValidationError(f"Field '{field}' is not a valid ISO-8601 timestamp.")
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc)
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC)
 
 
 def _optional_timestamp(raw, field: str) -> datetime | None:

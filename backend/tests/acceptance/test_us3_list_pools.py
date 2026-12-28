@@ -1,7 +1,7 @@
 """US3: See the pools. See docs/iterations/1/i01.d003-user-stories.md."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -52,7 +52,7 @@ def test_pool_past_its_deadline_is_closed(
 ):
     # Given a pool whose deadline has passed and is not resolved
     # (the API refuses past deadlines, so it is placed straight into the repository)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ana = UserSummary(id=str(uuid.uuid4()), name="Ana")
     pool_repo.pools.append(
         Pool(

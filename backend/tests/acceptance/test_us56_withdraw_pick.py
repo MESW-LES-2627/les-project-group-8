@@ -1,6 +1,6 @@
 """US56: a Member can withdraw their own Pick while its Bet is open."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -61,7 +61,7 @@ def test_member_can_withdraw_and_pick_again(client, user_repo, answer_type):
 def test_pick_is_kept_at_the_lock_boundary(client, user_repo, clock, cutoff, message):
     # Given a Member's Pick on a Pool whose lock time or deadline is reached
     _, headers = sign_in(user_repo)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     clock.now = now
     boundary = now + timedelta(hours=1)
     pool = create_pool(client, headers, deadline=iso(boundary if cutoff == "deadline" else now + timedelta(days=1)))
@@ -136,7 +136,7 @@ def test_withdrawn_pick_counts_in_neither_the_record_nor_the_leaderboard(client,
     # Given two winning Picks, one of them withdrawn
     creator, creator_headers = sign_in(user_repo)
     member, member_headers = sign_in(user_repo, name="Bruno")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     clock.now = now
     pool = create_pool(client, creator_headers, deadline=iso(now + timedelta(hours=1)))
     bet = create_bet(client, pool["id"], creator_headers)

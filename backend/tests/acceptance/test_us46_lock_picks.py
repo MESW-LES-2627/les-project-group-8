@@ -1,6 +1,6 @@
 """US46: Lock picks (ADR 0009)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -19,7 +19,7 @@ from tests.acceptance.steps import (
 
 @pytest.fixture
 def now(clock):
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
+    clock.now = datetime.now(UTC).replace(microsecond=0)
     return clock.now
 
 

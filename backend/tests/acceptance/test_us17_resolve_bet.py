@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -16,7 +16,7 @@ def unresolved_bet(client, user_repo, pool_repo):
     pool = create_pool(client, headers)
     bet = create_bet(client, pool["id"], headers)
     pool_repo.pools[0] = replace(
-        pool_repo.pools[0], deadline=datetime.now(timezone.utc) - timedelta(seconds=1),
+        pool_repo.pools[0], deadline=datetime.now(UTC) - timedelta(seconds=1),
     )
     return pool, bet, headers
 
@@ -63,7 +63,7 @@ def test_outcome_from_another_bet_is_rejected(client, user_repo, pool_repo, same
     other_pool = pool if same_pool else create_pool(client, headers)
     other_bet = create_bet(client, other_pool["id"], headers)
     pool_repo.pools[0] = replace(
-        pool_repo.pools[0], deadline=datetime.now(timezone.utc) - timedelta(seconds=1),
+        pool_repo.pools[0], deadline=datetime.now(UTC) - timedelta(seconds=1),
     )
     before = tuple(pool_repo.pools)
     response = client.post(
