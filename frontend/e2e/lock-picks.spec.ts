@@ -257,7 +257,7 @@ test('46.8 a Pool with no lock time stays Open until its deadline, then becomes 
 
 test('46.9 filtering home by Open Pools lists a Locked Pool', { tag: '@ac:46.9' }, async ({ page }) => {
 	const name = `Locked open filter ${crypto.randomUUID().slice(0, 8)}`;
-	const path = await creatorsPool(page, name);
+	await creatorsPool(page, name);
 	await lockNow(page);
 	await expect(badge(page, 'Locked')).toBeVisible();
 

@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- the next line says why.
 // @ts-nocheck shortcut: not type-checked, as frontend has no Node or pngjs types, add @types/node if more Node scripts land in e2e/.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

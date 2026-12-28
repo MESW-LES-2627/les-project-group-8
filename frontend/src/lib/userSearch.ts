@@ -48,7 +48,7 @@ export function labelUsers(users: UserSummary[]): LabeledUser[] {
 export async function searchUsers(name: string): Promise<UserSummary[]> {
 	const query = new URLSearchParams({ name });
 	const response = await fetch(`/users?${query}`, { headers: { accept: 'application/json' } });
-	let data: unknown = null;
+	let data: unknown;
 	try {
 		data = await response.json();
 	} catch {

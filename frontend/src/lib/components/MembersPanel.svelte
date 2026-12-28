@@ -46,6 +46,7 @@
 			<li class="px-4 py-3">
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<span class="min-w-0 flex-1 basis-40 text-sm font-semibold text-[var(--text)] wrap-anywhere">
+						<!-- eslint-disable-next-line svelte/no-useless-mustaches -- Svelte would trim a plain space there. -->
 						<a href={recordHref(member.id)} class="hover:underline">{member.name}</a>{#if member.id === creatorId}{' '}<span class="font-normal text-[var(--text-muted)]">(creator)</span>{/if}
 					</span>
 					{#if canManage && member.id !== creatorId && confirming !== member.id}

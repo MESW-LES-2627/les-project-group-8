@@ -20,7 +20,7 @@
 		document.documentElement.dataset.hydrated = 'true';
 	});
 
-	$effect(() => {
+	onMount(() => {
 		theme = document.documentElement.classList.contains('light') ? 'light' : 'dark';
 	});
 

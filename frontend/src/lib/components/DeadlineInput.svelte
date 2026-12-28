@@ -19,6 +19,7 @@
 	] as const;
 
 	let deadlineInput: HTMLInputElement | undefined = $state();
+	// eslint-disable-next-line svelte/prefer-writable-derived -- the server must render it empty: it does not know the User's zone.
 	let localDeadline = $state('');
 
 	function setPreset(offsetMs: number) {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { formatDeadline, formatShortDate } from '#lib/format.ts';
 
 	let {
@@ -10,7 +11,7 @@
 	} = $props();
 
 	let hydrated = $state(false);
-	$effect(() => {
+	onMount(() => {
 		hydrated = true;
 	});
 

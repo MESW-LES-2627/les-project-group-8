@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import BetCard from '#lib/components/BetCard.svelte';
 	import BetForm from '#lib/components/BetForm.svelte';
@@ -18,7 +19,7 @@
 
 	let { data, form }: PageProps = $props();
 	let hydrated = $state(false);
-	$effect(() => {
+	onMount(() => {
 		hydrated = true;
 	});
 	const loginHref = $derived(`/login?redirectTo=${encodeURIComponent(`/pools/${data.pool?.id ?? ''}`)}`);
