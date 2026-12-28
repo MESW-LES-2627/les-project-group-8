@@ -189,27 +189,33 @@ test('status and role chips filter client-side with URL sync and browser history
 	expect(await shown(ana, all)).toEqual([names.anaClosed]);
 });
 
-test('a slow tab switch or page shows its target tab and a progress bar at once; a search shows no bar (#524)', { annotation: { type: 'no-ac', description: 'guards the feedback while a page loads (#524), which no story has an AC for' } }, async ({ page }) => {
+/** Returns `hold`, which holds back every page load from then on until the `release` it returns is called. */
+async function holdLoads(page: Page): Promise<() => () => void> {
+	let held = Promise.resolve();
+	await page.route('**/*__data.json*', async (route) => {
+		await held;
+		await route.continue();
+	});
+	return () => {
+		let release = () => {};
+		held = new Promise((resolve) => (release = resolve));
+		return release;
+	};
+}
+
+test('a slow tab switch or page shows its target tab and a progress bar at once (#524)', { annotation: { type: 'no-ac', description: 'guards the feedback while a page loads (#524), which no story has an AC for' } }, async ({ page }) => {
 	await logInAsNewUser(page);
 	const name = unique('Slow pool');
 	await createPool(page, name, '', { listed: true });
 	await open(page, '/');
 
-	// Holds every page load until `release`.
-	let release = () => {};
-	let held = Promise.resolve();
-	const hold = () => (held = new Promise((resolve) => (release = resolve)));
-	await page.route('**/*__data.json*', async (route) => {
-		await held;
-		await route.continue();
-	});
-
+	const hold = await holdLoads(page);
 	const progress = page.getByRole('progressbar', { name: 'Loading page' });
 	const explore = page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'Explore' });
 	const mine = page.getByRole('navigation', { name: 'Pool tabs' }).getByRole('link', { name: 'My Pools' });
 	await expect(progress).toHaveCount(0);
 
-	hold();
+	let release = hold();
 	await explore.click();
 	await expect(explore).toHaveAttribute('aria-current', 'page');
 	await expect(mine).not.toHaveAttribute('aria-current');
@@ -220,20 +226,103 @@ test('a slow tab switch or page shows its target tab and a progress bar at once;
 	await expect(progress).toHaveCount(0);
 	await expect(explore).toHaveAttribute('aria-current', 'page');
 
-	hold();
-	const request = page.waitForRequest(/__data\.json.*name=/);
-	await page.getByRole('searchbox', { name: 'Search pools by name' }).fill(name);
-	await request;
-	await expect(progress).toHaveCount(0);
-	release();
-	await expect(page).toHaveURL(/name=Slow/);
-
-	hold();
+	release = hold();
 	await page.getByRole('region', { name: 'Pools list' }).getByRole('link', { name }).click();
 	await expect(progress).toBeVisible();
 	release();
 	await expect(page).toHaveURL(/\/pools\//);
 	await expect(progress).toHaveCount(0);
+});
+
+test('a slow search shows a progress bar until its list arrives; filters and sort never do (#801)', { annotation: { type: 'no-ac', description: 'guards the feedback while a search loads (#801), which no story has an AC for' } }, async ({ page }) => {
+	const user = await logInAsNewUser(page, unique('Searcher'));
+	await createPool(page, unique('Slow pool'), '', { listed: true });
+	await open(page, '/');
+	const progress = page.getByRole('progressbar', { name: 'Loading page' });
+
+	// Notes every bar added, even one gone too soon for an assertion to see.
+	await page.evaluate(() => {
+		new MutationObserver((changes) => {
+			const added = changes.flatMap((change) => [...change.addedNodes]);
+			if (added.some((node) => node instanceof Element && node.role === 'progressbar')) document.body.dataset.sawBar = '';
+		}).observe(document.body, { childList: true, subtree: true });
+	});
+	const sawBar = page.locator('body[data-saw-bar]');
+
+	await page.getByRole('navigation', { name: 'Status' }).getByRole('link', { name: 'Open', exact: true }).click();
+	await expect(page).toHaveURL('/?status=open');
+	await page.getByRole('navigation', { name: 'Role' }).getByRole('link', { name: 'Created by me', exact: true }).click();
+	await expect(page).toHaveURL('/?status=open&role=created');
+	await page.getByRole('combobox', { name: 'Sort pools' }).selectOption('name-asc');
+	await expect(sawBar).toHaveCount(0);
+
+	const hold = await holdLoads(page);
+	/** Runs `search` with the server's answer held back: the bar shows until the new list arrives. */
+	async function expectBar(search: () => Promise<void>, url: RegExp, whileLoading = async () => {}): Promise<void> {
+		const release = hold();
+		await search();
+		await expect(progress).toBeVisible();
+		await whileLoading();
+		await expect(page).not.toHaveURL(url);
+		release();
+		await expect(page).toHaveURL(url);
+		await expect(progress).toHaveCount(0);
+	}
+
+	const box = page.getByRole('searchbox', { name: 'Search pools by name' });
+	for (const [text, url] of [['Slow', /name=Slow/], ['', /role=created$/]] as const) {
+		const keepsFocusAndText = async () => {
+			await expect(box).toBeFocused();
+			await expect(box).toHaveValue(text);
+		};
+		await expectBar(() => box.fill(text), url, keepsFocusAndText);
+		await keepsFocusAndText();
+	}
+	await expect(sawBar).toHaveCount(1);
+
+	for (const [field, param] of [['Created by', 'creator'], ['Member', 'member']]) {
+		await expectBar(async () => {
+			await page.getByRole('combobox', { name: field }).click();
+			const options = page.getByRole('dialog', { name: `${field} options` });
+			await options.getByRole('searchbox').fill(user.name);
+			await options.getByRole('checkbox', { name: user.name, exact: true }).click();
+		}, new RegExp(`${param}=${user.id}`));
+		await expectBar(() => page.getByRole('button', { name: `Clear ${field} filter` }).click(), /role=created$/);
+	}
+});
+
+test('typing on while a search loads keeps the new text, not the text of the older search (#801)', { annotation: { type: 'no-ac', description: 'guards the search field while a search loads (#801), which no story has an AC for' } }, async ({ page }) => {
+	await logInAsNewUser(page);
+	await open(page, '/');
+	const progress = page.getByRole('progressbar', { name: 'Loading page' });
+	const box = page.getByRole('searchbox', { name: 'Search pools by name' });
+	const hold = await holdLoads(page);
+
+	const releaseOlder = hold();
+	await box.fill('Slow');
+	await expect(progress).toBeVisible();
+	const newerRequest = page.waitForRequest(/__data\.json.*name=Slow\+pool/);
+	const releaseNewer = hold();
+	await box.fill('Slow pool');
+	releaseOlder();
+	await newerRequest;
+	await expect(progress).toBeVisible();
+	await expect(box).toHaveValue('Slow pool');
+	await expect(box).toBeFocused();
+	releaseNewer();
+	await expect(page).toHaveURL('/?name=Slow+pool');
+	await expect(box).toHaveValue('Slow pool');
+
+	// Back to the text of the list on screen: nothing left to load.
+	const release = hold();
+	await box.fill('Slow');
+	await expect(progress).toBeVisible();
+	await box.fill('Slow pool');
+	await expect(progress).toHaveCount(0);
+	release();
+	await expect(box).toHaveValue('Slow pool');
+	await expect(box).toBeFocused();
+	await expect(page).toHaveURL('/?name=Slow+pool');
 });
 
 test('both lists default to Pools accepting Picks before newer closed Pools', { annotation: { type: 'no-ac', description: 'checks the default sort, which no story has an AC for' } }, async ({ page }) => {

@@ -1,11 +1,15 @@
 <script lang="ts">
-	import { navigating, page } from '$app/state';
+	import { beforeNavigate } from '$app/navigation';
+	import { navigating } from '$app/state';
 
-	// A `goto` to the path it is already on is Home's search or filters: no new page to wait for.
-	const loadingPage = $derived(
-		navigating.to !== null &&
-			!(navigating.type === 'goto' && navigating.to.url.pathname === page.url.pathname)
-	);
+	// Home's filters use a shallow `goto`, which loads nothing. `navigating` has no `shallow` when it
+	// runs, though its type says so: only `beforeNavigate` tells.
+	let shallowGoto = $state(false);
+	beforeNavigate(({ type, shallow }) => {
+		shallowGoto = type === 'goto' && shallow;
+	});
+
+	const loadingPage = $derived(navigating.to !== null && !shallowGoto);
 </script>
 
 {#if loadingPage}

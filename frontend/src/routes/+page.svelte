@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import PoolCard from '#lib/components/PoolCard.svelte';
 	import PoolFilters, { type PoolSort } from '#lib/components/PoolFilters.svelte';
 	import {
@@ -54,6 +54,9 @@
 	/** Typing waits for a pause before reloading the list with the new search (US40). */
 	function handleSearch(change: Partial<PoolQuery>) {
 		cancelSearch();
+		// A search still loading is for older text, which would replace this one in the box. A shallow
+		// `goto` to the same URL drops it.
+		if (navigating.to) void goto(currentUrl.href, { shallow: true, replace: true });
 		const href = homeHref(activeQuery, change);
 		if (href === `${currentUrl.pathname}${currentUrl.search}`) return;
 		searchTimer = setTimeout(() => navigateTo(href, searchOptions), 300);
