@@ -32,7 +32,7 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | --- | --- | --- | --- |
 | [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | Every PR; push to `main` or `staging` changing `backend/`, `supabase/`, the scripts it uses or the workflow; manual; called by `publish.yml` | pytest with line and branch coverage (`test` job) | Yes: required check `test` |
 | [`frontend-ci.yml`](../.github/workflows/frontend-ci.yml) | Every PR; push to `main` or `staging` changing `frontend/` or the workflow; manual | Type-check, Vitest with coverage, build (`verify` job) | Yes: required check `verify` |
-| [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR; manual; called by `publish.yml` | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
+| [`e2e.yml`](../.github/workflows/e2e.yml) | Every PR, skipping its job unless the PR changes `frontend/`, `backend/`, `supabase/`, the scripts it uses or the workflow; manual; called by `publish.yml` | Playwright against a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) (`e2e` job) | Yes: required check `e2e` |
 | [`docs-links.yml`](../.github/workflows/docs-links.yml) | Every PR; manual | lychee over every Markdown file, offline (`lychee` job) | Yes: required check `lychee` |
 | [`traceability.yml`](../.github/workflows/traceability.yml) | Every PR; push to `main` or `staging`; manual | The AC-to-test matrix in the run's summary, failing on a test that names an unknown or superseded AC, and the summaries check ([Extra checks](#extra-checks)) (`traceability` job) | Yes: required check `traceability` |
 | [`publish.yml`](../.github/workflows/publish.yml) | Push to `staging`; push of an `iter-*` tag; manual on one of those refs | The [generated views](#generated-views) to GitHub Pages, and for a tag the GitHub Release (`find` and `publish` jobs; calls Backend CI and E2E on a miss) | No (runs after merge or tag) |
@@ -44,8 +44,8 @@ target `staging`; `staging` is promoted to `main` by a PR (see
 | [`board-in-review.yml`](../.github/workflows/board-in-review.yml) | PR into any branch but `main` opened, edited, reopened, synchronized or ready for review; hourly; manual | Requests the reviewers in [`.github/reviewers.txt`](../.github/reviewers.txt) except the author, and sets `In review` on issues the PR body closes when they are still `To do` or `In progress` ([Issue tracker](agents/issue-tracker.md)) | No |
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
 | [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths ([PR labels](agents/pr-labels.md)) (`kind` and `area` jobs) | No |
-| [`story-estimates.yml`](../.github/workflows/story-estimates.yml) | Daily at 05:17 UTC; manual (`dry_run` input); PR changing the script, `scripts/board.py`, their tests or the workflow | Runs both scripts' tests, then sets each story's `Estimate` on the open iteration board to the sum of its Tasks ([Issue tracker](agents/issue-tracker.md)); PR runs only test | No |
-| CodeQL (a repository setting, no file) | On `main`, weekly | GitHub's code scanning ([Extra checks](#extra-checks)) | No |
+| [`story-estimates.yml`](../.github/workflows/story-estimates.yml) | Daily at 05:17 UTC; manual (`dry_run` input); PR changing the script, `scripts/board.py`, their tests or the workflow | Sets each story's `Estimate` on the open iteration board to the sum of its Tasks ([Issue tracker](agents/issue-tracker.md)); PR runs only test | No |
+| CodeQL (a repository setting, no file) | Push to `main`; PR into `main`; weekly once one of those has run | GitHub's code scanning ([Extra checks](#extra-checks)) | No |
 
 A PR into `staging` or `main` merges only once the five required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
@@ -98,30 +98,35 @@ Besides the tests, CI does the following.
   and the MVP progress, overall and per outcome, each as "N of M stories".
 - **Executive summaries.** The same job runs
   [`scripts/summaries.py`](../scripts/summaries.py), which fails when a
-  living document, a deliverable of the current iteration or a document its
-  claim links does not open with `## Summary`, or when the summary is not a
-  few short bullets with a link each
+  living document the script lists, a deliverable of the current iteration or
+  a document its claim links does not open with `## Summary`, or when the
+  summary is not a few short bullets with a link each
   ([the executive summary](writing.md#deliverables-the-executive-summary)).
+  An earlier iteration's documents are exempt.
   Its paths filter includes Markdown under `docs/`.
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
   checks every local link and `#anchor` in every Markdown file. Links to the
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked
   before the tag exists.
-- **Screenshot diffs.** [`screenshots.yml`](../.github/workflows/screenshots.yml)
-  captures the screens of the base and the PR at desktop and mobile width, and
-  [pairs the images by name](../frontend/README.md#showcase-screenshots). One
-  PR comment, edited on each push, shows before, after and diff images. A
-  visual change never fails it; only a crash of the PR's showcase specs does.
+- **The scripts' own tests.** Each `scripts/test_*.py` runs in at least one of
+  [`traceability.yml`](../.github/workflows/traceability.yml),
+  [`publish.yml`](../.github/workflows/publish.yml) and
+  [`story-estimates.yml`](../.github/workflows/story-estimates.yml), before the
+  scripts that the workflow uses, so a failing test stops the run.
+- **Screenshot diffs.** A visual change never fails
+  [`screenshots.yml`](../.github/workflows/screenshots.yml); only a crash of the
+  PR's showcase specs does. The [frontend README](../frontend/README.md#showcase-screenshots)
+  says how it captures the screens and pairs the images.
 - **Story GIFs.** [`stories.yml`](../.github/workflows/stories.yml) records
   each test in the `*.story.ts` specs on every push to `staging` that changes
   the app, and rewrites the
   [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/screenshots/stories/README.md)
   on the `screenshots` branch. A failed story is left out and fails the run.
 - **Code scanning.** GitHub's CodeQL default setup, on since 2026-12-28, scans
-  the Python, the JavaScript and TypeScript, and the workflows on `main`, on a
-  weekly schedule. Its runs are under
+  the Python, the JavaScript and TypeScript, and the workflows. It does not run
+  on pull requests into `staging`, so a change is first scanned in its
+  [promotion](#deployment) to `main`. Its runs are under
   [CodeQL in the Actions tab](https://github.com/MESW-LES-2627/les-project-group-8/actions/workflows/github-code-scanning/codeql).
-  It does not run on pull requests into `staging` and is not a required check.
 
 ## Generated views
 

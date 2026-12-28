@@ -24,11 +24,12 @@ The **frontend** is SvelteKit 3 with TypeScript and Tailwind CSS 4, on
 
 ## Requirements
 
-- Node 22+
+- Node 22.17+, 24 or 26+
 - [pnpm](https://pnpm.io/)
 - Python 3.13 recommended (the version used by CI and Render)
 - Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
-  (`brew install supabase/tap/supabase`), only for the [tests](docs/testing.md#running-them) that use a database
+  (`brew install supabase/tap/supabase`), only for the
+  [local Supabase stack](docs/testing.md#local-supabase-stack), which the tests that use a database need
 
 ## Getting started
 
@@ -48,7 +49,7 @@ in `.env` is.
 
 ```bash
 cd backend
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env   # then fill in the values below
@@ -58,10 +59,11 @@ flask run --port 5001  # http://127.0.0.1:5001/api/health
 | Variable | Value |
 | -------- | ----- |
 | `JWKS_URL` | The public keys that sign Supabase access tokens: the project URL (Supabase → Project Settings → API) followed by `/auth/v1/.well-known/jwks.json` ([ADR 0001](docs/adr/0001-verify-supabase-tokens-locally.md)). Locally: `http://127.0.0.1:54321/auth/v1/.well-known/jwks.json` |
-| `DATABASE_URL` | Postgres connection string through Supavisor in **transaction** mode, port 6543 (Supabase → Connect → Transaction pooler). It holds the database password: server-only, never exposed to the frontend or committed ([ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md)) |
+| `DATABASE_URL` | Postgres connection string through Supavisor in **transaction** mode, port 6543 (Supabase → Connect → Transaction pooler). It holds the database password: see [where it may live](docs/architecture.md#database-access-flask-is-the-only-door) |
 
 The app refuses to start if either variable is missing. Local, staging and production
 share one database, so a local backend reads and writes production data
 ([known limitation](docs/architecture.md#database-access-flask-is-the-only-door)). To
 work on a throwaway one instead, start the
-[local Supabase stack](docs/testing.md#backend-tests).
+[local Supabase stack](docs/testing.md#local-supabase-stack) and give its values to both
+`flask run` and `pnpm dev`.

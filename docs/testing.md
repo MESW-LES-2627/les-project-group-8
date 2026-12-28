@@ -28,19 +28,28 @@ Set up the backend first ([README](../README.md#backend)). Then, in `backend/` w
 
 ```bash
 pytest -v                           # the integration tests skip without DATABASE_URL
+pytest -v tests/integration         # these need the local stack's values, below
 pytest --cov --cov-report=html      # with line and branch coverage, in htmlcov/ (backend/.coveragerc)
 ```
 
-Acceptance tests need no database. The integration tests write to one, so they run only against the throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) and refuse any other host. It needs Docker and the Supabase CLI ([requirements](../README.md#requirements)). From the repository root:
+Acceptance tests need no database. The integration tests write to one, so they run only against the [local Supabase stack](#local-supabase-stack) and refuse any other host. Only the [RLS back door](#the-back-door-integration) reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Backend CI runs the same tests against a fresh stack, where a missing variable fails them instead of skipping.
+
+### Local Supabase stack
+
+A throwaway Supabase on your machine, so no test writes to the shared project ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)). It needs Docker, running, and the Supabase CLI ([requirements](../README.md#requirements)). The end-to-end script starts and stops one by itself. For the integration tests or to use the app on it, from the repository root:
 
 ```bash
-scripts/local-supabase.sh start                          # a fresh stack, every migration applied
+scripts/local-supabase.sh start                          # a fresh stack
 set -a; eval "$(scripts/local-supabase.sh env)"; set +a  # DATABASE_URL, JWKS_URL, SUPABASE_* of the stack
-(cd backend && pytest -v tests/integration)
 supabase stop --no-backup                                # when you are done
 ```
 
-The exported values win over `backend/.env`, so a `flask run` from the same shell also uses the local stack. Only the [RLS back door](#the-back-door-integration) reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Backend CI runs the same tests against a fresh stack, where a missing variable fails them instead of skipping.
+The stack has every file of `backend/migrations/` applied in sorted order. Like the hosted project, it signs tokens with ES256 keys and asks for email confirmation; Mailpit catches its emails, where the end-to-end specs read the links.
+
+The exported values win over `backend/.env` and `frontend/.env`. To use the app on the stack, run both `flask run` and `pnpm dev` in shells that exported them: with only Flask on it, the frontend still logs in to the hosted project, and Flask refuses the token.
+
+- **One stack per machine.** Starting one stops this project's other stack, so two runs can't share a machine, not even from two worktrees.
+- **On Colima**, starting one also stops the VM's NTP client until the VM restarts, so the VM keeps the host's time and Flask accepts new tokens ([#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766)).
 
 ## Testing policy
 
@@ -48,14 +57,14 @@ The decisions behind this policy are in the [grilling record](assets/iterations/
 
 ### Tested, by layer
 
-| Layer | Runs | What it is responsible for |
+| Layer | Where | What it is responsible for |
 | :- | :- | :- |
-| Acceptance (pytest) | `backend/tests/acceptance/`, every backend PR | Every route, service, validation rule and JSON shape, over HTTP, with in-memory repositories and real token verification ([below](#acceptance-tests)) |
-| Integration (pytest) | `backend/tests/integration/`, every backend PR | Each Postgres repository method, the per-request transaction (commit under 400, rollback otherwise, all-or-nothing writes across repositories) and two requests at once on one Pool, against the local Supabase Postgres ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md), [below](#repositories-and-the-request-transaction-integration)); RLS refuses the publishable key ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)); the JWKS key set is fetched once for many tokens, and an unreachable one is not blamed on the caller ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)); a missing `DATABASE_URL` or `JWKS_URL` fails clearly |
-| Unit (Vitest) | `frontend/src/**/*.test.ts` except `*.svelte.test.ts`, and `frontend/e2e/**/*.test.ts`, every frontend PR | In Node: the pure modules in `src/lib/*.ts` and `src/env.ts`, the `load` functions and form actions of several routes, the server-rendered HTML of some pages and components, and the e2e helpers `e2e/screenshot-diff.mjs` and `e2e/ac-tags.ts` ([below](#frontend-unit-tests)) |
-| Component (Vitest browser mode) | `frontend/src/**/*.svelte.test.ts`, every frontend PR | Each Svelte component with a branch, and the account and error pages, rendered in Chromium: what it shows in each case, its validation messages and its user actions ([below](#component-tests)) |
-| Scripts (Python `unittest`) | `scripts/test_*.py`, in the workflows that use each script | The scripts behind the generated views, the board and the documentation checks, such as `scripts/traceability.py` and `scripts/summaries.py` ([pipeline](pipeline.md#extra-checks)) |
-| End to end (Playwright) | `frontend/e2e/`, PRs touching frontend, backend or `supabase/` | The browser, SvelteKit routes and server code, Flask and a local Supabase built from every migration, together ([below](#end-to-end-tests)) |
+| Acceptance (pytest) | `backend/tests/acceptance/` | Every route, service, validation rule and JSON shape, over HTTP, with in-memory repositories and real token verification ([below](#acceptance-tests)) |
+| Integration (pytest) | `backend/tests/integration/` | Each Postgres repository method, the per-request transaction (commit under 400, rollback otherwise, all-or-nothing writes across repositories) and two requests at once on one Pool, against the local Supabase Postgres ([ADR 0012](adr/0012-flask-reaches-postgres-directly.md), [below](#repositories-and-the-request-transaction-integration)); RLS refuses the publishable key ([ADR 0003](adr/0003-flask-is-the-only-door-to-app-tables.md)); the JWKS key set is fetched once for many tokens, and an unreachable one is not blamed on the caller ([ADR 0001](adr/0001-verify-supabase-tokens-locally.md)); a missing `DATABASE_URL` or `JWKS_URL` fails clearly |
+| Unit (Vitest) | `frontend/src/**/*.test.ts` except `*.svelte.test.ts`, and `frontend/e2e/**/*.test.ts` | In Node: the modules in `src/lib/*.ts` and `src/env.ts`, the `load` functions and form actions of several routes, the server-rendered HTML of some pages and components, and the e2e helpers `e2e/screenshot-diff.mjs` and `e2e/ac-tags.ts` ([below](#frontend-unit-tests)) |
+| Component (Vitest browser mode) | `frontend/src/**/*.svelte.test.ts` | Each Svelte component with a branch, and the account and error pages, rendered in Chromium: what it shows in each case, its validation messages and its user actions ([below](#component-tests)) |
+| Scripts (Python `unittest`) | `scripts/test_*.py` | The scripts behind the generated views, the board and the documentation checks, such as `scripts/traceability.py` and `scripts/summaries.py` ([pipeline](pipeline.md#extra-checks)) |
+| End to end (Playwright) | `frontend/e2e/` | The browser, SvelteKit routes and server code, Flask and a local Supabase built from every migration, together ([below](#end-to-end-tests)) |
 
 ### Not tested, and why
 
@@ -71,7 +80,7 @@ Each entry is an exclusion in a coverage config and names the automated layer th
 | `src/app.d.ts`, `src/lib/types.ts`, `src/lib/index.ts` | `frontend/vite.config.ts` (`include` / `exclude`) | Nothing to run: types and re-exports only; `pnpm check` type-checks them |
 | `**/*.test.ts` | `frontend/vite.config.ts` (`exclude`) | Not product code |
 
-Known gaps, each with an open issue: whether a migration keeps the existing rows, AC 25.4 and 35.11 ([#198](https://github.com/MESW-LES-2627/les-project-group-8/issues/198)), and the correct pickers on a resolved Bet, AC 23.1–23.3 ([#208](https://github.com/MESW-LES-2627/les-project-group-8/issues/208)), which only component tests check. The generated [AC-to-test matrix](#acceptance-tests) lists every AC with no test, those of stories not built yet included.
+Known gaps, each with an open issue: whether a migration keeps the existing rows, AC 25.4 and 35.11 ([#198](https://github.com/MESW-LES-2627/les-project-group-8/issues/198)), and who picked the winning Outcome of a resolved Bet, AC 23.2 and 23.3 ([#208](https://github.com/MESW-LES-2627/les-project-group-8/issues/208)). Before a merge, only component tests check those two; the [recording of US23](../frontend/e2e/stories/US23.story.ts) also checks 23.2, after it. E2E specs check AC 23.1, the winning Outcome. No test names any of the three. The generated [AC-to-test matrix](#acceptance-tests) lists every AC with no test, those of stories not built yet included.
 
 ### Rules
 
@@ -191,7 +200,7 @@ Behaviour of a library we configure, such as PyJWT's key refetch and cooldown, i
 
 ## Fake repositories
 
-`create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from [`tests/fakes/`](../backend/tests/fakes/), one module per feature (`users.py`, `pools.py`, `picks.py`), with the same methods as the Postgres repositories. The fake user repository also has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them; the app itself never creates Users.
+`create_app(user_repo=..., pool_repo=..., pick_repo=...)` accepts the repositories it should use. In production it builds the Postgres ones on the request's connection. In tests, `conftest.py` passes in-memory fakes from [`tests/fakes/`](../backend/tests/fakes/), one module per feature (`users.py`, `pools.py`, `picks.py`), with the same methods as the Postgres repositories. Two have one method more, for the tests: the fake user repository has `add`, which `sign_in` uses to seed Users the way the sign-up trigger creates them (the app itself never creates Users), and the fake Pick repository has `get`, which reads one stored Pick.
 
 `create_app(..., clock=...)` also takes the clock the services read the time from. `conftest.py` passes a `FakeClock` (`tests/fakes/clock.py`) that returns the real time until a test sets `clock.now`, so the deadline boundaries are tested by setting the time instead of patching a module.
 
@@ -203,15 +212,16 @@ The fakes do not cover SQL queries, SQL constraints or migration data preservati
 
 The tests in [`backend/tests/integration/`](../backend/tests/integration/) call each method of the Postgres repositories on a connection of their own, then read the result from a second, autocommit connection (the `observer` fixture), so a write only counts once it is committed. Shared setup lives in `tests/integration/conftest.py`: `make_account` creates Accounts the way Supabase Auth does, so the sign-up trigger creates their Users, and deletes them afterwards; `make_pool` and `make_bet` commit the rows a test starts from.
 
-Others drive Flask, to check what only a whole request can show:
+`test_request_transaction.py` drives Flask, to check what only a whole request can show:
 
 - **One transaction per request.** A response under 400 is committed. A handled error, an unhandled exception or a failed commit rolls back. A request that never reads the database takes no connection.
 - **All or nothing.** Creating a Bet, editing one, or removing a Member with `picks=delete` leaves nothing half-saved when a database trigger refuses a write partway.
-- **Two requests at once on one Pool.** Each has its own connection. The second one waits for the first and answers from the Pool as the first one left it (#782). Members saving Picks do not wait for each other.
+
+`test_concurrent_requests.py` checks two requests at once on one Pool. It does not go through Flask: it runs the services of each request on a connection of its own, and commits each one itself. The second request waits for the first and answers from the Pool as the first one left it ([#782](https://github.com/MESW-LES-2627/les-project-group-8/issues/782)). Members saving Picks do not wait for each other.
 
 ## The back door (integration)
 
-`tests/integration/test_rls_back_door.py` is the only part of the suite that uses the `supabase` library (from `requirements-dev.txt`; Flask does not). It uses the local stack's publishable key to read and insert `pools` and `memberships` straight through Supabase's REST API, and checks that row-level security refuses both (ADR 0003). The two refusals look different: with no policies, RLS **filters reads** (200 with no rows) but **rejects writes** (Postgres error `42501`). The insert names a User that does not exist, so even if RLS were turned off the foreign key would stop the row being saved and the test would fail with `23503` instead. The read tests first commit a Pool and its Creator's membership through `DATABASE_URL`, so an empty answer proves RLS hid them. They do not check the hosted project.
+`tests/integration/test_rls_back_door.py` uses the local stack's publishable key to read and insert `pools` and `memberships` straight through Supabase's REST API, and checks that row-level security [refuses both](architecture.md#database-access-flask-is-the-only-door). The insert names a User that does not exist, so even if RLS were turned off the foreign key would stop the row being saved and the test would fail with `23503` instead. The read tests first commit a Pool and its Creator's membership through `DATABASE_URL`, so an empty answer proves RLS hid them. They do not check the hosted project.
 
 ## Access tokens
 
@@ -225,18 +235,18 @@ Fetching Supabase's published key set (`TokenVerifier.from_env()`) is covered by
 
 Each test file sits next to the module it tests, in [`frontend/src/`](../frontend/src/) or [`frontend/e2e/`](../frontend/e2e/):
 
-- **Pure modules** (`src/lib/*.ts`, `src/env.ts`): for example field limits and validation, dates and timezones, redirects that stay on this site, the URL queries of Home and the Record, and the environment variables.
+- **Modules** (`src/lib/*.ts`, `src/env.ts`): for example field limits and validation, dates and timezones, redirects that stay on this site, the URL queries of Home and the Record, the User search with `fetch` mocked, and the environment variables.
 - **Routes** (`page.server.test.ts`): what a `load` function asks Flask for and returns, and what a form action sends and answers on success and on each error, with the API module or the Supabase client mocked.
 - **Server-rendered HTML** (`*.ssr.test.ts` and some page tests): what a page shows before, or without, JavaScript.
 - **E2E helpers**: the image diff of `screenshots.yml`, and the rule that each acceptance spec names its ACs.
 
 ### Component tests
 
-The `client` project renders Svelte components in Chromium, through [Vitest browser mode](https://vitest.dev/guide/browser/) with the Playwright provider and [`vitest-browser-svelte`](https://github.com/vitest-community/vitest-browser-svelte). Each test file is `<Component>.svelte.test.ts`, next to its component.
+The `client` project renders Svelte components in Chromium, through [Vitest browser mode](https://vitest.dev/guide/browser/) with the Playwright provider and [`vitest-browser-svelte`](https://github.com/vitest-community/vitest-browser-svelte). Each test file is `<Component>.svelte.test.ts`, next to its component in [`frontend/src/lib/components/`](../frontend/src/lib/components/); cases added later to raise its coverage are in `<Component>.gaps.svelte.test.ts`. The tests of the account and error pages are in `src/routes/`.
 
 A component gets tests when it has a branch: something shown only in some cases, input validation, or a user action. `Form` and the single-field inputs with no test file of their own, such as `PoolNameInput`, are tested through the forms that use them. Tests set the route's data by mocking `page` from `$app/state`. `src/lib/components/page.mock.ts` is that mock, and `fixtures.mock.ts` beside it holds the sample User and Bets. `src/lib/components/form-actions.mock.ts` stands in for `enhance` and `invalidateAll`, so a submit stays pending until the test finishes it as a success or a failure; the real round trip to the server is e2e's.
 
-The tests are in [`frontend/src/lib/components/`](../frontend/src/lib/components/). They check what each component shows for each state of its Pool or Bet and for each kind of viewer, that a failed submission keeps what the User typed and shows its errors, and that a button is disabled while its action runs.
+The tests check what each component shows for each state of its Pool or Bet and for each kind of viewer, that a failed submission keeps what the User typed and shows its errors, and that a button is disabled while its action runs.
 
 ## End-to-end tests
 

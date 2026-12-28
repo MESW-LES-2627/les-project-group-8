@@ -43,13 +43,9 @@ pnpm test --coverage                    # as CI runs them; the HTML report is co
 
 ## End-to-end tests
 
-The Playwright specs run against a throwaway local Supabase, never the shared project
-([ADR 0005](../docs/adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)).
-[Testing](../docs/testing.md#end-to-end-tests) says what they check.
+[Testing](../docs/testing.md#end-to-end-tests) says what the Playwright specs check. They need:
 
-They need:
-
-- Docker, running, and the [Supabase CLI](../README.md#requirements).
+- Docker, running, and the Supabase CLI, for the [local Supabase stack](../docs/testing.md#local-supabase-stack).
 - The backend's dependencies in `backend/.venv` (see [Getting started](../README.md#backend)), or `flask` on your `PATH`.
 - Chromium for Playwright, once: `pnpm exec playwright install chromium`.
 
@@ -58,17 +54,9 @@ pnpm test:e2e                 # whole suite
 pnpm test:e2e e2e/confirm-email.spec.ts --headed   # extra arguments go to `playwright test`
 ```
 
-`e2e/run.sh` starts a fresh local Supabase through `scripts/local-supabase.sh`, builds the
-frontend, runs Playwright, and removes the stack on exit. The stack has every file of
-`backend/migrations/` applied in sorted order, ES256 signing keys and email confirmation on,
-like the hosted project; Mailpit catches its emails, where the specs read the links.
-Playwright starts Flask on :5002 and `vite preview` on :4173, so a dev server on :5001 or :5173
-can keep running.
-
-The script stops any other local Supabase stack of this project first, so two runs can't share
-a machine (or worktrees) at once. On Colima it also stops the VM's NTP client until the VM
-restarts, so the VM keeps the host's time and Flask accepts new tokens
-([#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766)).
+`e2e/run.sh` starts a fresh stack, builds the frontend, runs Playwright, and removes the stack
+on exit. Playwright starts Flask on :5002 and `vite preview` on :4173, so a dev server on :5001
+or :5173 can keep running.
 
 Running `playwright test` directly fails on purpose: without the local stack's URL, the
 frontend would fall back to the shared project in `wrangler.jsonc`.
@@ -76,8 +64,9 @@ frontend would fall back to the shared project in `wrangler.jsonc`.
 ### Showcase screenshots
 
 Showcase specs (`*.showcase.ts`) screenshot screens with fixed data and a frozen
-clock, for the before/after comment on frontend PRs
-([Screenshot diffs](../docs/pipeline.md#extra-checks)). The e2e suite skips them;
+clock. On a frontend PR, [`screenshots.yml`](../.github/workflows/screenshots.yml) captures them
+at desktop and mobile width and shows what changed in one comment, edited on each push
+([what fails it](../docs/pipeline.md#extra-checks)). The e2e suite skips them;
 `SHOWCASE=1` (or `desktop`) runs them instead, and `SHOWCASE=mobile` runs them in a phone
 viewport:
 
@@ -117,8 +106,8 @@ e2e/                  # end-to-end specs (*.spec.ts), their helpers and run.sh
 ├── showcase/         # showcase screenshot specs
 └── stories/          # story recording specs
 src/                  # the HTML shell, App typings, the server hook and the environment variables
-├── lib/              # imported via the `#lib` alias; its own files are pure modules: limits,
-│   │                 # validation, formatting, redirects and URL queries
+├── lib/              # imported via the `#lib` alias; its own files are plain modules: limits,
+│   │                 # validation, formatting, redirects, URL queries and the User search
 │   ├── assets/
 │   ├── components/   # Svelte components, with their shared helpers and test mocks
 │   └── server/       # server-only: calls to Flask, the session, shared form actions
