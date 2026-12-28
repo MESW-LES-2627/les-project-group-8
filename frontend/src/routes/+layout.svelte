@@ -2,8 +2,9 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
+	import NavigationProgress from '#lib/components/NavigationProgress.svelte';
 	import { homeHref, homeQuery } from '#lib/poolQuery.ts';
 	import { recordHref } from '#lib/record.ts';
 	import { PRODUCT_NAME } from '#lib/site.ts';
@@ -31,8 +32,10 @@
 
 	const hasUser = $derived(data.user !== null);
 	const currentUrl = $derived(page.shallow?.url ?? page.url);
-	const isHome = $derived(currentUrl.pathname === '/');
-	const currentQuery = $derived(homeQuery(currentUrl.searchParams, hasUser));
+	// While a page loads, the tabs already show where it is going.
+	const targetUrl = $derived(navigating.to?.url ?? currentUrl);
+	const isHome = $derived(targetUrl.pathname === '/');
+	const currentQuery = $derived(homeQuery(targetUrl.searchParams, hasUser));
 	const activeScope = $derived(isHome ? currentQuery.scope : null);
 	const exploreHref = $derived(
 		isHome ? homeHref(currentQuery, { scope: 'explore' }) : '/?tab=explore'
@@ -71,6 +74,8 @@
 	<link rel="icon" href={favicon} />
 	<title>{PRODUCT_NAME}</title>
 </svelte:head>
+
+<NavigationProgress />
 
 <div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
 	<header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
@@ -136,10 +141,10 @@
 						</a>
 						<a
 							href="/login"
-							aria-current={page.url.pathname === '/login' ? 'page' : undefined}
+							aria-current={targetUrl.pathname === '/login' ? 'page' : undefined}
 							class={[
 								'rounded-lg px-3 py-1.5 text-xs font-medium transition',
-								page.url.pathname === '/login'
+								targetUrl.pathname === '/login'
 									? 'bg-[var(--surface-2)] text-[var(--text)]'
 									: 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
 							]}
@@ -267,10 +272,10 @@
 						</a>
 						<a
 							href="/login"
-							aria-current={page.url.pathname === '/login' ? 'page' : undefined}
+							aria-current={targetUrl.pathname === '/login' ? 'page' : undefined}
 							class={[
 								'rounded-lg px-3 py-2 text-sm font-medium',
-								page.url.pathname === '/login'
+								targetUrl.pathname === '/login'
 									? 'bg-[var(--surface-2)] text-[var(--text)]'
 									: 'text-[var(--text-muted)]'
 							]}
