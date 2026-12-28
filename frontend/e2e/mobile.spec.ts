@@ -1,18 +1,21 @@
 import { expect, test } from './ac-tags.ts';
 import type { Locator, Page } from '@playwright/test';
+import { NAME_MAX } from '../src/lib/account.ts';
 import { PRODUCT_NAME } from '../src/lib/site.ts';
 import { waitForHydration } from './account.ts';
 import { logInAsNewUser, resolve, seedBet, seedPick, seedPool, seedUser } from './seed.ts';
 
-test.use({ viewport: { width: 375, height: 667 } });
+const PHONE_WIDTH = 375;
 
-// The longest name an Account may have, with nowhere to break: the widest a row can get.
-const LONG_NAME = 'W'.repeat(80);
+test.use({ viewport: { width: PHONE_WIDTH, height: 667 } });
+
+// The longest name a User may have, with nowhere to break: the widest a row can get.
+const LONG_NAME = 'W'.repeat(NAME_MAX);
 
 const noAc = { annotation: { type: 'no-ac', description: '#297: no story has an AC for phone-width layout' } };
 
 async function expectNoPageScroll(page: Page): Promise<void> {
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE_WIDTH);
 }
 
 /** Opens the header's menu and checks each control is wholly on screen and takes a click. */
@@ -31,14 +34,14 @@ async function expectHeaderUsable(page: Page, controls: (header: Locator) => Loc
 	await expectNoPageScroll(page);
 }
 
-test('at 375 px, every header link is usable when logged out', noAc, async ({ page }) => {
+test(`at ${PHONE_WIDTH} px, every header link is usable when logged out`, noAc, async ({ page }) => {
 	await page.goto('/');
 	await expectHeaderUsable(page, (header) =>
 		['Explore', 'My pools', 'Log in', 'Sign up'].map((name) => header.getByRole('link', { name }))
 	);
 });
 
-test('at 375 px, every header link is usable when logged in', noAc, async ({ page }) => {
+test(`at ${PHONE_WIDTH} px, every header link is usable when logged in`, noAc, async ({ page }) => {
 	await logInAsNewUser(page, LONG_NAME);
 	await expectHeaderUsable(page, (header) => [
 		...['Explore', 'My Pools', LONG_NAME].map((name) => header.getByRole('link', { name })),
@@ -46,7 +49,7 @@ test('at 375 px, every header link is usable when logged in', noAc, async ({ pag
 	]);
 });
 
-test('at 375 px, a wide Leaderboard scrolls inside its container, not the page', noAc, async ({ page }) => {
+test(`at ${PHONE_WIDTH} px, a wide Leaderboard scrolls inside its container, not the page`, noAc, async ({ page }) => {
 	const [creator, long] = await Promise.all([seedUser(), seedUser(LONG_NAME)]);
 	const poolId = await seedPool(creator.id);
 	const bet = await seedBet(poolId, ['Home', 'Away']);
