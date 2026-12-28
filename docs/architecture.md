@@ -45,10 +45,12 @@ backend/
 ├── resolutions/       # the Decider's Resolution of a Bet, no persistence of its own
 │   ├── service.py
 │   └── routes.py
-└── scores/            # derived Records and Leaderboards, no persistence
-    ├── models.py
-    ├── service.py
-    └── routes.py
+├── scores/            # derived Records and Leaderboards, no persistence
+│   ├── models.py
+│   ├── service.py
+│   └── routes.py
+├── migrations/        # the SQL that builds the database (see "Database access")
+└── tests/             # see testing.md
 ```
 
 | File | Responsibility | Knows about |
@@ -207,7 +209,7 @@ for the edit is checked against the edited Bet, so an Outcome that was replaced 
 
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:
 
-- **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `JWKS_URL` (the project URL followed by `/auth/v1/.well-known/jwks.json`); PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
+- **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `JWKS_URL` ([its value](../README.md#backend)); PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
 - **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET` and `PATCH /api/me`, every request that writes, the lists of Join requests and Former Members, and `GET /api/pools?scope=mine`.
 - **`create_viewer_guard(verifier, load_user)`** builds `@viewer_optional` for reads anyone may make: `GET /api/pools`, `GET /api/pools/{id}`, a Pool's Picks and Leaderboard, and a User's Record with the Pools it can cover. The route runs with `viewer=<User>`, or `viewer=None` when no token is sent or its Account has no User, so the Pool can say whether the viewer is a Member ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)). `Pool.readable_by(viewer_id)` decides who reads an unlisted Pool (US37): its Members only. Anyone else gets its preview from `GET /api/pools/{id}`, and `PoolService.read_pool()` makes it unknown (404) to every other read. A token that is sent but fails verification is still a 401.
 
@@ -219,7 +221,7 @@ A logged-in Account's Supabase access token reaches Flask as `Authorization: Bea
 | Valid token, but no User with that id | `403 {"error": "No user exists for this account."}` |
 | Valid token for an existing User | the route runs with that User |
 
-`create_app()` takes the verifier as an injectable next to the repositories (`token_verifier=`). Acceptance tests generate a throwaway ES256 key pair, inject `TokenVerifier.for_public_key(<public half>)`, and sign real tokens with the private half (helpers in `tests/acceptance/steps.py`), so the real verification runs without Supabase.
+`create_app()` takes the verifier as an injectable next to the repositories (`token_verifier=`), so acceptance tests run the real verification without Supabase ([access tokens](testing.md#access-tokens)).
 
 ```mermaid
 sequenceDiagram
@@ -403,5 +405,6 @@ Flask connects to Postgres directly as the owner role, which bypasses RLS, and e
 - RLS with no policies is deliberate, not an unfinished setup. Don't add permissive policies and don't point Flask at the publishable key: either reopens the back door.
 - `DATABASE_URL` only lives in server environments (both Render services, local `backend/.env`), never in the frontend or in git.
 - A new table needs `ALTER TABLE <name> ENABLE ROW LEVEL SECURITY;` in its migration, or it is open to anyone with the publishable key.
+- Migrations are run by hand in the Supabase SQL editor and reach every environment at once (see the limitation below). One that breaks the deployed backend must be applied together with the backend that needs it, as in [ADR 0004](adr/0004-pools-contain-bets.md). Most files in `backend/migrations/` open with a comment that says what they depend on.
 
 **Known limitation:** one Supabase project serves local development, staging and production. They share the same tables and the same database password, so a local `backend/.env` can read and write production data, and a leaked `DATABASE_URL` exposes every environment. Separate projects per environment would fix this; it is not worth the setup for the demo.

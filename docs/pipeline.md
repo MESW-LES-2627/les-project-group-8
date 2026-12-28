@@ -108,8 +108,7 @@ Besides the tests, CI does the following.
   `iter-N` tags resolve to the checkout, so a claim's permalinks are checked
   before the tag exists.
 - **Screenshot diffs.** [`screenshots.yml`](../.github/workflows/screenshots.yml)
-  captures the base and the PR, each with its own showcase specs, at desktop
-  and mobile width, and
+  captures the screens of the base and the PR at desktop and mobile width, and
   [pairs the images by name](../frontend/README.md#showcase-screenshots). One
   PR comment, edited on each push, shows before, after and diff images. A
   visual change never fails it; only a crash of the PR's showcase specs does.
@@ -257,10 +256,19 @@ commit. The PR branch does not have to be up to date with its base.
 | `iter-N` tag | Tags the promotion's merge commit on `main`, which production runs | Same |
 
 **Frontend.** Both workflows build the SvelteKit app and run `wrangler deploy`
-(staging with `--env staging`), using the `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` secrets. They run only when the push changes
-`frontend/` or the workflow; a manual run deploys anyway. Each environment's
-settings are in [`frontend/wrangler.jsonc`](../frontend/wrangler.jsonc).
+(staging with `--env staging`). They run only when the push changes
+`frontend/` or the workflow; a manual run from the Actions tab deploys anyway.
+A push that only creates a branch at an existing commit changes no file, so the
+first deploy of a new environment needs a manual run. Each environment's settings
+are in [`frontend/wrangler.jsonc`](../frontend/wrangler.jsonc), and deploying
+without CI is in the [frontend README](../frontend/README.md#deploying-by-hand).
+Both workflows need two repository secrets (Settings > Secrets and variables >
+Actions):
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token with **Workers Scripts: Edit** (the "Edit Cloudflare Workers" template works) |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID (Workers & Pages overview > Account Details) |
 
 **Backend.** The backend is not deployed by a GitHub Action. Render reads the
 Blueprint in [`render.yaml`](../render.yaml): one web service per branch, each
@@ -268,7 +276,8 @@ with `autoDeployTrigger: checksPass`. On a push that changes `backend/` (the
 `rootDir`), Render waits until the commit's GitHub checks pass, Backend CI
 included, then builds and starts the new version. If a check fails, Render
 keeps the previous version. Render shows its deploys in its own dashboard, not
-in the Actions tab.
+in the Actions tab. That dashboard also holds each service's `JWKS_URL` and
+`DATABASE_URL` ([their values](../README.md#backend)), in its Environment tab.
 
 **How a tag reaches production.**
 
@@ -277,7 +286,7 @@ in the Actions tab.
 3. The push to `main` runs `deploy.yml` if `frontend/` changed, and Backend CI
    if `backend/` changed, after which Render deploys `les-backend`.
 4. Tag `iter-N` goes on that merge commit on `main`, so the tag is what
-   production runs. No manual script deploys anything.
+   production runs. None of these steps deploys by hand.
 
 ## Story status and MVP progress
 

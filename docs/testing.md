@@ -2,10 +2,10 @@
 
 ## Summary
 
-- [Running them](#running-them): how to run the backend tests, locally and in CI.
+- [Running them](#running-them): where each suite's commands are.
 - [Testing policy](#testing-policy): what each layer checks, what is left out and why, and the known gaps.
 - [Coverage](#coverage): line and branch coverage per file, from CI.
-- [End-to-end tests](#end-to-end-tests): how Playwright drives the real app.
+- [End-to-end tests](#end-to-end-tests): what the Playwright specs check in the real app.
 
 ## Overview
 
@@ -13,16 +13,34 @@ Five automated layers check the product: backend acceptance and integration test
 
 ## Running them
 
+| Suite | How to run it |
+| :- | :- |
+| Backend: acceptance and integration (pytest) | [Below](#backend-tests) |
+| Frontend: unit and component (Vitest) | [frontend/README.md](../frontend/README.md#unit-and-component-tests) |
+| End to end (Playwright) | [frontend/README.md](../frontend/README.md#end-to-end-tests) |
+| Scripts (`unittest`) | From the repository root: `python3 -m unittest discover -s scripts -p 'test_*.py'` |
+
+[Pipeline](pipeline.md#workflows) says when CI runs each one and [which reports it writes](pipeline.md#extra-checks).
+
+### Backend tests
+
+Set up the backend first ([README](../README.md#backend)). Then, in `backend/` with its environment active:
+
 ```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-pytest -v
+pytest -v                           # the integration tests skip without DATABASE_URL
+pytest --cov --cov-report=html      # with line and branch coverage, in htmlcov/ (backend/.coveragerc)
 ```
 
-Acceptance tests need no database. The integration tests write to the throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)), which `scripts/local-supabase.sh` starts and migrates (see the [README](../README.md#backend)). They refuse any other host, and skip locally without `DATABASE_URL`; the RLS back door also needs the stack's `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+Acceptance tests need no database. The integration tests write to one, so they run only against the throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)) and refuse any other host. It needs Docker and the Supabase CLI ([requirements](../README.md#requirements)). From the repository root:
 
-[Backend CI](../.github/workflows/backend-ci.yml) runs the same tests against a fresh local stack, where a missing variable fails them instead of skipping. It measures line and branch coverage (`pytest -v --cov --cov-report=html`, configured in `backend/.coveragerc`). [Pipeline](pipeline.md#workflows) says when it runs. `render.yaml` configures deployment to wait for passing checks. Each run's job summary shows the coverage table, domain services first, and the HTML report is attached as the `backend-coverage-html` artifact; coverage is reported, not enforced. What it leaves out, and why, is in the [Testing policy](#not-tested-and-why).
+```bash
+scripts/local-supabase.sh start                          # a fresh stack, every migration applied
+set -a; eval "$(scripts/local-supabase.sh env)"; set +a  # DATABASE_URL, JWKS_URL, SUPABASE_* of the stack
+(cd backend && pytest -v tests/integration)
+supabase stop --no-backup                                # when you are done
+```
+
+The exported values win over `backend/.env`, so a `flask run` from the same shell also uses the local stack. Only the [RLS back door](#the-back-door-integration) reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Backend CI runs the same tests against a fresh stack, where a missing variable fails them instead of skipping.
 
 ## Testing policy
 
@@ -65,9 +83,9 @@ Known gaps, each with an open issue: whether a migration keeps the existing rows
 
 ### Coverage
 
-Line and branch coverage per file, copied from the CI runs below. It is refreshed in the PR that prepares the `iter-N` tag; each CI run's job summary has the current numbers.
+Line and branch coverage per file, copied on 2026-12-28 from the latest CI runs on `staging`, below. It is refreshed in the PR that prepares the `iter-N` tag; each CI run's job summary has the current numbers.
 
-**Backend** (pytest, acceptance and integration), commit [`9d1ad35`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9d1ad35d2c39f2a6ee54d0c2a208a8becf8312d6), [CI run 51458569999](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51458569999), the last push to `staging` that changed the backend. Domain services first; `__init__.py` files, which hold no statements, are left out.
+**Backend** (pytest, acceptance and integration), commit [`9d1ad35`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9d1ad35d2c39f2a6ee54d0c2a208a8becf8312d6), [CI run 51458569999](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51458569999). Domain services first; `__init__.py` files, which hold no statements, are left out.
 
 | File | Statements | Line % | Branches | Branch % |
 | :- | -: | -: | -: | -: |
@@ -105,7 +123,7 @@ Line and branch coverage per file, copied from the CI runs below. It is refreshe
 | `users/routes.py` | 24 | 100% | 0 | – |
 | **Total** | **1964** | **99%** | **330** | **98%** |
 
-**Frontend** (Vitest), commit [`e7282e5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e7282e5234d8d05f13be2318d99b1143c77cda39), [CI run 52325421515](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/52325421515), the last push to `staging` that changed the frontend.
+**Frontend** (Vitest), commit [`e7282e5`](https://github.com/MESW-LES-2627/les-project-group-8/commit/e7282e5234d8d05f13be2318d99b1143c77cda39), [CI run 52325421515](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/52325421515).
 
 | File | Line % | Branch % |
 | :- | -: | -: |
@@ -165,7 +183,7 @@ Line and branch coverage per file, copied from the CI runs below. It is refreshe
 
 ## Acceptance tests
 
-The backend pytest suite (`backend/tests/acceptance/`) is the acceptance suite: it checks the acceptance criteria in the [story files](stories/README.md) through the public HTTP API. The same pytest run, with the integration tests, is also the source of the backend [coverage](#coverage) report. Each test names the ACs it checks (the pytest marker `ac`, the Playwright tag `@ac:<id>`), and CI generates the AC-to-test matrix from those ids and the test results: see the summary of any [Traceability run](https://github.com/MESW-LES-2627/les-project-group-8/actions/workflows/traceability.yml) and [the check](pipeline.md#extra-checks). Nobody edits the matrix by hand ([ADR 0014](adr/0014-generated-views-are-published-never-committed.md)).
+The backend pytest suite (`backend/tests/acceptance/`) is the acceptance suite: it checks the acceptance criteria in the [story files](stories/README.md) through the public HTTP API. The same pytest run, with the integration tests, is also the source of the backend [coverage](#coverage) report. Each test [names the ACs it checks](pipeline.md#extra-checks), and CI generates the AC-to-test matrix from those ids and the test results: see the summary of any [Traceability run](https://github.com/MESW-LES-2627/les-project-group-8/actions/workflows/traceability.yml). Nobody edits the matrix by hand ([ADR 0014](adr/0014-generated-views-are-published-never-committed.md)).
 
 We test through HTTP because the API is the contract the frontend relies on. Payloads are built by test fixtures; the suite does not run SvelteKit or prove that its actual requests match the API. Tests are written as **Given / When / Then** comments and named after the behavior (`test_pool_naming_its_creator_is_rejected`).
 
@@ -193,7 +211,7 @@ Others drive Flask, to check what only a whole request can show:
 
 ## The back door (integration)
 
-`tests/integration/test_rls_back_door.py` is the only part of the suite that uses the `supabase` library (from `requirements-dev.txt`; Flask does not). It uses the local stack's publishable key to read and insert `pools` and `memberships` straight through Supabase's REST API, and checks that row-level security refuses both (ADR 0003). The two refusals look different: with no policies, RLS **filters reads** (200 with no rows) but **rejects writes** (Postgres error `42501`). The insert names a User that does not exist, so even if RLS were turned off the foreign key would stop the row being saved and the test would fail with `23503` instead. The read tests first commit a Pool and its Creator's membership through `DATABASE_URL`, so an empty answer proves RLS hid them. They need `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` of the local stack, as the other integration tests need `DATABASE_URL`. They do not check the hosted project.
+`tests/integration/test_rls_back_door.py` is the only part of the suite that uses the `supabase` library (from `requirements-dev.txt`; Flask does not). It uses the local stack's publishable key to read and insert `pools` and `memberships` straight through Supabase's REST API, and checks that row-level security refuses both (ADR 0003). The two refusals look different: with no policies, RLS **filters reads** (200 with no rows) but **rejects writes** (Postgres error `42501`). The insert names a User that does not exist, so even if RLS were turned off the foreign key would stop the row being saved and the test would fail with `23503` instead. The read tests first commit a Pool and its Creator's membership through `DATABASE_URL`, so an empty answer proves RLS hid them. They do not check the hosted project.
 
 ## Access tokens
 
@@ -203,13 +221,7 @@ Fetching Supabase's published key set (`TokenVerifier.from_env()`) is covered by
 
 ## Frontend unit tests
 
-```bash
-cd frontend
-pnpm install
-pnpm test
-```
-
-[Vitest](https://vitest.dev/) runs with no backend. Its config is the `test` block in `frontend/vite.config.ts`, which has two projects: `server` runs the unit tests in Node, and `client` runs the [component tests](#component-tests) in Chromium; `pnpm test` runs both. CI runs `pnpm test --coverage` after the type-check (`.github/workflows/frontend-ci.yml`). Each run's job summary shows the per-file line and branch coverage table, and the HTML report is attached as the `frontend-coverage-html` artifact; coverage is reported, not enforced. It measures `src/lib/*.ts`, `src/env.ts`, `e2e/screenshot-diff.mjs` and the components in `src/lib/components/`. What it leaves out, and why, is in the [Testing policy](#not-tested-and-why). A measured file with no test stays in and shows as a gap.
+[Vitest](https://vitest.dev/) runs with no backend. Its config is the `test` block in `frontend/vite.config.ts`, which has two projects: `server` runs the unit tests in Node, and `client` runs the [component tests](#component-tests) in Chromium. Coverage measures `src/lib/*.ts`, `src/env.ts`, `e2e/screenshot-diff.mjs` and the components in `src/lib/components/`. What it leaves out, and why, is in the [Testing policy](#not-tested-and-why). A measured file with no test stays in and shows as a gap.
 
 Each test file sits next to the module it tests, in [`frontend/src/`](../frontend/src/) or [`frontend/e2e/`](../frontend/e2e/):
 
@@ -220,7 +232,7 @@ Each test file sits next to the module it tests, in [`frontend/src/`](../fronten
 
 ### Component tests
 
-The `client` project renders Svelte components in Chromium, through [Vitest browser mode](https://vitest.dev/guide/browser/) with the Playwright provider and [`vitest-browser-svelte`](https://github.com/vitest-community/vitest-browser-svelte). Run them with the unit tests (`pnpm test`); they need Chromium once (`pnpm exec playwright install chromium`), which CI installs. Each test file is `<Component>.svelte.test.ts`, next to its component.
+The `client` project renders Svelte components in Chromium, through [Vitest browser mode](https://vitest.dev/guide/browser/) with the Playwright provider and [`vitest-browser-svelte`](https://github.com/vitest-community/vitest-browser-svelte). Each test file is `<Component>.svelte.test.ts`, next to its component.
 
 A component gets tests when it has a branch: something shown only in some cases, input validation, or a user action. `Form` and the single-field inputs with no test file of their own, such as `PoolNameInput`, are tested through the forms that use them. Tests set the route's data by mocking `page` from `$app/state`. `src/lib/components/page.mock.ts` is that mock, and `fixtures.mock.ts` beside it holds the sample User and Bets. `src/lib/components/form-actions.mock.ts` stands in for `enhance` and `invalidateAll`, so a submit stays pending until the test finishes it as a success or a failure; the real round trip to the server is e2e's.
 
@@ -228,17 +240,8 @@ The tests are in [`frontend/src/lib/components/`](../frontend/src/lib/components
 
 ## End-to-end tests
 
-```bash
-cd frontend
-pnpm install
-pnpm exec playwright install chromium
-pnpm test:e2e
-```
-
-[Playwright](https://playwright.dev/) drives Chromium through the real app: SvelteKit (`vite preview`), Flask and Supabase. Supabase is a throwaway local stack ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)), so running them needs Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). `frontend/e2e/run.sh` starts the stack through `scripts/local-supabase.sh`, which applies every file in `backend/migrations/` in sorted order. It then builds the frontend, runs the specs, and removes the stack. The stack signs tokens with ES256 keys and has email confirmation on, like the hosted project (`supabase/config.toml`); its own mail server catches the emails, and the specs read the links from there. `frontend/playwright.config.ts` starts Flask (from `backend/.venv` when it exists) and the frontend.
+[Playwright](https://playwright.dev/) drives Chromium through the real app: SvelteKit, Flask and a throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)).
 
 Each test creates the Accounts it needs, so tests never share data. A spec that needs a state the UI cannot reach quickly, such as a passed deadline or a resolved Bet, writes it straight to the local database with its secret key (`e2e/seed.ts`).
 
 The specs are the `*.spec.ts` files in [`frontend/e2e/`](../frontend/e2e/). Most check a story's acceptance criteria in the browser, and the [AC-to-test matrix](#acceptance-tests) lists which test checks which AC. The rest check what no story has an AC for, and say so: for example error pages, field errors that a screen reader announces, and the layout on a phone.
-
-CI runs the suite on every pull request that changes what it tests (`.github/workflows/e2e.yml`); `e2e` is a required check on `staging` and `main` ([pipeline](pipeline.md#ruleset)).

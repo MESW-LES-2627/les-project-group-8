@@ -55,7 +55,7 @@ body:
         - label: Add/update the GitHub Actions deploy workflow in `.github/workflows/`
         - label: Confirm the deploy branch (`staging` / `main`) and Worker name
         - label: Set environment-specific vars (for example `PUBLIC_API_URL`) under `env.<environment>`
-        - label: Document the environment URL in the README
+        - label: Document the environment URL in `docs/pipeline.md`
 
   - type: textarea
     id: open-questions
