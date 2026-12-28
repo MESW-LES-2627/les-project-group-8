@@ -3,7 +3,7 @@
 ## Summary
 
 - [Ruleset](#ruleset): how a change reaches `staging` or `main`, and its five required checks.
-- [Workflows](#workflows) and [extra checks](#extra-checks): what CI runs, when, and whether it blocks a merge.
+- [Workflows](#workflows): what each workflow runs, when, and whether it blocks a merge.
 - [Deployment](#deployment): how a merge reaches staging and a tag reaches production.
 - [Generated views](#generated-views): what `publish.yml` publishes on each push and tag.
 
@@ -24,9 +24,9 @@ Render Blueprint, and whenever the branch rules change.
 
 ## Workflows
 
-Every workflow in [`.github/workflows/`](../.github/workflows/), and CodeQL,
-which has no file there. Feature PRs target `staging`; `staging` is promoted
-to `main` by a PR (see [Deployment](#deployment)).
+Every workflow in [`.github/workflows/`](../.github/workflows/). Feature PRs
+target `staging`; `staging` is promoted to `main` by a PR (see
+[Deployment](#deployment)).
 
 | File | Trigger | What it runs | Blocks a merge |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ to `main` by a PR (see [Deployment](#deployment)).
 | [`close-epic.yml`](../.github/workflows/close-epic.yml) | Issue closed; called by `link-closing-issues.yml` | Closes an epic once all its stories are closed | No |
 | [`pr-labels.yml`](../.github/workflows/pr-labels.yml) | PR into any branch opened, edited, synchronized or reopened | Sets a kind label when the PR has none (failing when it still has none) and adds area labels from changed paths ([PR labels](agents/pr-labels.md)) (`kind` and `area` jobs) | No |
 | [`story-estimates.yml`](../.github/workflows/story-estimates.yml) | Daily at 05:17 UTC; manual (`dry_run` input); PR changing the script, `scripts/board.py`, their tests or the workflow | Runs both scripts' tests, then sets each story's `Estimate` on the open iteration board to the sum of its Tasks ([Issue tracker](agents/issue-tracker.md)); PR runs only test | No |
-| CodeQL (no file: a repository setting) | On `main`, weekly | GitHub's code scanning ([Extra checks](#extra-checks)) | No |
+| CodeQL (a repository setting, no file) | On `main`, weekly | GitHub's code scanning ([Extra checks](#extra-checks)) | No |
 
 A PR into `staging` or `main` merges only once the five required checks pass and
 the PR is approved (see [Ruleset](#ruleset)).
@@ -98,8 +98,9 @@ Besides the tests, CI does the following.
   and the MVP progress, overall and per outcome, each as "N of M stories".
 - **Executive summaries.** The same job runs
   [`scripts/summaries.py`](../scripts/summaries.py), which fails when a
-  document of the current iteration does not open with `## Summary`, or when
-  its summary is not a few short bullets with a link each
+  living document, a deliverable of the current iteration or a document its
+  claim links does not open with `## Summary`, or when the summary is not a
+  few short bullets with a link each
   ([the executive summary](writing.md#deliverables-the-executive-summary)).
   Its paths filter includes Markdown under `docs/`.
 - **Docs dead-link check.** [`docs-links.yml`](../.github/workflows/docs-links.yml)
@@ -119,8 +120,7 @@ Besides the tests, CI does the following.
   on the `screenshots` branch. A failed story is left out and fails the run.
 - **Code scanning.** GitHub's CodeQL default setup, on since 2026-12-28, scans
   the Python, the JavaScript and TypeScript, and the workflows on `main`, on a
-  weekly schedule. It is a repository setting, so no workflow file shows it;
-  its runs are under
+  weekly schedule. Its runs are under
   [CodeQL in the Actions tab](https://github.com/MESW-LES-2627/les-project-group-8/actions/workflows/github-code-scanning/codeql).
   It does not run on pull requests into `staging` and is not a required check.
 

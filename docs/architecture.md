@@ -37,7 +37,7 @@ backend/
 │   ├── repository.py
 │   ├── serializers.py # Pool and Bet JSON, shared with resolutions/
 │   └── routes.py
-├── picks/             # one participant's answer to one Bet
+├── picks/             # a User's answer to one Bet
 │   ├── models.py
 │   ├── service.py
 │   ├── repository.py
@@ -53,10 +53,10 @@ backend/
 
 | File | Responsibility | Knows about |
 | :--- | :--- | :--- |
-| `routes.py` | HTTP only: read the request, call the service, turn the result into JSON | Flask, its own service and models; `users.models.User` as the guard's `current_user` |
-| `service.py` | Use cases: load from the repository, call the models, save the result; checks that need another module's data | its own repository, received through the constructor, other modules' services; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
-| `repository.py` | Database access with SQL through Psycopg, on the request's connection. Rows are turned into dataclasses by hand | Postgres, its own models |
-| `models.py` | Dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...) and the rules that need only their data: in `pools`, `new_pool()`, `Pool.add_bet`, `Pool.answer` and `Pool.resolve`, which get typed inputs from `requests.py` | Python standard library, `shared` errors and validation, `users.models.User` |
+| `routes.py` | HTTP only: read the request, call the service, turn the result into JSON | Flask, its own service and models; the serializers and answer types of `pools`, to write JSON; `users.models.User` as the guard's `current_user` |
+| `service.py` | Use cases: load from the repository, call the models, save the result; checks that need another module's data | its own repository, received through the constructor; other modules' services; the models, answer types, `PoolLock` and body parsing of `pools`; `users.models.User` when a User is passed in (the pool's creator, or its decider for a resolution) |
+| `repository.py` | Database access with SQL through Psycopg, on the request's connection. Rows are turned into dataclasses by hand | Postgres, its own models, and the answer types and `User` they hold |
+| `models.py` | Dataclasses (`User`, `Pool`, `Bet`, `Outcome`, `Pick`...) and the rules that need only their data: in `pools`, `new_pool()`, `Pool.add_bet`, `Pool.answer` and `Pool.resolve`, which get typed inputs from `requests.py` | Python standard library, `shared` errors and validation, `users.models.User`; `picks` also knows the answer types of `pools`, and `scores` the models of `pools` and `picks` |
 
 ```mermaid
 flowchart LR
@@ -208,7 +208,7 @@ for the edit is checked against the edited Bet, so an Outcome that was replaced 
 A logged-in Account's Supabase access token reaches Flask as `Authorization: Bearer <token>`. `shared/auth.py` has three parts:
 
 - **`TokenVerifier`** checks the token locally (ADR 0001): ES256 signature against a trusted key, `exp` not passed, `aud == "authenticated"`. It returns the token's `sub`, which is the User's id. In production `TokenVerifier.from_env()` trusts the key set at `JWKS_URL` (the project URL followed by `/auth/v1/.well-known/jwks.json`); PyJWT's `PyJWKClient` fetches it on first use and caches it (refreshed at most every 5 minutes), so requests don't call Supabase. A token with an unknown `kid` (Supabase rotated its key) refetches the set, at most once every 30 seconds. If Supabase can't be reached when the set must be fetched, the request fails with a 500, not a 401: it is our failure, not the caller's.
-- **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET` and `PATCH /api/me`, every request that writes, the lists of Join requests and former Members, and `GET /api/pools?scope=mine`.
+- **`create_login_guard(verifier, load_user)`** builds the `@login_required` decorator. It reads the bearer token, verifies it, loads the User through `UserService.get_user()` and calls the route with `current_user=<User>`. `app.py` builds it once and hands it to any blueprint that needs it, so any route can be guarded: it covers `GET` and `PATCH /api/me`, every request that writes, the lists of Join requests and Former Members, and `GET /api/pools?scope=mine`.
 - **`create_viewer_guard(verifier, load_user)`** builds `@viewer_optional` for reads anyone may make: `GET /api/pools`, `GET /api/pools/{id}`, a Pool's Picks and Leaderboard, and a User's Record with the Pools it can cover. The route runs with `viewer=<User>`, or `viewer=None` when no token is sent or its Account has no User, so the Pool can say whether the viewer is a Member ([ADR 0011](adr/0011-every-join-needs-the-creators-approval.md)). `Pool.readable_by(viewer_id)` decides who reads an unlisted Pool (US37): its Members only. Anyone else gets its preview from `GET /api/pools/{id}`, and `PoolService.read_pool()` makes it unknown (404) to every other read. A token that is sent but fails verification is still a 401.
 
 `GET /api/users`, the public search by name, and `GET /api/health` have no guard and read no token.
@@ -287,7 +287,7 @@ sequenceDiagram
 `POST /api/pools/{pool_id}/bets/{bet_id}/picks` carries only `{outcome_id}`, or
 `{answer_text}` for a free-text Bet, and must be authenticated. `@login_required`
 verifies the Supabase token (ADR 0001) and loads the User, so `PickService` receives
-the logged-in participant instead of trusting an id from the body. It asks
+the logged-in User instead of trusting an id from the body. It asks
 `PoolService` for the pool and rejects the request when the User is not a Member
 (403), the Pool is not `OPEN`, the Bet is resolved, the Bet belongs to a different
 Pool, or the option does not belong to that Bet.
@@ -349,7 +349,9 @@ which keeps only the caller's own Picks before a Bet is revealed (US16, US48).
 Removing a Member can delete
 their Picks, so `PickService` runs it (US38): `Pool.remove()` checks the rules, `PoolService`
 deletes the membership, then the Picks go if the Creator asked. The public leaderboard
-is empty until the Pool's deadline (AC 31.6). `ScoreService` only loads; the
+is empty until the Pool's deadline (AC 31.6), when every Bet closes; once Bets have
+deadlines of their own (US47), it appears when the first one closes
+([ADR 0009](adr/0009-picks-lock-and-reveal-apart-from-the-deadline.md)). `ScoreService` only loads; the
 counting and ranking live in `scores/models.py`. After the deadline, the
 leaderboard includes Users
 with Picks and counts wins and losses only on revealed Bets with a Resolution

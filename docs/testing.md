@@ -22,7 +22,7 @@ pytest -v
 
 Acceptance tests need no database. The integration tests write to the throwaway local Supabase ([ADR 0005](adr/0005-e2e-tests-use-a-throwaway-local-supabase.md)), which `scripts/local-supabase.sh` starts and migrates (see the [README](../README.md#backend)). They refuse any other host, and skip locally without `DATABASE_URL`; the RLS back door also needs the stack's `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
-[Backend CI](../.github/workflows/backend-ci.yml) runs the same tests against a fresh local stack, where a missing variable fails them instead of skipping. It measures line and branch coverage (`pytest -v --cov --cov-report=html`, configured in `backend/.coveragerc`). It runs on pull requests, and on pushes to `main` and `staging`, that touch the backend, `supabase/`, the scripts it uses or the workflow. `render.yaml` configures deployment to wait for passing checks. Each run's job summary shows the coverage table, domain services first, and the HTML report is attached as the `backend-coverage-html` artifact; coverage is reported, not enforced. What it leaves out, and why, is in the [Testing policy](#not-tested-and-why).
+[Backend CI](../.github/workflows/backend-ci.yml) runs the same tests against a fresh local stack, where a missing variable fails them instead of skipping. It measures line and branch coverage (`pytest -v --cov --cov-report=html`, configured in `backend/.coveragerc`). [Pipeline](pipeline.md#workflows) says when it runs. `render.yaml` configures deployment to wait for passing checks. Each run's job summary shows the coverage table, domain services first, and the HTML report is attached as the `backend-coverage-html` artifact; coverage is reported, not enforced. What it leaves out, and why, is in the [Testing policy](#not-tested-and-why).
 
 ## Testing policy
 
@@ -67,7 +67,7 @@ Known gaps, each with an open issue: whether a migration keeps the existing rows
 
 Line and branch coverage per file, copied from the CI runs below. It is refreshed in the PR that prepares the `iter-N` tag; each CI run's job summary has the current numbers.
 
-**Backend** (pytest, acceptance and integration), commit [`9d1ad35`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9d1ad35d2c39f2a6ee54d0c2a208a8becf8312d6), [CI run 51458569999](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51458569999), the last push to `staging` that changed the backend. Domain services first; `__init__.py` files, which are empty, are left out.
+**Backend** (pytest, acceptance and integration), commit [`9d1ad35`](https://github.com/MESW-LES-2627/les-project-group-8/commit/9d1ad35d2c39f2a6ee54d0c2a208a8becf8312d6), [CI run 51458569999](https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/51458569999), the last push to `staging` that changed the backend. Domain services first; `__init__.py` files, which hold no statements, are left out.
 
 | File | Statements | Line % | Branches | Branch % |
 | :- | -: | -: | -: | -: |
@@ -241,4 +241,4 @@ Each test creates the Accounts it needs, so tests never share data. A spec that 
 
 The specs are the `*.spec.ts` files in [`frontend/e2e/`](../frontend/e2e/). Most check a story's acceptance criteria in the browser, and the [AC-to-test matrix](#acceptance-tests) lists which test checks which AC. The rest check what no story has an AC for, and say so: for example error pages, field errors that a screen reader announces, and the layout on a phone.
 
-CI runs the suite on pull requests that touch the frontend, the backend, `supabase/`, the scripts it uses or the workflow (`.github/workflows/e2e.yml`); `e2e` is a required check on `staging` ([`docs/pipeline.md`](pipeline.md#ruleset)).
+CI runs the suite on every pull request that changes what it tests (`.github/workflows/e2e.yml`); `e2e` is a required check on `staging` and `main` ([pipeline](pipeline.md#ruleset)).

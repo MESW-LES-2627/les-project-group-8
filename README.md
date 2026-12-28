@@ -80,15 +80,14 @@ Keep it aligned with Flask's port.
 Creating a pool requires login: Flask makes the logged-in User its creator and
 decider. The Pool starts empty with a shared deadline; its creator adds Bets
 while it is open, with 2–10 ordered options or a free-text answer. Each Member can
-save, change or withdraw one Pick per Bet while the Pool is open. Users are created
+save, change or withdraw one Pick per Bet while the Bet is open. Users are created
 only by the sign-up trigger (`backend/migrations/003a_create_user_on_signup.sql`).
 
 Local, staging and production share one database, so a migration run in the
-Supabase SQL editor reaches all three at once. Write it so that the deployed
-backend keeps working, or apply it together with the backend that needs it, as
-[ADR 0004](docs/adr/0004-pools-contain-bets.md) did. Most files in
-`backend/migrations/` open with a comment that says what they depend on. Rounds
-remain future scope.
+Supabase SQL editor reaches all three at once. One that breaks the deployed
+backend must be applied together with the backend that needs it, as in
+[ADR 0004](docs/adr/0004-pools-contain-bets.md). Most files in
+`backend/migrations/` open with a comment that says what they depend on.
 
 ## Deploying the frontend
 
