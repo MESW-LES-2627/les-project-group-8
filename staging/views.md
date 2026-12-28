@@ -1,4 +1,4 @@
-Generated from `staging` at commit e7282e5234d8d05f13be2318d99b1143c77cda39 by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/52325421502. Do not edit: CI writes it.
+Generated from `staging` at commit 990ad084673627cecaa53bd834f59c944ed1a25f by run https://github.com/MESW-LES-2627/les-project-group-8/actions/runs/52378235171. Do not edit: CI writes it.
 
 ## Product Increment
 
@@ -15,7 +15,7 @@ MVP progress: 50 of 50 stories Done.
 
 <details><summary>See more: Delivered in `staging`</summary>
 
-One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/922904834accbb8cc66c378f75c4b9cf948524fd/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
+One row per story on the [Group 8 — Iteration 5](https://github.com/orgs/MESW-LES-2627/projects/28) board, with its derived status. GIFs come from the [story gallery](https://github.com/MESW-LES-2627/les-project-group-8/blob/61c9f814e75678a23d55347f7f08902b76ae7c93/stories/README.md). Known debt is the story's open sub-issues labelled `debt`.
 
 | Story | Outcome | Status | Where to see it | GIF | Known debt |
 | --- | --- | --- | --- | --- | --- |

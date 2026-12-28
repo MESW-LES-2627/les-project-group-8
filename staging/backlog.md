@@ -42,3 +42,4 @@ The Tasks and Bugs on the board with no parent story.
 | [#765](https://github.com/MESW-LES-2627/les-project-group-8/issues/765) The answer box empties when withdrawing a free-text answer fails | Bug | 1 | @negarpoormehdi |  |
 | [#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766) Local e2e tests fail intermittently: default confirmation email, logged out after login | Bug | 3 | @Alef-Keuffer |  |
 | [#782](https://github.com/MESW-LES-2627/les-project-group-8/issues/782) Lock the Pool when it is read, so its rules run only once | Task |  | @Joaolfc0 |  |
+| [#801](https://github.com/MESW-LES-2627/les-project-group-8/issues/801) Show the progress bar while a Home search loads | Task | 2 |  |  |
