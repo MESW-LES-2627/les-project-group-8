@@ -198,6 +198,19 @@ describe('BetCard', () => {
 			await expect.element(screen.getByRole('button', { name: 'Save answer' })).toBeEnabled();
 		});
 
+		it('keeps the saved answer in the text box when withdrawal fails', async () => {
+			const screen = await render(BetCard, { ...base, bet: textBet, pick: answer });
+			await screen.getByRole('button', { name: 'Withdraw', exact: true }).click();
+			expect(submittedAction).toHaveBeenLastCalledWith('?/withdrawPick');
+			await finishSubmit('failure', () =>
+				screen.rerender({ form: { error: 'Could not withdraw your pick.' } })
+			);
+			expect(invalidateAll).toHaveBeenCalledOnce();
+			await expect.element(screen.getByRole('alert')).toHaveTextContent('Could not withdraw your pick.');
+			await expect.element(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('Ronaldo');
+			await expect.element(screen.getByText('Saved: Ronaldo')).toBeVisible();
+		});
+
 		it('keeps the typed answer and shows the error after a failed save', async () => {
 			const screen = await render(BetCard, {
 				...base,
@@ -210,6 +223,18 @@ describe('BetCard', () => {
 				.element(screen.getByLabelText('Your answer'))
 				.toHaveAccessibleDescription('Answers must be at most 500 characters. Up to 500 characters.');
 			await expect.element(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('Messi');
+		});
+
+		it('keeps an empty box when a failed save cleared the saved answer', async () => {
+			const screen = await render(BetCard, {
+				...base,
+				bet: textBet,
+				pick: answer,
+				form: { error: 'Write an answer before saving.', answerText: '' }
+			});
+			await expect.element(screen.getByRole('alert')).toHaveTextContent('Write an answer before saving.');
+			await expect.element(screen.getByRole('textbox', { name: 'Your answer' })).toHaveValue('');
+			await expect.element(screen.getByText('Saved: Ronaldo')).toBeVisible();
 		});
 
 		it('confirms a saved answer', async () => {

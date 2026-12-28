@@ -1,0 +1,7 @@
+# Keep saved free-text answer when withdrawal fails
+
+- **Who:** Negar Poormehdi.
+- **Tools:** T3 Code / Antigravity (Gemini Neon), `tdd`, `code-review`, and `pr` skills, Vitest, `svelte-check`, Vite, and `gh` CLI.
+- **Outcome:** Fixed [#765](https://github.com/MESW-LES-2627/les-project-group-8/issues/765) in [BetCard.svelte](../../../../frontend/src/lib/components/BetCard.svelte) and added component tests in [BetCard.svelte.test.ts](../../../../frontend/src/lib/components/BetCard.svelte.test.ts) so a failed withdrawal keeps the saved free-text answer in the input while a failed save still preserves what the User typed (including an empty string).
+- **Delegated:** Inspected `BetCard.svelte`, `+page.server.ts`, and `BetCard.svelte.test.ts`; wrote the failing component test for a failed withdrawal; updated `typed` to check `form.answerText !== undefined` before overriding the saved answer; added a regression test for a failed save that cleared the box; ran checks, tests, build, and a two-axis code review (Standards and Spec) against `origin/staging`; opened the PR.
+- **How we checked:** Confirmed the new withdrawal-failure test failed before the fix (input cleared to `""` instead of `"Ronaldo"`) and passed after. Ran `pnpm --dir frontend check` (0 errors, 0 warnings), `pnpm --dir frontend test` (78 test files, 572 tests passed), and `pnpm --dir frontend build` (succeeded), plus parallel Standards and Spec code-review subagents (0 findings on either axis).

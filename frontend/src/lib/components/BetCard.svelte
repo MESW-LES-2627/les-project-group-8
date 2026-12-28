@@ -54,8 +54,8 @@
 	const picked = $derived(
 		isText ? (pick?.answer_text ?? undefined) : bet.options.find((option) => option.id === pick?.outcome_id)?.label
 	);
-	// After a failed submission, keep what was typed rather than the saved answer.
-	const typed = $derived(form?.error ? (form.answerText ?? '') : (pick?.answer_text ?? ''));
+	// After a failed save, keep what was typed (even an empty string) rather than the saved answer.
+	const typed = $derived(form?.error && form.answerText !== undefined ? form.answerText : (pick?.answer_text ?? ''));
 
 	function saveChoice(event: Event) {
 		const input = event.currentTarget as HTMLInputElement | HTMLSelectElement;
