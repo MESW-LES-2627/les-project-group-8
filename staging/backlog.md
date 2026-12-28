@@ -39,6 +39,6 @@ The Tasks and Bugs on the board with no parent story.
 | [#752](https://github.com/MESW-LES-2627/les-project-group-8/issues/752) Cover the test gaps of the Pool form and Manage pool modules | Task | 3 | @Alef-Keuffer |  |
 | [#753](https://github.com/MESW-LES-2627/les-project-group-8/issues/753) Cover the test gaps of the Pool list, filter and search modules | Task | 3 | @Alef-Keuffer |  |
 | [#754](https://github.com/MESW-LES-2627/les-project-group-8/issues/754) Cover the test gaps of the Members and Account components | Task | 2 | @Alef-Keuffer |  |
-| [#765](https://github.com/MESW-LES-2627/les-project-group-8/issues/765) The answer box empties when withdrawing a free-text answer fails | Bug | 1 |  |  |
+| [#765](https://github.com/MESW-LES-2627/les-project-group-8/issues/765) The answer box empties when withdrawing a free-text answer fails | Bug | 1 | @negarpoormehdi |  |
 | [#766](https://github.com/MESW-LES-2627/les-project-group-8/issues/766) Local e2e tests fail intermittently: default confirmation email, logged out after login | Bug | 3 | @Alef-Keuffer |  |
 | [#782](https://github.com/MESW-LES-2627/les-project-group-8/issues/782) Lock the Pool when it is read, so its rules run only once | Task |  | @Joaolfc0 |  |

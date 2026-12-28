@@ -197,7 +197,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/297",
       "joined": "2026-12-21T02:20:12Z",
       "first_in_progress": "2026-12-22T21:47:59Z",
-      "first_done": null,
+      "first_done": "2026-12-28T15:20:12Z",
       "first_assigned": {
         "at": "2026-12-04T15:02:01Z",
         "login": "Alef-Keuffer"
@@ -210,7 +210,7 @@
       ],
       "estimate": 2,
       "opened": "2026-12-04T14:53:29Z",
-      "closed": null,
+      "closed": "2026-12-28T15:20:10Z",
       "status_at_t": null
     },
     {
@@ -241,7 +241,7 @@
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/524",
       "joined": "2026-12-21T02:20:12Z",
       "first_in_progress": "2026-12-22T21:48:02Z",
-      "first_done": null,
+      "first_done": "2026-12-28T15:20:22Z",
       "first_assigned": {
         "at": "2026-12-22T21:47:57Z",
         "login": "Alef-Keuffer"
@@ -254,7 +254,7 @@
       ],
       "estimate": 3,
       "opened": "2026-12-09T14:47:36Z",
-      "closed": null,
+      "closed": "2026-12-28T15:20:20Z",
       "status_at_t": null
     },
     {
@@ -604,10 +604,18 @@
       "title": "The answer box empties when withdrawing a free-text answer fails",
       "url": "https://github.com/MESW-LES-2627/les-project-group-8/issues/765",
       "joined": "2026-12-22T13:35:28Z",
-      "first_in_progress": null,
+      "first_in_progress": "2026-12-28T13:57:50Z",
       "first_done": null,
-      "first_assigned": null,
-      "prs": [],
+      "first_assigned": {
+        "at": "2026-12-28T13:57:44Z",
+        "login": "negarpoormehdi"
+      },
+      "prs": [
+        {
+          "number": 799,
+          "url": "https://github.com/MESW-LES-2627/les-project-group-8/pull/799"
+        }
+      ],
       "estimate": 1,
       "opened": "2026-12-22T13:35:16Z",
       "closed": null,
