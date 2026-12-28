@@ -1,7 +1,7 @@
 """US19: A Bet resolves only at or after the Pool deadline."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -14,7 +14,7 @@ def open_bet(client, user_repo):
     _, headers = sign_in(user_repo)
     pool = create_pool(
         client, headers,
-        deadline=iso(datetime.now(timezone.utc) + timedelta(minutes=5)),
+        deadline=iso(datetime.now(UTC) + timedelta(minutes=5)),
     )
     bet = create_bet(client, pool["id"], headers)
     return pool, bet, headers
@@ -51,7 +51,7 @@ def test_resolving_after_the_deadline_is_accepted(client, pool_repo, open_bet):
     pool, bet, headers = open_bet
     pool_repo.pools[0] = replace(
         pool_repo.pools[0],
-        deadline=datetime.now(timezone.utc) - timedelta(seconds=1),
+        deadline=datetime.now(UTC) - timedelta(seconds=1),
     )
 
     # When its decider resolves a Bet
@@ -70,7 +70,7 @@ def test_resolving_at_the_deadline_is_accepted(client, pool_repo, open_bet):
     # Given a Pool whose deadline is exactly now
     pool, bet, headers = open_bet
     pool_repo.pools[0] = replace(
-        pool_repo.pools[0], deadline=datetime.now(timezone.utc),
+        pool_repo.pools[0], deadline=datetime.now(UTC),
     )
 
     # When its decider resolves a Bet

@@ -4,7 +4,7 @@ and cooldown are PyJWT's behaviour, so they are not tested here."""
 
 import json
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import jwt
@@ -53,7 +53,7 @@ def _jwk(kid: str) -> dict:
 
 
 def _token(kid: str) -> str:
-    claims = {"sub": "ana", "aud": "authenticated", "exp": datetime.now(timezone.utc) + timedelta(hours=1)}
+    claims = {"sub": "ana", "aud": "authenticated", "exp": datetime.now(UTC) + timedelta(hours=1)}
     return jwt.encode(claims, KEYS[kid], algorithm="ES256", headers={"kid": kid})
 
 

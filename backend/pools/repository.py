@@ -5,7 +5,6 @@ write spanning several rows (a Bet and its Outcomes) is saved whole or not at al
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping
-from datetime import datetime
 
 from psycopg import Connection
 from psycopg.errors import InvalidRegularExpression, QueryCanceled
@@ -23,8 +22,8 @@ from .models import (
     BetPresentation,
     ChoiceResolution,
     Membership,
-    MembershipStatus,
     Memberships,
+    MembershipStatus,
     NewBet,
     NewPool,
     Outcome,

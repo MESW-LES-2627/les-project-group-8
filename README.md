@@ -39,6 +39,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env   # then fill in the values below
 flask run --port 5001  # http://127.0.0.1:5001/api/health
 pytest -v              # acceptance tests; database tests skip without DATABASE_URL
+ruff check .           # lint; --fix repairs what it can
 ```
 
 | Variable | Value |
@@ -156,6 +157,7 @@ Staging-only config (for example the server-only `API_URL`) goes under `env.stag
 | `pnpm build`      | Build for production               |
 | `pnpm preview`    | Preview the production build       |
 | `pnpm check`      | Type-check with svelte-check       |
+| `pnpm lint`       | Lint with ESLint                   |
 | `pnpm deploy`     | Build and deploy to Cloudflare     |
 | `pnpm cf-typegen` | Generate Cloudflare binding types  |
 

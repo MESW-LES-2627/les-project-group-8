@@ -101,7 +101,7 @@ describe('UserTypeahead', () => {
 		const trigger = screen.getByRole('combobox', { name: 'Created by' });
 
 		await expect.element(trigger).toHaveTextContent('alef');
-		const filter = await open(screen);
+		await open(screen);
 		const checked = screen.getByRole('checkbox', { name: 'alef' });
 		await expect.element(checked).toBeChecked();
 		await expect.element(screen.getByText('Type 2+ characters to find other Users.')).toBeVisible();

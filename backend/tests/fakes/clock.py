@@ -1,6 +1,6 @@
 """Test double for the clock. Used only by tests, never by the app."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 class FakeClock:
@@ -10,4 +10,4 @@ class FakeClock:
         self.now: datetime | None = None
 
     def __call__(self) -> datetime:
-        return self.now if self.now is not None else datetime.now(timezone.utc)
+        return self.now if self.now is not None else datetime.now(UTC)

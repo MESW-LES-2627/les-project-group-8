@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -50,7 +50,7 @@ def token_for(
     key=SIGNING_KEY,
 ) -> str:
     """A Supabase-style access token; override one part for an expired, wrong-audience or forged one."""
-    claims = {"sub": user_id, "aud": audience, "exp": datetime.now(timezone.utc) + expires_in}
+    claims = {"sub": user_id, "aud": audience, "exp": datetime.now(UTC) + expires_in}
     return jwt.encode(claims, key, algorithm="ES256")
 
 
@@ -90,7 +90,7 @@ def pool_payload(**overrides) -> dict:
     payload = {
         "name": "Champions League Final",
         "description": "Predictions for the final.",
-        "deadline": iso(datetime.now(timezone.utc) + timedelta(days=7)),
+        "deadline": iso(datetime.now(UTC) + timedelta(days=7)),
         "listed": True,
     }
     payload.update(overrides)
@@ -127,7 +127,7 @@ def pick_payload(outcome_id: str) -> dict:
 
 
 def iso(moment: datetime) -> str:
-    return moment.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def seed_pick(client, pool_repo, pick_repo, user, pool, headers, *, winner=None, choice=0) -> dict:
@@ -151,7 +151,7 @@ def seed_record(client, pool_repo, pick_repo, user, pool, headers, wins, losses)
 
 def leaderboard(client, pool_repo, pool) -> list:
     """Move the Pool's deadline into the past, then read its Leaderboard; a Pool has none while OPEN."""
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     pool_repo.pools = [
         replace(stored, deadline=passed) if stored.id == pool["id"] else stored
         for stored in pool_repo.pools
@@ -165,7 +165,7 @@ def leaderboard(client, pool_repo, pool) -> list:
 def make_member(pool_repo, pool: dict, user) -> None:
     """Make `user` a Member straight in the fake, skipping the Join request; nothing if they are one."""
     if pool_repo.get_pool(pool["id"]).memberships.membership_of(user.id) is MembershipStatus.NONE:
-        asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
+        asked = Membership(UserSummary(user.id, user.name), MembershipStatus.REQUESTED, datetime.now(UTC))
         pool_repo.add_join_request(pool["id"], asked)
         pool_repo.approve_join_request(pool["id"], user.id)
 

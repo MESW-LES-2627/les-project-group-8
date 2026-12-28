@@ -19,12 +19,13 @@ from .answers import (
     AnswerStrategy,
     AnswerType,
     BetPresentation,
-    ChoiceResolution,
+    ChoiceResolution,  # noqa: F401 re-exported, see above
     Resolution,
     ResolutionInput,
-    TextResolution,
+    TextResolution,  # noqa: F401 re-exported, see above
     answer_strategy_for,
 )
+
 # UNSET and PoolChanges are also imported from here by other modules.
 from .changes import UNSET, PoolChanges, _UnsetType
 from .states import (

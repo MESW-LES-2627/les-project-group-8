@@ -3,7 +3,6 @@
 import pytest
 
 from pools.answers import ChoiceAnswer
-
 from tests.acceptance.steps import create_pool, leaderboard, seed_pick, sign_in
 
 

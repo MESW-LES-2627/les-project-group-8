@@ -29,6 +29,7 @@ the backend only.
 | `pnpm build`   | Production build             |
 | `pnpm preview` | Preview the production build |
 | `pnpm check`   | Type-check (`svelte-check`)  |
+| `pnpm lint`    | Lint (ESLint)                |
 | `pnpm test`    | Unit and component tests (Vitest; components run in Chromium) |
 | `pnpm test:e2e` | End-to-end tests (Playwright) |
 

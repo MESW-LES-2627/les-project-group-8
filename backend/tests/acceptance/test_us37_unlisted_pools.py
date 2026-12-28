@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -23,7 +23,7 @@ def unlisted(client, user_repo):
 
 
 def close(pool_repo, pool):
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     pool_repo.pools = [replace(p, deadline=passed) if p.id == pool["id"] else p for p in pool_repo.pools]
 
 

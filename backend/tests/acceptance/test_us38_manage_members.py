@@ -1,7 +1,7 @@
 """US38: Manage Members (ADR 0008)."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -23,7 +23,7 @@ def pool_of_ana(client, user_repo):
 
 
 def close(pool_repo, pool):
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     pool_repo.pools = [replace(p, deadline=passed) if p.id == pool["id"] else p for p in pool_repo.pools]
 
 
@@ -180,7 +180,7 @@ def test_a_removed_user_can_ask_to_join_again(client, pool_of_ana):
 
 @pytest.mark.no_ac("authorization: only the Creator manages Members")
 def test_only_the_creator_manages_members(client, pool_of_ana):
-    pool, _, (bruno, bruno_headers), (carla, _) = pool_of_ana
+    pool, _, (_bruno, bruno_headers), (carla, _) = pool_of_ana
 
     refused = [
         remove(client, pool, carla, bruno_headers),

@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from picks.models import Pick
 from pools.answers import Answer, TextAnswer
@@ -61,7 +61,7 @@ class FakePickRepository:
                 bet_id=bet_id,
                 user_id=user_id,
                 answer=answer,
-                created_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
                 user=self._users.get(user_id),
             )
         )

@@ -64,6 +64,9 @@ jobs:
       - name: Type-check
         run: pnpm check
 
+      - name: Lint
+        run: pnpm lint
+
       # The `client` Vitest project runs component tests in Chromium.
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium

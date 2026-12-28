@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { formatDeadline, formatTimeLeft, initials, isClosingSoon } from '../format';
 	import type { PoolSummary } from '../types';
 	import LocalTime from './LocalTime.svelte';
@@ -13,7 +14,7 @@
 	} = $props();
 
 	let hydrated = $state(false);
-	$effect(() => {
+	onMount(() => {
 		hydrated = true;
 	});
 

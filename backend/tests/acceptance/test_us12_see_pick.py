@@ -51,7 +51,7 @@ def test_open_pool_without_a_pick_offers_the_pick_action(
         client,
         headers,
     )
-    bet = create_bet(
+    create_bet(
         client,
         pool["id"],
         headers,

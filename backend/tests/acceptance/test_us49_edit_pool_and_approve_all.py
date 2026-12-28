@@ -1,7 +1,7 @@
 """US49: Edit a Pool's details (name, description, listed) and approve all Join requests."""
 
-from datetime import datetime, timedelta, timezone
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -21,7 +21,7 @@ MEMBERSHIP_KEYS = {"pool_id", "user", "status", "created_at"}
 
 @pytest.fixture
 def now(clock):
-    clock.now = datetime.now(timezone.utc).replace(microsecond=0)
+    clock.now = datetime.now(UTC).replace(microsecond=0)
     return clock.now
 
 
@@ -273,7 +273,7 @@ def test_approve_all_is_refused_after_the_lock_and_keeps_requests(
 @pytest.mark.no_ac("Creator-only guard on approve-all; no US49 AC names it")
 def test_only_the_creator_can_approve_all_requests(client, pool_of_ana, user_repo):
     # Given an open Pool with a pending Join request from Carla
-    pool, (_, ana_headers), (bruno, bruno_headers) = pool_of_ana
+    pool, (_, ana_headers), (_bruno, bruno_headers) = pool_of_ana
     _, carla_headers = sign_in(user_repo, name="Carla")
     assert client.post(f"/api/pools/{pool['id']}/requests", headers=carla_headers).status_code == 201
 

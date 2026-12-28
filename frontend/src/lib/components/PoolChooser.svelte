@@ -10,6 +10,7 @@
 
 	// Seed from the URL, then let the effect below resync after each navigation.
 	// svelte-ignore state_referenced_locally
+	// eslint-disable-next-line svelte/prefer-writable-derived -- hydration resets the boxes to the URL's; a $derived would not.
 	let chosen = $state([...selected]);
 	$effect(() => {
 		chosen = [...selected];

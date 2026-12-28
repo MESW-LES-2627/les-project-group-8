@@ -1,7 +1,7 @@
 """US15 reveal and US16 privacy, including the exact deadline boundary."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -46,7 +46,7 @@ def test_closed_pool_without_picks_returns_empty_list(client, user_repo, pool_re
     pool = create_pool(client, headers)
     create_bet(client, pool["id"], headers)
     pool_repo.pools[0] = replace(
-        pool_repo.pools[0], deadline=datetime.now(timezone.utc) - timedelta(seconds=1),
+        pool_repo.pools[0], deadline=datetime.now(UTC) - timedelta(seconds=1),
     )
     response = client.get(f"/api/pools/{pool['id']}/picks", headers=headers)
     assert response.status_code == 200

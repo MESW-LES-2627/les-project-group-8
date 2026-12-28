@@ -18,8 +18,9 @@
 		revealError?: string;
 	} = $props();
 
-	// svelte-ignore state_referenced_locally -- the prop is synced below after a failed submission.
-	let selected = $state(value);
+	// Written by the select below, until a failed submission restores the submitted value.
+	let selected = $derived(value);
+	// eslint-disable-next-line svelte/prefer-writable-derived -- the server must render it empty: it does not know the User's zone.
 	let localReveal = $state('');
 	let revealInput: HTMLInputElement | undefined = $state();
 	const revealBeforeDeadline = $derived(
@@ -27,9 +28,6 @@
 	);
 
 	// A failed submission restores the chosen values.
-	$effect(() => {
-		selected = value;
-	});
 	$effect(() => {
 		localReveal = toLocalInput(revealAt);
 	});

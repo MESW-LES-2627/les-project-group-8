@@ -27,6 +27,7 @@ export function acTagError(
 // `ac` annotation: the same `<property name="ac">` the backend's JUnit has (backend/tests/ac_markers.py).
 export const test = base.extend<{ acTags: void }>({
 	acTags: [
+		// eslint-disable-next-line no-empty-pattern -- Playwright requires the first argument to be destructured.
 		async ({}, use, testInfo) => {
 			const error = acTagError(testInfo.title, testInfo.tags, testInfo.annotations);
 			if (error) throw new Error(error);

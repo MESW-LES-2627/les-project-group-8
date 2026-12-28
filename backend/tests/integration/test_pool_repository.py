@@ -2,11 +2,12 @@
 from a separate connection, so a test only passes once the repository's change is committed."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
 
+from pools import repository
 from pools.answers import AnswerType
 from pools.listing import PoolSearch
 from pools.locks import PoolLock
@@ -21,11 +22,10 @@ from pools.models import (
     PoolChanges,
     UserSummary,
 )
-from pools import repository
 from pools.repository import PostgresPoolRepository
 from tests.integration.conftest import add_member, make_bet, make_pool
 
-LATER = datetime.now(timezone.utc) + timedelta(days=30)
+LATER = datetime.now(UTC) + timedelta(days=30)
 
 
 @pytest.fixture
@@ -562,7 +562,7 @@ def test_update_pool_saves_the_deadline_and_sets_or_clears_the_lock_time(repo, c
 def test_add_join_request_saves_a_pending_request(repo, conn, observer, make_account, ana):
     bruno = make_account("Bruno")
     pool_id = make_pool(observer, ana)
-    request = Membership(UserSummary(bruno, ""), MembershipStatus.REQUESTED, datetime.now(timezone.utc))
+    request = Membership(UserSummary(bruno, ""), MembershipStatus.REQUESTED, datetime.now(UTC))
 
     saved = repo.add_join_request(pool_id, request)
     conn.commit()

@@ -149,6 +149,7 @@ export function validatePool(values: PoolFormValues): { errors: PoolFieldErrors;
 	const { errors, deadlineIso, revealAtIso, visibility } = validatePoolFields(values, {
 		mustBeFutureReveal: true
 	});
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- named only to keep them out of `pool`.
 	const { lock_at, pick_visibility: _discardedVisibility, reveal_at: _discardedReveal, ...pool } = values;
 	const lock = validateLockAt(lock_at ?? '', deadlineIso);
 	if (lock.error) errors.lock_at = lock.error;

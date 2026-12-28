@@ -1,7 +1,7 @@
 """US2: Create an empty Pool with a shared deadline."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -190,7 +190,7 @@ def test_deadline_not_in_the_future_is_rejected(
 ):
     # Given a deadline that is not in the future
     _, headers = sign_in(user_repo)
-    deadline = iso(datetime.now(timezone.utc) + timedelta(days=days_from_now))
+    deadline = iso(datetime.now(UTC) + timedelta(days=days_from_now))
 
     # When I create a pool
     response = client.post(

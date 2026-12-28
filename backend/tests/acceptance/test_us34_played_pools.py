@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -26,7 +26,7 @@ def people(user_repo):
 
 
 def close(pool_repo, *pools) -> None:
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     ids = {pool["id"] for pool in pools}
     pool_repo.pools = [replace(stored, deadline=passed) if stored.id in ids else stored for stored in pool_repo.pools]
 
@@ -109,7 +109,7 @@ def test_an_unknown_user_gets_404(client, user_id):
 @pytest.mark.ac("34.5", "37.5")
 def test_an_unlisted_pool_shows_only_to_its_members(client, pool_repo, pick_repo, people):
     # 34.5 Given Bruno played in Ana's closed unlisted Pool, and Carla is not a Member
-    (ana, ana_headers), (bruno, bruno_headers), (_, carla_headers) = people
+    (_ana, ana_headers), (bruno, bruno_headers), (_, carla_headers) = people
     pool = create_pool(client, ana_headers, name="Secret derby", listed=False)
     join(client, pool, ana_headers, bruno, bruno_headers)
     seed_pick(client, pool_repo, pick_repo, bruno, pool, ana_headers)

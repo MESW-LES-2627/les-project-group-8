@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- the next line says why.
 // @ts-nocheck shortcut: not type-checked, as frontend has no Node or pngjs types, add @types/node if more Node scripts land in e2e/.
 // Row-aligned diff of two screenshots, for the Diff column of screenshots.yml's PR comment.
 // Like a text diff aligns lines, it aligns rows, vertically only: content that only moved is not red.

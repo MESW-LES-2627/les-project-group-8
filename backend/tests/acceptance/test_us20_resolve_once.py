@@ -1,7 +1,7 @@
 """US20: A Bet is resolved at most once; the winner is final."""
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -17,7 +17,7 @@ def resolved_bet(client, user_repo, pool_repo):
     bet = create_bet(client, pool["id"], headers)
     pool_repo.pools[0] = replace(
         pool_repo.pools[0],
-        deadline=datetime.now(timezone.utc) - timedelta(seconds=1),
+        deadline=datetime.now(UTC) - timedelta(seconds=1),
     )
     winner = bet["options"][0]["id"]
     response = client.post(
@@ -66,7 +66,7 @@ def test_a_second_resolution_keeps_the_first_winner(client, pool_repo, resolved_
 @pytest.mark.ac("20.3")
 def test_a_resolved_bet_stays_resolved(client, resolved_bet):
     # Given a Bet that already has a winner
-    pool, bet, headers, winner = resolved_bet
+    pool, _bet, _headers, winner = resolved_bet
 
     # When I open its Pool
     response = client.get(f"/api/pools/{pool['id']}")

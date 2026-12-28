@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -27,7 +27,7 @@ def pools(client, user_repo, pool_repo):
     bruno_joined = create_pool(client, bruno_headers, name="Bruno joined", listed=False)
     create_pool(client, bruno_headers, name="Bruno secret", listed=False)
     join(client, bruno_joined, bruno_headers, ana, ana_headers)
-    passed = datetime.now(timezone.utc) - timedelta(seconds=1)
+    passed = datetime.now(UTC) - timedelta(seconds=1)
     pool_repo.pools = [
         replace(pool, deadline=passed) if pool.id == ana_closed["id"] else pool
         for pool in pool_repo.pools
@@ -108,7 +108,7 @@ def test_user_search_needs_no_login(client, user_repo):
 
 @pytest.mark.ac("41.4")
 def test_creator_filter_narrows_the_list_and_combines_with_the_other_parameters(client, pools):
-    ana, ana_headers, bruno, bruno_headers, _ = pools
+    ana, ana_headers, bruno, _bruno_headers, _ = pools
 
     # 41.4 Given I picked a User, Then only Pools that User created remain, combined with my controls.
     assert names(client, {"creator": ana.id}) == ["Ana closed", "Ana open"]
