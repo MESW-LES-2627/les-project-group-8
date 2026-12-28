@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Pool } from '#lib/types.ts';
+import { ana } from './fixtures.mock.ts';
 import MembershipPanel from './MembershipPanel.svelte';
 
 vi.mock('$app/forms', () => import('./form-actions.mock.ts'));
 vi.mock('$app/navigation', () => import('./form-actions.mock.ts'));
 
-const ana = { id: 'u1', name: 'Ana' };
 const pool: Pool = {
 	view: 'full',
 	id: 'p1',
