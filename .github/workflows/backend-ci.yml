@@ -82,6 +82,11 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       # Render installs requirements.txt alone: it must import the app on its own, without supabase
       # (ADR 0012). The dev install below would otherwise hide a missing or extra runtime package.
       - name: Check runtime dependencies
@@ -90,6 +95,14 @@ jobs:
           "$RUNNER_TEMP/runtime/bin/pip" install -q -r requirements.txt
           "$RUNNER_TEMP/runtime/bin/python" -c 'from app import create_app'
           ! "$RUNNER_TEMP/runtime/bin/pip" show -q supabase
+
+      # The Worker bundle is built with pywrangler, which syncs pyproject.toml into the
+      # Pyodide packages and invokes wrangler. A dry run checks both without deploying.
+      - name: Check the Cloudflare Worker bundle
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install -q uv
+          bash deploy-worker.sh --dry-run --outdir "$RUNNER_TEMP/worker-bundle"
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
