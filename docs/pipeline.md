@@ -268,11 +268,12 @@ in the Actions tab.
 in [`backend/wrangler.jsonc`](../backend/wrangler.jsonc) and
 [`backend/worker.py`](../backend/worker.py). The two backend deploy workflows
 run [`backend/deploy-worker.sh`](../backend/deploy-worker.sh) (staging with
-`--env staging`), which stages the Worker files and runs `pywrangler deploy` with
-the same `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets as the
-frontend. `JWKS_URL` is a public var in `wrangler.jsonc`; `DATABASE_URL` is a
-Worker secret set per Worker in the Cloudflare dashboard (or with
-`wrangler secret put`), not in GitHub. The Workers are deployed in parallel
+`--env staging`), which stages the Worker files and runs `pywrangler sync`
+followed by `wrangler deploy` with the same `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` secrets as the frontend. `JWKS_URL` is a public var in
+`wrangler.jsonc`; `DATABASE_URL` is a Worker secret set per Worker in the
+Cloudflare dashboard (or with `wrangler secret put`), not in GitHub. The
+Workers are deployed in parallel
 with Render; the frontend's `API_URL` stays on Render until the Worker is
 verified on staging.
 

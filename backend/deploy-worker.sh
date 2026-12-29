@@ -15,8 +15,18 @@ trap 'rm -rf "$work"' EXIT
 stage="$work/app"
 mkdir -p "$stage"
 
-cp pyproject.toml wrangler.jsonc worker.py app.py "$stage/"
-cp -R shared users pools picks resolutions scores "$stage/"
+cp pyproject.toml wrangler.jsonc ./*.py "$stage/"
+# Copy every top-level Python package (a directory with __init__.py), so a new module is
+# included without editing this list; tests and migrations are not part of the Worker.
+for package in */; do
+  package=${package%/}
+  if [ "$package" = "tests" ] || [ "$package" = "migrations" ]; then
+    continue
+  fi
+  if [ -f "$package/__init__.py" ]; then
+    cp -R "$package" "$stage/"
+  fi
+done
 find "$stage" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 cd "$stage"
