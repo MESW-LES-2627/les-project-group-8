@@ -332,6 +332,4 @@ In the terms of the table above, moving the strategies into `pools` puts each
 one next to the Bet whose settings it reads, so the link from the strategies to
 the Bet's answer configuration is now close: high cohesion instead of tight
 coupling. The last link is still unbalanced, because storage, scoring and JSON
-still branch on the answer type, as
-[§5.1](5-design-patterns.md#51-strategy--validating-a-picks-answer-by-the-bets-answer-type) lists
-among the pattern's disadvantages.
+still branch on the answer type.

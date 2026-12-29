@@ -1,4 +1,5 @@
 @startuml
+!pragma layout smetana
 skinparam shadowing false
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName "DejaVu Sans"
@@ -17,56 +18,45 @@ skinparam package {
   BorderColor #758899
   FontColor #182D40
 }
-skinparam note {
-  BorderColor #8D9AA5
-  BackgroundColor #F4F6F8
-  FontColor #182D40
-}
 hide empty members
 hide circle
 
 package "Pool aggregate" <<Rectangle>> {
   class Pool <<root>> #BFE6D3 {
-    id · name · description · deadline · listed
-    creator, decider : UserSummary
+    id · name · deadline · lock_at · listed
+    decider : UserSummary
     --
-    add_bet(payload, by, now) : NewBet
-    require_bet_deletion(bet_id, by)
-    changes_from(payload, by, now) : PoolChanges
-    close_picking(by, now) : PoolChanges
-    request_join(by, now) : Membership
-    approve(user_id, by, now) : Membership
-    approve_all(by, now) · reject(user_id, by)
-    cancel_request(by) · remove(user_id, by) · leave(by)
-    answer(bet_id, payload, by, now) : Answer
-    resolve(bet_id, payload, by, pick_ids, now) : Bet
-    reveal(picks, now)
+    add_bet · bet_changes_from · require_bet_deletion
+    changes_from · close_picking · lock_picks · reveal_now
+    request_join · approve · approve_all · remove · leave
+    answer · require_pick_withdrawal · resolve
   }
-  class Bet <<entity>> {
-    id · statement · presentation
-    answer_strategy : AnswerStrategy
+  class Bet <<entity>> #F4F6F8 {
+    id · statement
+    answer_strategy
     --
-    parse_answer(payload) : Answer
-    resolve(payload, pick_ids)
+    parse_answer · resolve
+  }
+  class Memberships <<value>> {
+    creator : UserSummary
+    entries : Membership [*]
+    --
+    membership_of · members
+    require_creator
   }
   class Outcome <<value>> {
     id · label
   }
-  class "ChoiceResolution or TextResolution" as Resolution <<value>> {
-    winning_outcome_id, or judgements by Pick id
-  }
-  class Membership <<value>> {
-    user : UserSummary
-    status : REQUESTED or MEMBER
-    created_at
+  class "ChoiceResolution\nor TextResolution" as Resolution <<value>> {
+    winning_outcome_id,
+    or judgements by Pick id
   }
 }
 
 package "Pick aggregate" <<Rectangle>> {
   class Pick <<root>> #BFE6D3 {
     id · bet_id · user_id
-    answer : ChoiceAnswer or TextAnswer
-    created_at
+    answer
   }
 }
 
@@ -76,21 +66,21 @@ package "User aggregate" <<Rectangle>> {
   }
 }
 
-class SupabasePoolRepository #F8EBD6
-class SupabasePickRepository #F8EBD6
-class SupabaseUserRepository #F8EBD6
+class PostgresPoolRepository #F8EBD6
+class PostgresPickRepository #F8EBD6
+class PostgresUserRepository #F8EBD6
 
-Pool *-- "0..*" Bet : bets
-Bet *-- "0..10" Outcome : options
-Bet *-- "0..1" Resolution : resolution
-Pool *-- "0..*" Membership : memberships
+Pool *-- "1" Memberships
+Pool *-- "0..*" Bet
+Bet *-- "0, 2..10" Outcome
+Bet *-- "0..1" Resolution
 
 Pick ..> Bet : bet_id
-Pick ..> User : user_id
-Membership ..> User : user.id
-Pool ..> User : creator.id,\ndecider.id
+Resolution ..> Pick : judged Picks
+Pick ..> User : user
+Memberships ..> User : user ids
 
-SupabasePoolRepository --> Pool : loads and saves\nthe whole Pool
-SupabasePickRepository --> Pick : loads and saves
-SupabaseUserRepository --> User : loads and saves
+PostgresPoolRepository --> Pool : loads and saves
+PostgresPickRepository --> Pick : loads and saves
+PostgresUserRepository --> User : loads and saves
 @enduml

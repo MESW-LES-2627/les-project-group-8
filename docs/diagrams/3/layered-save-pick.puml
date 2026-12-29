@@ -1,0 +1,28 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam sequence {
+  ArrowColor #344B60
+  LifeLineBorderColor #8D9AA5
+  ParticipantBorderColor #486076
+  ParticipantFontColor #182D40
+}
+participant "«Presentation»\npicks.routes" as H #E7F0F9
+participant "«Application»\nPickService" as A #E7F0F9
+participant "«Domain»\nPool" as D #DAF2E9
+participant "«Infrastructure»\nPostgresPoolRepository" as R #F8EBD6
+participant "«Presentation»\nerror_handlers" as E #E7F0F9
+H -> A : save_pick(pool_id, bet_id, payload, user)
+A -> A : parse_answer(payload)
+A -> R : get_pool(pool_id, SHARED),\nthrough PoolService
+R -> R : wait until the Creator's request ends,\nlock the Pool's row and read the Pool
+R --> A : Pool
+A -> A : read the clock
+A -> D : answer(bet_id, fields, by, now)
+D --> A : raises ValidationError
+A --> E : ValidationError
+E -> E : 400 and JSON,\nso the transaction rolls back
+@enduml

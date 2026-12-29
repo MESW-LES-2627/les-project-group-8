@@ -40,7 +40,7 @@ export async function seedUser(
 /** Creates a User (a fresh one by default) and logs the browser in as them, on `/`. */
 export async function logInAsNewUser(
 	page: Page,
-	account = newAccount()
+	account: Parameters<typeof seedUser>[0] = newAccount()
 ): Promise<{ id: string; email: string; name: string }> {
 	const user = await seedUser(account);
 	await page.goto('/login');
@@ -50,41 +50,46 @@ export async function logInAsNewUser(
 }
 
 /**
- * A Pool whose deadline passed yesterday, or is `deadlineInMs` from now. Listed unless asked, so
- * anyone reads it, as the ACs written before US37 assume.
+ * A Pool whose deadline passed yesterday, or is `deadlineInMs` from now, or is exactly `deadline`.
+ * Listed unless asked, so anyone reads it, as the ACs written before US37 assume.
  */
 export async function seedPool(
 	creatorId: string,
 	{
 		deadlineInMs = -DAY_MS,
+		deadline = new Date(Date.now() + deadlineInMs).toISOString(),
 		name = `Pool ${crypto.randomUUID().slice(0, 8)}`,
-		listed = true
-	}: { deadlineInMs?: number; name?: string; listed?: boolean } = {}
+		description = '',
+		listed = true,
+		revealAt
+	}: { deadlineInMs?: number; deadline?: string; name?: string; description?: string; listed?: boolean; revealAt?: string } = {}
 ): Promise<string> {
 	const [pool] = await write(
 		db
 			.from('pools')
 			.insert({
 				name,
-				description: '',
-				deadline: new Date(Date.now() + deadlineInMs).toISOString(),
+				description,
+				deadline,
 				creator_id: creatorId,
 				decider_id: creatorId,
-				listed
+				listed,
+				...(revealAt && { pick_visibility: 'at_reveal_time', reveal_at: revealAt })
 			})
 			.select('id')
 	);
 	return pool.id;
 }
 
-/** A radio Bet with the given Outcomes; returns each Outcome's id by label. */
+/** A multiple-choice Bet with the given Outcomes; returns each Outcome's id by label. */
 export async function seedBet(
 	poolId: string,
 	labels: string[],
-	statement = 'Who wins?'
+	statement = 'Who wins?',
+	presentation: 'radio' | 'dropdown' = 'radio'
 ): Promise<{ id: string; poolId: string; outcomes: Record<string, string> }> {
 	const [bet] = await write(
-		db.from('bets').insert({ pool_id: poolId, statement, presentation: 'radio' }).select('id')
+		db.from('bets').insert({ pool_id: poolId, statement, presentation }).select('id')
 	);
 	const outcomes = await write(
 		db
@@ -135,6 +140,13 @@ export async function seedMember(poolId: string, userId: string): Promise<void> 
 	);
 }
 
+/** The User's pending Join request for the Pool, sent at `createdAt`, which the Members page shows. */
+export async function seedJoinRequest(poolId: string, userId: string, createdAt: string): Promise<void> {
+	await write(
+		db.from('memberships').insert({ pool_id: poolId, user_id: userId, status: 'requested', created_at: createdAt })
+	);
+}
+
 /** Only Members pick (US35), so the picker becomes one first; otherwise they'd show as a former Member (US38). */
 export async function seedPick(bet: SeededBet, userId: string, label: string): Promise<void> {
 	await seedMember(bet.poolId, userId);
@@ -148,6 +160,13 @@ export async function seedTextPick(bet: { id: string; poolId: string }, userId: 
 
 export async function resolve(bet: SeededBet, label: string): Promise<void> {
 	await write(db.from('bets').update({ winning_outcome_id: bet.outcomes[label] }).eq('id', bet.id));
+}
+
+/** Resolves a free-text Bet: the answers of `winnerIds` are correct, all others incorrect. */
+export async function resolveText(bet: { id: string }, winnerIds: string[]): Promise<void> {
+	const picks = await write(db.from('picks').select('id, user_id').eq('bet_id', bet.id));
+	const judgements = Object.fromEntries(picks.map((pick) => [pick.id, winnerIds.includes(pick.user_id)]));
+	await write(db.from('bets').update({ text_judgements: judgements }).eq('id', bet.id));
 }
 
 /** Gives a User `wins` winning and `losses` losing resolved Picks on new Bets in the Pool. */

@@ -46,7 +46,7 @@ def create_pools_blueprint(
     @blueprint.get("/pools/<pool_id>")
     @viewer_optional
     def get_pool(pool_id, viewer: User | None):
-        return _pool_response(service.get_pool(pool_id), viewer.id if viewer else None)
+        return _pool_response(service.get_pool(pool_id, lock=None), viewer.id if viewer else None)
 
     def _pool_response(pool: Pool, viewer_id: str | None):
         counts = service.pick_counts_for_creator(pool, viewer_id)
@@ -106,7 +106,7 @@ def create_pools_blueprint(
     @login_required
     def update_bet(bet_id, current_user: User):
         bet = service.update_bet(bet_id, request.get_json(silent=True), editor=current_user)
-        pool = service.get_pool(bet.pool_id)
+        pool = service.get_pool(bet.pool_id, lock=None)
         now = clock()
         counts = service.pick_counts_for_creator(pool, current_user.id)
         return jsonify(bet_to_json(

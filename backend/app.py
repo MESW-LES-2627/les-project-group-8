@@ -22,7 +22,7 @@ from scores.service import ScoreService
 from shared.auth import TokenVerifier, create_login_guard, create_viewer_guard
 from shared.clock import Clock, system_clock
 from shared.db import create_connection_pool, use_request_transaction
-from shared.errors import register_error_handlers
+from shared.error_handlers import register_error_handlers
 from users.repository import PostgresUserRepository
 from users.routes import create_users_blueprint
 from users.service import UserService

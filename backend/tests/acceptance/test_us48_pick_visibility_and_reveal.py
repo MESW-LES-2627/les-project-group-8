@@ -496,38 +496,6 @@ def test_editing_a_pool_after_reveal_now_keeps_a_reveal_time_with_microseconds(
     assert renamed.get_json()["name"] == "Renamed after reveal"
 
 
-@pytest.mark.no_ac("race guard: a reveal during a visibility edit keeps Bets revealed")
-def test_a_visibility_edit_racing_with_another_change_cannot_hide_bets(
-    client, user_repo, pool_repo, clock, now, monkeypatch
-):
-    ana, ana_headers = sign_in(user_repo, name="Ana")
-    pool = make_pool(
-        client, ana_headers, now,
-        pick_visibility="at_reveal_time", reveal_at=iso(now + timedelta(days=10)),
-    )
-    create_bet(client, pool["id"], ana_headers)
-    clock.now = now + timedelta(days=3)
-    real_update = pool_repo.update_pool
-
-    def reveal_first(pool_id, changes, at):
-        stored = pool_repo.get_pool(pool_id)
-        reveal_changes = stored.reveal_now(by=ana, now=at)
-        real_update(pool_id, reveal_changes, at)
-        return real_update(pool_id, changes, at)
-
-    monkeypatch.setattr(pool_repo, "update_pool", reveal_first)
-    response = client.patch(
-        f"/api/pools/{pool['id']}",
-        json={
-            "pick_visibility": "at_reveal_time",
-            "reveal_at": iso(clock.now + timedelta(days=30)),
-        },
-        headers=ana_headers,
-    )
-    assert response.status_code == 409
-    assert response.get_json() == {"error": "A revealed bet can never be hidden again."}
-
-
 @pytest.mark.ac("48.5")
 def test_reveal_now_on_an_always_pool_is_a_no_op(client, people, now):
     _, ana, *_ = people

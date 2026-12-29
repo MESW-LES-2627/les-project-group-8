@@ -27,9 +27,8 @@ export default defineConfig({
 		// Apart, so the second viewport's run (e2e/run.sh) does not clear the first one's failure traces and snapshot diffs.
 		outputDir: `test-results/${mobile ? 'mobile' : 'desktop'}`
 	}),
-	// Specs isolate their data (fresh Accounts and Pools), so their tests run in parallel; showcase and
-	// story tests build on each other in one database, so they stay serial within a file.
-	fullyParallel: !showcase && !stories,
+	// Every test, showcase and story ones too, creates its own Accounts and Pools, so all run in parallel (ADR 0019).
+	fullyParallel: true,
 	workers: process.env.CI ? 4 : undefined, // ubuntu-latest has 4 vCPUs
 	forbidOnly: !!process.env.CI,
 	// junit.xml, under CI only, is what e2e.yml uploads: each test's @ac tags are its `ac` properties (e2e/ac-tags.ts).

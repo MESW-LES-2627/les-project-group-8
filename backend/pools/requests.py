@@ -11,9 +11,8 @@ from datetime import datetime, timezone
 from shared.errors import ValidationError
 from shared.validation import accept_only, require_json_object
 
-from .answers import AnswerInput, AnswerType, ResolutionInput
+from .answers import OPTIONS_RULE, AnswerInput, AnswerType, ResolutionInput
 from .models import (
-    OPTIONS_RULE,
     UNSET,
     BetChangesInput,
     BetInput,

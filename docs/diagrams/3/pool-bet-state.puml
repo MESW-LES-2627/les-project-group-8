@@ -1,46 +1,66 @@
 @startuml
+!pragma layout smetana
 skinparam shadowing false
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName "Segoe UI"
 skinparam classAttributeIconSize 0
 hide empty members
 
-title State pattern — what a Pool and a Bet allow in each phase
+title State pattern for what a Pool and a Bet allow in each phase
 
 package "pools" {
   class Pool <<Context>> {
     + deadline : datetime
+    + lock_at : datetime or None
     + bets : tuple[Bet, ...]
     + state(now) : PoolState
-    + add_bet(payload, by) : NewBet
-    + request_join(by, now) : Membership or None
-    + approve(user_id, by) : Membership
-    + answer(bet_id, payload, by) : Answer
-    + resolve(bet_id, payload, by, pick_ids) : Bet
-    + reveal(picks) : T
+    + close_picking(by, now) : PoolChanges
+    + awaiting_resolution_count(now) : int
+    + add_bet(fields, by, now) : NewBet
+    + answer(bet_id, fields, by, now) : Answer
+    + resolve(bet_id, fields, by, pick_ids, now) : Bet
   }
 
-  class Bet <<Context>> {
-    + resolution : Resolution
-    + state() : BetState
-    + resolve(payload, pick_ids)
+  class PoolListItem <<Context>> {
+    + bet_count : int
+    + unresolved_bet_count : int
+    + state(now) : PoolState
   }
 
-  interface PoolState <<State>> {
+  class "pool_state_at" as Derive <<function>> {
+    + (now, deadline, lock_at, all_bets_resolved) : PoolState
+  }
+
+  abstract class PoolState <<State>> {
     + status : PoolStatus
-    + reveal(picks) : T
-    + require_bet_creation()
-    + require_pick()
-    + require_resolution()
-    + require_join()
+    + {abstract} close_picking(lock_at, now) : PoolChanges
+    + {abstract} awaiting_resolution_count(unresolved_count) : int
+    + {abstract} require_bet_creation()
+    + {abstract} require_bet_edit(changes_structure)
+    + {abstract} require_pick()
+    + {abstract} require_pick_withdrawal()
+    + {abstract} require_resolution()
+    + {abstract} require_join()
+    + {abstract} require_deadline_change()
+    + {abstract} require_lock_change()
+    + {abstract} require_lock_now()
   }
 
   class OpenPoolState <<ConcreteState>>
   class LockedPoolState <<ConcreteState>>
+  class ClosedPoolState <<ConcreteState>>
+  class ResolvedPoolState <<ConcreteState>>
 
-  interface BetState <<State>> {
-    + require_pick()
-    + require_resolution()
+  class Bet <<Context>> {
+    + resolution : Resolution
+    + /state : BetState
+  }
+
+  abstract class BetState <<State>> {
+    + {abstract} require_pick()
+    + {abstract} require_pick_withdrawal()
+    + {abstract} require_resolution()
+    + require_deletion()
   }
 
   class UnresolvedBetState <<ConcreteState>>
@@ -48,10 +68,15 @@ package "pools" {
 }
 
 Pool o--> "*" Bet : bets
-Pool ..> PoolState : selects by deadline
+Pool ..> Derive : state(now)
+PoolListItem ..> Derive : state(now)
+Derive ..> PoolState : returns one of four
+Pool ..> PoolState : asks before each action
 Bet ..> BetState : selects by resolution
-PoolState <|.. OpenPoolState
-PoolState <|.. LockedPoolState
-BetState <|.. UnresolvedBetState
-BetState <|.. ResolvedBetState
+PoolState <|-- OpenPoolState
+PoolState <|-- LockedPoolState
+PoolState <|-- ClosedPoolState
+ClosedPoolState <|-- ResolvedPoolState
+BetState <|-- UnresolvedBetState
+BetState <|-- ResolvedBetState
 @enduml

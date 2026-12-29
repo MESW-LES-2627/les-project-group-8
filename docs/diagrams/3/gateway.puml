@@ -1,0 +1,60 @@
+@startuml
+!pragma layout smetana
+set separator none
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #344B60
+skinparam ArrowFontColor #344B60
+skinparam ArrowFontSize 12
+skinparam class {
+  BorderColor #486076
+  FontColor #182D40
+  BackgroundColor #E7F0F9
+  StereotypeFontColor #486076
+}
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 55
+hide empty members
+hide circle
+
+class "User search" as Search <<browser>> #F4F6F8
+class "users/+server.ts" as UsersRoute <<client>>
+class "pools/[id]/+page.server.ts" as PoolPage <<client>> {
+  load()
+  {method} actions: join, leave, pick…
+}
+class "seven more route files" as Routes <<client>>
+class "submitFormAction" as Helper <<client>>
+
+class "Operations of lib/server/api.ts" as Api <<gateway>> #BFE6D3 {
+  + getPool(poolId, accessToken?)
+  + requestToJoin(poolId, accessToken)
+  + searchUsers(name)
+  {method} + … 28 more
+}
+class ApiError <<gateway>> #BFE6D3 {
+  message · status
+  noUser
+}
+class "request · apiBase" as Connection <<connection>> #DAF2E9 {
+  base URL · JSON headers
+  bearer token · 15 s limit
+}
+class "Flask's REST API" as Flask <<external system>> #F8EBD6 {
+  {error} with a status
+}
+
+Search --> UsersRoute : GET /users
+UsersRoute --> Api
+PoolPage --> Api : calls operations
+Routes --> Api
+PoolPage --> Helper
+Helper ..> ApiError : catches
+Api --> Connection : path, method, body
+Connection ..> ApiError : throws
+Connection --> Flask : HTTP
+@enduml

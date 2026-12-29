@@ -7,6 +7,7 @@ Pools and everything in them."""
 
 import json
 import os
+import time
 import uuid
 
 import psycopg
@@ -107,3 +108,26 @@ def make_bet(observer, pool_id: str, *, options: int = 2, answer_type: str = "ch
         for position in range(options)
     ]
     return bet_id, outcome_ids
+
+
+def add_member(observer, pool_id: str, user_id: str, status: str = "member", created_at: str = "now()") -> None:
+    observer.execute(
+        f"INSERT INTO memberships (pool_id, user_id, status, created_at) VALUES (%s, %s, %s, {created_at})",
+        (pool_id, user_id, status),
+    )
+
+
+def is_blocked(observer, other) -> bool:
+    """Whether `other`'s backend is waiting on a lock another transaction holds."""
+    return observer.execute(
+        "SELECT wait_event_type IS NOT DISTINCT FROM 'Lock' FROM pg_stat_activity WHERE pid = %s",
+        (other.info.backend_pid,),
+    ).fetchone()[0]
+
+
+def wait_until_blocked(observer, other) -> None:
+    for _ in range(500):
+        if is_blocked(observer, other):
+            return
+        time.sleep(0.01)
+    pytest.fail("the other transaction never waited for the lock")

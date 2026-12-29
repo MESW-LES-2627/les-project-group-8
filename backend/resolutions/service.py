@@ -1,6 +1,7 @@
 """Resolve a Bet: the Pool checks the request, the Picks supply the answers to judge."""
 
 from picks.service import PickService
+from pools.locks import PoolLock
 from pools.models import Bet, Pool
 from pools.requests import parse_resolution
 from pools.service import PoolService
@@ -16,7 +17,8 @@ class ResolutionService:
 
     def resolve_bet(self, pool_id: str, bet_id: str, payload, user: User) -> tuple[Pool, Bet]:
         fields = parse_resolution(payload)
-        pool = self._pools.read_pool(pool_id, user.id)
+        # Also waits for a Pick being saved, so the Picks to judge are all there.
+        pool = self._pools.read_pool(pool_id, user.id, PoolLock.EXCLUSIVE)
         bet_id = str(bet_id)
         resolved = pool.resolve(
             bet_id, fields, by=user, pick_ids=lambda: self._picks.pick_ids_to_judge(bet_id), now=self._clock()

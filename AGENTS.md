@@ -22,7 +22,7 @@ Before implementing a change or fixing review comments, read [GLOSSARY.md](GLOSS
 
 ### Backend database access
 
-Follow [ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md) and [the Psycopg decision](docs/architecture.md#2-raw-sql-with-psycopg-instead-of-supabase-py). Repositories run SQL on the request's connection that `create_app()` injects and never open their own. Do not add RPCs or other database functions for application logic; migrations may still define constraints and triggers for data integrity. Close a race with a SQL guard in the request's transaction, not with a cleanup write after a failure.
+Follow [ADR 0012](docs/adr/0012-flask-reaches-postgres-directly.md) and [the Psycopg decision](docs/architecture.md#2-raw-sql-with-psycopg-instead-of-supabase-py). Repositories run SQL on the request's connection that `create_app()` injects and never open their own. Do not add RPCs or other database functions for application logic; migrations may still define constraints and triggers for data integrity. Close a race by locking the Pool before reading it, in the request's transaction. Do not repeat its rules in SQL or clean up after a failed write.
 
 ### Backend architecture
 
